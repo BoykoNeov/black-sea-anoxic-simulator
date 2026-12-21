@@ -684,3 +684,40 @@ pub extern "C" fn bs_paleo_member(catastrophic: i32, members: i32,
     }
     buf.as_ptr()
 }
+
+/// Bosphorus two-layer exchange, daily core downsampled weekly.
+/// Layout: [mean_upper, mean_lower, mean_net, mean_interface,
+/// blocked_dpy, reversed_dpy, longest_block, salt_import,
+/// effective_multiplier, n_points], then points x [day, dh_cm,
+/// q_upper, q_lower, interface_m, u_upper, u_lower].
+#[no_mangle]
+pub extern "C" fn bs_bosphorus(sill: f64, width: f64, freshwater: f64,
+                               wind: f64, delta_sal: f64, years: f64,
+                               seed: f64) -> *const f64 {
+    let p = crate::bosphorus::BosphorusParams {
+        sill_depth_m: sill.clamp(0.0, 200.0),
+        width_m: width.clamp(0.0, 10000.0),
+        freshwater_km3yr: freshwater.clamp(-200.0, 1200.0),
+        wind_scale: wind.clamp(0.0, 4.0),
+        delta_sal: delta_sal.clamp(0.0, 40.0),
+        years: years.clamp(0.1, 50.0),
+        seed: seed as u64,
+    };
+    let r = crate::bosphorus::run(&p);
+    let buf = out();
+    let pts: Vec<_> = r.days.iter().step_by(7).collect();
+    buf[0] = r.mean_upper; buf[1] = r.mean_lower; buf[2] = r.mean_net;
+    buf[3] = r.mean_interface_m; buf[4] = r.blocked_days_per_year;
+    buf[5] = r.reversed_days_per_year; buf[6] = r.longest_block_days;
+    buf[7] = r.salt_import; buf[8] = r.effective_multiplier;
+    buf[9] = pts.len() as f64;
+    let mut at = 10;
+    for d in pts {
+        buf[at] = d.day; buf[at + 1] = d.dh_cm;
+        buf[at + 2] = d.q_upper; buf[at + 3] = d.q_lower;
+        buf[at + 4] = d.interface_m; buf[at + 5] = d.u_upper;
+        buf[at + 6] = d.u_lower;
+        at += 7;
+    }
+    buf.as_ptr()
+}

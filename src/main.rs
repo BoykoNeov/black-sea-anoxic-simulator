@@ -453,6 +453,7 @@ fn main() -> ExitCode {
         Some("story") => cmd_story(),
         Some("game") => cmd_game(),
         Some("argo") => cmd_argo(&args),
+        Some("bosphorus") => cmd_bosphorus(&args),
         Some("paleo-ensemble") => cmd_paleo_ensemble(&args),
         Some("report") => cmd_report(&args),
         Some("scenario") => cmd_scenario(&args),
@@ -747,6 +748,36 @@ fn cmd_game() -> Result<(), String> {
     Ok(())
 }
 
+
+fn cmd_bosphorus(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::bosphorus::BosphorusParams::default();
+    if let Some(v) = args.f64("--sill") { p.sill_depth_m = v.clamp(0.0, 200.0); }
+    if let Some(v) = args.f64("--width") { p.width_m = v.clamp(0.0, 10000.0); }
+    if let Some(v) = args.f64("--freshwater") { p.freshwater_km3yr = v.clamp(-200.0, 1200.0); }
+    if let Some(v) = args.f64("--wind") { p.wind_scale = v.clamp(0.0, 4.0); }
+    if let Some(v) = args.f64("--delta-sal") { p.delta_sal = v.clamp(0.0, 40.0); }
+    if let Some(v) = args.f64("--years") { p.years = v.clamp(0.1, 50.0); }
+    if let Some(v) = args.f64("--seed") { p.seed = v as u64; }
+    let r = black_sea::bosphorus::run(&p);
+    println!("Bosphorus two-layer exchange: sill {:.0} m, width {:.0} m, freshwater {:.0} km3/yr, wind x{:.2}, {:.0} yr daily, seed {}",
+        p.sill_depth_m, p.width_m, p.freshwater_km3yr, p.wind_scale, p.years, p.seed);
+    println!("  upper outflow  {:6.0} km3/yr   (published ~600)", r.mean_upper);
+    println!("  lower inflow   {:6.0} km3/yr   (published ~310)", r.mean_lower);
+    println!("  net outflow    {:6.0} km3/yr   (freshwater surplus {:.0})", r.mean_net, p.freshwater_km3yr);
+    println!("  interface      {:6.1} m at sill (published ~25-30)", r.mean_interface_m);
+    println!("  salt import    {:6.2} x10^12 kg/yr", r.salt_import);
+    println!("  lower blocked  {:6.1} days/yr, longest spell {:.0} days", r.blocked_days_per_year, r.longest_block_days);
+    println!("  upper reversed {:6.1} days/yr", r.reversed_days_per_year);
+    println!("  effective basin-model bosphorus multiplier: {:.3}", r.effective_multiplier);
+    println!("\n{:>6} {:>7} {:>9} {:>9} {:>9} {:>7} {:>7}",
+        "day", "dh cm", "Q upper", "Q lower", "iface m", "u up", "u low");
+    for d in r.days.iter().step_by(30) {
+        println!("{:>6.0} {:>7.1} {:>9.0} {:>9.0} {:>9.1} {:>7.2} {:>7.2}",
+            d.day, d.dh_cm, d.q_upper, d.q_lower, d.interface_m, d.u_upper, d.u_lower);
+    }
+    println!("(stylised maximal-exchange + barotropic blocking; seeded sea level/wind, D50)");
+    Ok(())
+}
 
 fn cmd_argo(args: &Args) -> Result<(), String> {
     let mut cfg = black_sea::argo::ArgoConfig::default();

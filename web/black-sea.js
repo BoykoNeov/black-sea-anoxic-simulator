@@ -259,6 +259,28 @@ export async function initBlackSea(source) {
         rmseSal:head[3], distanceKm:head[4]};
     },
 
+
+    // Bosphorus two-layer exchange (daily core, weekly points).
+    bosphorus({sill=35, width=700, freshwater=290, wind=1,
+               deltaSal=20.4, years=10, seed=42} = {}) {
+      const ptr = e.bs_bosphorus(sill, width, freshwater, wind,
+        deltaSal, years, seed);
+      const head = slice(ptr, 10);
+      const n = head[9];
+      const a = slice(ptr, 10 + n * 7);
+      const points = [];
+      for (let k = 0; k < n; k++) {
+        const at = 10 + k * 7;
+        points.push({day:a[at], dhCm:a[at+1], qUpper:a[at+2],
+          qLower:a[at+3], interfaceM:a[at+4], uUpper:a[at+5],
+          uLower:a[at+6]});
+      }
+      return {meanUpper:head[0], meanLower:head[1], meanNet:head[2],
+        meanInterfaceM:head[3], blockedDaysPerYear:head[4],
+        reversedDaysPerYear:head[5], longestBlockDays:head[6],
+        saltImport:head[7], effectiveMultiplier:head[8], points};
+    },
+
     // One paleo-ensemble member; loop with progress/cancel.
     // Unconstrained: history matching is never applied.
     paleoMember({catastrophic=false, members=8, seed=42, index=0} = {}) {

@@ -783,3 +783,24 @@ throttled VM — member counts in UIs are labelled accordingly).
   download report from current sliders.
 - 60-yr spin-up values differ from 300-yr validation anchors
   (e.g. bottom H2S 315 vs 362); spin-up stated in report.
+
+## D50 — Bosphorus two-layer exchange dynamics (v0.25.0, 2026-12-21)
+
+The strait itself is now modelled at daily resolution (`src/bosphorus.rs`,
+CLI `bosphorus`, WASM `bs_bosphorus`, JS `bosphorus({...})`): maximal
+two-layer exchange Q = 0.175 * W * sqrt(g') * H^1.5 (Farmer & Armi
+scaling, g' from the Marmara-Black Sea salinity contrast) modulated by
+barotropic forcing = sea-level-difference anomaly (seasonal + seeded
+AR(1), mean +28 cm) + along-strait wind setup (seeded AR(1)). Positive
+forcing chokes the lower layer (submaximal exchange, blocked at
+~+38 cm equivalent, one-layer outflow); negative forcing chokes/reverses
+the upper layer. Upper outflow carries exchange + seasonal freshwater
+surplus. Modern calibration (10 yr, seed 42): upper 588, lower 311,
+net 277 km3/yr vs published ~600/310/290 (Unluata et al. 1990);
+interface ~25 m at sill; lower blocked ~4 days/yr, longest spell 6 d;
+wind x2 -> 27 blocked days/yr, effective multiplier 0.94; sill 60 m +
+width 1400 m -> lower 1398 km3/yr, multiplier 4.51. The run reports an
+effective Params::bosphorus multiplier so strait states can drive the
+basin model. Stylised: one sill section, prescribed stochastic sea
+level/wind, no along-strait structure or Dardanelles coupling. Basin
+physics unchanged; anchors unaffected.
