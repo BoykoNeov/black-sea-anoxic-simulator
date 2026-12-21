@@ -1,0 +1,785 @@
+# Project documentation and decision log
+
+This document records what this project is, how it got here, and —
+most importantly — **every significant decision taken, why, what the
+alternatives were, and what the consequences are**. It is the place
+to look before changing anything: several choices that look arbitrary
+in the code are deliberate, and a few known imperfections are
+documented here rather than silently "fixed".
+
+Companion documents: `README.md` (build/run/commands),
+`docs/PHYSICS.md` (equations, parameters, validation anchors,
+limitations). This file covers design rationale and history.
+
+---
+
+## 1. What the project is
+
+A simulator of the Black Sea's anoxic deep water: two coupled 1-D
+columns (the shallow, Danube-fed NW shelf, 0–80 m, and the 2,200 m
+deep basin) with seasonal forcing, density-dependent vertical
+mixing, an explicit nitrogen/phosphorus cycle, Martin-curve particle
+export, redox chemistry (nitrification, denitrification/anammox,
+sulfate reduction, sulfide oxidation), a Bosphorus inflow plume,
+sediment fluxes, and parameterised Rim-Current exchange between the
+columns.
+
+Deliverables, all from the same Rust core:
+
+- `black-sea.exe` — command-line interface (run / timeline /
+  compare / ensemble / history-match / validate / gui).
+- `black-sea-gui.exe` — double-clickable GUI (see D19).
+- A library (`black_sea` crate) for embedding the physics.
+- A web "space" version with a JavaScript port of the same physics
+  (separate artifact, same parameters; see D16).
+
+Design philosophy, set by the project owner at the outset: start
+with a simple, analytically anchored core; keep a validation anchor
+against observations at all times; expand toward research-grade
+complexity only where the added process changes the answers.
+
+## 2. Chronology (2026-12-14)
+
+The project was built iteratively in one day, each step chosen
+explicitly before the next began:
+
+1. **Idea selection.** From a large list of candidate simulators,
+   the Black Sea anoxic sea was chosen for originality (no common
+   toy model exists), a clean validation anchor (chemocline depth,
+   H2S inventory), and expandability.
+2. **Web prototype.** Single-column O2/H2S diffusion-reaction model,
+   then in sequence: seasons + winter convection; NW-shelf vs
+   deep-basin transect; 1950–2100 timeline with three futures;
+   Rim Current / eddy transport; shipwrecks/archaeology layer;
+   side-by-side comparison of the three futures.
+3. **Full web space.** The prototype became a revisitable page.
+4. **Physics upgrade + Rust port (v0.2.0).** EOS-80 density,
+   N2-suppressed Kz, implicit diffusion, convective adjustment,
+   Garcia & Gordon / Wanninkhof gas exchange, explicit nutrient
+   cycle, redox ladder, Bosphorus plume — structured as this
+   zero-dependency Rust project for offline Windows use, with a
+   prebuilt static `.exe`.
+5. **Sync back.** The improved physics was ported to JavaScript and
+   replaced the web space's engine, parameters unretuned; verified
+   to reproduce the Rust anchors exactly.
+6. **Layout fix.** Seasonal status text in the space changed length
+   between summer and winter and shifted content below it; fixed by
+   reserving fixed heights (see D17).
+7. **Parameter ensembles (v0.3.0).** Latin-hypercube uncertainty
+   runs in both Rust and the space, identical sampling.
+8. **Windows GUI + optional history matching (v0.4.0).** GUI exe;
+   history matching added as an opt-in capability only, explicitly
+   *not* applied to the ensemble by default (owner decision, D18).
+9. **This documentation (v0.4.1).**
+10. **Mn/Fe redox shuttle + DIC/pH (v0.5.0).** Six new tracers
+    (Mn2+, MnO2, Fe2+, FeOx, DIC, alkalinity), carbonate solver,
+    CO2 forcing per timeline path; see D22.
+11. **WASM build (v0.6.0).** The browser space runs the Rust core
+    compiled to WebAssembly; the JavaScript physics port is
+    retired. See D23.
+12. **Paleo mode (v0.7.0).** Holocene reconnection 10,000 BP to
+    present, gradual vs catastrophic; see D24.
+13. **Coast column + interannual variability + Mnemiopsis
+    (v0.8.0).** See D25.
+14. **Observed profile overlay + Danube load forcing (v0.9.0).**
+    See D26 and docs/OBSERVED.md.
+15. **Halocline repair (v0.10.0).** See D27.
+16. **x-z section (v0.11.0).** Nine coupled columns NW shelf to Bosphorus; see D28.
+17. **Grid + ring + chemistry + ecology + sediment + hydraulics + DA
+    (v0.12.0).** See D29-D32.
+18. **Paleo fix (v0.13.0).** Lake ventilation + carbonate drift; see D33.
+19. **Science batch (v0.14.0).** Burial shape, streamfunction
+    advection, Danube-plume grid, EnKF, coast detail; see D34.
+
+## 3. Architecture map
+
+```
+src/
+  config.rs      Params, Uncertain, scenarios, seasonal forcing,
+                 1950-2100 timeline forcing
+  grid.rs        non-uniform vertical grids, hypsometry
+  eos.rs         EOS-80 sigma-theta, N2, Garcia & Gordon O2
+                 solubility, Wanninkhof piston velocity
+  state.rs       Column state + observed-style initial profiles
+  physics.rs     Kz(N2), implicit diffusion, convective adjustment,
+                 surface forcing, Bosphorus plume, Rim exchange
+  biogeochem.rs  production, Martin-curve export, redox ladder,
+                 sediment fluxes, PO4 scavenging
+  model.rs       operator-split time stepping (dt = 2 days)
+  diagnostics.rs chemocline, suboxic layer, CIL, inventories,
+                 shipwreck preservation
+  ensemble.rs    LHS sampling, parallel members, percentile bands,
+                 Spearman sensitivities
+  history.rs     optional history matching vs observed anchors
+  gui.rs         localhost GUI server + JSON endpoints
+  gui.html       embedded GUI interface (sliders, canvas charts)
+  io.rs          CSV output
+  main.rs        CLI
+  bin/black-sea-gui.rs   GUI executable entry point
+tests/validation.rs      check values, anchors, ensemble/history tests
+```
+
+Data flow per time step (`model.rs`, operator splitting):
+surface forcing → Bosphorus plume → Rim exchange → implicit
+vertical diffusion → convective adjustment → biogeochemistry.
+
+Units throughout: concentrations µmol/kg (≈ µM), temperature °C,
+salinity PSU, rates per year unless a name says otherwise, depth
+positive down.
+
+## 4. Decision records
+
+### D1. Two 1-D columns, not 3-D circulation
+- **Context:** The science questions (chemocline depth, shelf
+  hypoxia, futures, uncertainty) are vertical-structure questions.
+  A 3-D model would need bathymetry, boundary conditions and
+  calibration far beyond a vibe-coded project's validation budget.
+- **Decision:** Shelf column + basin column, horizontal processes
+  parameterised (Rim exchange, nutrient retention/export, eddy Kz).
+- **Consequences:** Runs in ~1.5 s per 150 years; every parameter
+  is inspectable; spatial patterns (which coast hypoxias first)
+  are schematic and documented as such. This is the project's
+  central, accepted limitation.
+
+### D2. Non-uniform grids
+- Basin 5 m cells to 300 m (chemocline/CIL resolution), 25 m to
+  1,000 m, 100 m to 2,200 m; shelf uniform 2 m to 80 m.
+- **Alternative:** uniform 5 m everywhere (440 cells) — 5× cost
+  for no diagnostic benefit in the abyss.
+- **Consequence:** Diagnostics that scan cells (chemocline) have
+  5 m quantisation in the depth range that matters.
+
+### D3. Operator splitting, dt = 2 days
+- Processes applied sequentially per step; diffusion implicit.
+- **Alternative:** fully coupled implicit solve — much more code,
+  marginal accuracy gain at these rates.
+- **Consequence:** Splitting error exists but is small against
+  seasonal timescales; dt is fixed, not adaptive, for
+  reproducibility across implementations (Rust/JS parity, D16).
+
+### D4. Implicit (backward-Euler) diffusion, Thomas algorithm
+- Unconditionally stable at any Kz (mixed-layer Kz ~2.5e-4 m2/s
+  would force explicit dt of minutes), conservative, no-flux
+  boundaries.
+- **Optimisation decision:** one Thomas factorisation shared by
+  all seven tracers per column per step (matrix depends only on
+  grid/Kz/dt); bit-identical results, ~7× less factorisation work.
+
+### D5. Kz from microstructure literature, suppressed by N2
+- `Kz = (0.8e-6 + 1.3e-5 exp(-z/70)) / (1 + N2/6e-5)` m2/s, from
+  Gregg & Yakushev (2005) / Zatsepin et al. (2007) ranges
+  (~10^-5 in the CIL, 1–4×10^-6 below), plus mixed-layer and
+  Rim-eddy terms.
+- **Alternative:** hand-drawn diffusivity profile (the web
+  prototype's approach) — rejected in the physics upgrade because
+  it cannot respond to stratification changes under warming.
+- **Consequence:** Warming shoals the chemocline through physics
+  (stronger N2 → less mixing), not through a tuned knob. Kz scale
+  is also the single most uncertain parameter, hence its wide
+  ensemble range (D14).
+
+### D6. EOS-80 density; convective adjustment forms the CIL
+- Sigma-theta from Millero & Poisson (1981); static instability
+  mixed pairwise until stable. The Cold Intermediate Layer is an
+  emergent result of winter cooling + adjustment, not prescribed.
+- **Optimisation decision:** density snapshot semantics preserved
+  exactly while refreshing only mixed cells between sweeps;
+  verified bit-identical output, ~2.3× overall speedup together
+  with D4.
+- **Known quirk, deliberately left:** surface heat/freshwater
+  forcing distributes over a mixed-layer depth computed with
+  default mixing (`physics.rs::surface_forcing`), while the Kz
+  mixed-layer term uses the actual mixing parameter. Changing
+  this would shift validated behaviour; it is recorded here so a
+  future change is made knowingly and re-validated.
+
+### D7. Gas exchange: Garcia & Gordon + Wanninkhof
+- O2 solubility Garcia & Gordon (1992) combined fit; piston
+  velocity Wanninkhof (2014) with seasonal wind (6–9 m/s).
+- **Alternative:** fixed saturation relaxation (prototype) —
+  rejected; solubility's temperature/salinity dependence is part
+  of the warming response.
+
+### D8. Explicit nutrient cycle; bulk production law
+- State includes NO3, NH4, PO4. Production is Monod-limited
+  (DIN, PO4), light-attenuated, temperature-dependent,
+  spring-bloom boosted; no explicit phytoplankton/zooplankton
+  biomass.
+- **Rationale:** Nutrient limitation is what makes Danube load a
+  meaningful lever; explicit plankton would add poorly constrained
+  parameters without changing scenario ordering.
+- River N:P ≈ 8 (Danube is P-rich vs Redfield); regeneration at
+  Redfield C:N:P = 106:16:1, O2:C = 138:106.
+
+### D9. Martin-curve export with pycnocline accumulation
+- Export fraction 0.45 (shelf) / 0.50 (basin); flux
+  F(z) = F50 (z/50)^-b, b = 0.62 nominal, remineralisation
+  -dF/dz, enhanced ×(1 + 1.9·Gaussian at 125 m) for particle
+  accumulation at the pycnocline.
+- **Consequence:** The O2 demand maximum sits at the chemocline,
+  which is where the real suboxic layer is maintained. b is an
+  ensemble parameter (0.45–0.85) and the second-strongest control
+  on chemocline depth (rho -0.47).
+
+### D10. Redox ladder partitioned by oxidant availability
+- Remineralisation splits aerobic / denitrification / sulfate
+  reduction by smooth Monod-style fractions of O2 and NO3, rather
+  than hard thresholds — avoids numerical chattering at the
+  interface and produces a finite suboxic layer (~10 m).
+- Plus nitrification, anammox, sulfide oxidation by O2 and by
+  nitrate, sediment fluxes, PO4 scavenging (simplified Fe shuttle).
+- **Explicitly excluded:** Mn/Fe shuttle dynamics, DIC/alkalinity/
+  pH. Recorded as limitations, not oversights.
+
+### D11. Bosphorus inflow as a diluted plume relaxation
+- Observed lower-layer inflow ~310 km3/yr, S≈38.5 (Ünlüata et al.
+  1990); what intrudes into the interior is entrained/diluted
+  (T 9.3 °C, S 23.05). Modelled as depth-dependent relaxation
+  toward plume properties (deep + upper intrusion), giving
+  several-century deep renewal.
+- **Alternative:** explicit inflow/outflow volume fluxes — needs
+  a sea-level/continuity closure the column model doesn't have.
+- **Consequence:** Deep T/S are anchored by construction; the
+  bosphorus slider scales renewal rate, not salt budget directly.
+
+### D12. Rim Current as parameterised exchange + nutrient routing
+- Approximately volume-conservative shelf↔basin exchange
+  (shelf:basin volume ratio 0.18), nutrient retention factor
+  (weak Rim traps Danube nutrients on the shelf; strong Rim
+  exports them), eddy Kz across the chemocline, CIL spreading.
+- **Consequence:** The Rim slider produces the real trade-off:
+  stronger Rim → better-oxygenated shelf, more export to the
+  basin, slightly higher deep H2S. Verified monotonic in tests.
+
+### D13. Stylised timeline forcing, three futures
+- Shared history: nutrient load 0.55× (1950) → 2.4× peak (1988)
+  → 1.0× (2025); warming -0.9 → +0.6 °C. Futures diverge in load
+  and warming; warming also weakens mixing. Shape from the
+  literature; explicitly **not** a data-assimilated hindcast, and
+  labelled as such in every UI.
+- September sampling for all headline diagnostics (worst shelf
+  hypoxia season; consistent across CLI, GUI, space, ensembles).
+- Shipwreck preservation: O2-dependent decay; anoxic = pickled.
+  Positions schematic; the deep Greek merchant wreck (~400 BCE,
+  ~2,000 m) is a real Black Sea MAP discovery.
+
+### D14. Ensembles: Latin hypercube, 9 parameters, seeded
+- Parameters and ranges in `docs/PHYSICS.md`. Log-uniform for
+  scale parameters spanning factors (Kz 0.35–2.8, sediment
+  0.5–2.0, …), uniform for offsets/exponents.
+- SplitMix64 RNG implemented in-tree (zero crates, D15); LHS
+  stratification; seed 42 default; same seed + member count =
+  identical ensemble on any machine, any thread count (members
+  collected by index). Members run in parallel via std threads.
+- Outputs: p10/median/p90, hypoxic-member fraction, yearly bands,
+  Spearman sensitivities (rank correlation chosen over Pearson:
+  monotonic, robust to the shelf-O2 floor at zero).
+- **Honesty decision:** ranges are judgement-based plausible
+  ranges, not posteriors; bands are parameter uncertainty only.
+  This caveat is printed in CLI docs, GUI and space, not buried.
+- Identity uncertainty reproduces the deterministic model
+  bit-for-bit (tested) — ensembles perturb forcing/parameters,
+  never the code path.
+
+### D15. Zero external crates; offline-first
+- Everything (RNG, JSON, HTTP server, threading, CSV) is std-only.
+- **Rationale:** The owner requirement was an offline Windows PC.
+  Zero crates means `cargo build --offline` always works, no
+  supply-chain surface, single static exe (~0.7 MB).
+- **Consequences:** Hand-rolled JSON parsing in the GUI server
+  (acceptable: our own client is the only caller; inputs clamped),
+  no egui/eframe GUI (see D19), no serde.
+
+### D16. Rust is the reference; JS port must match, not retune (superseded by D23)
+- The web space runs a JavaScript port with parameters copied
+  unretuned and the identical LHS/SplitMix64 sampler, so ensemble
+  members match between space and Rust. Identity-parameter anchors
+  verified equal (chemocline 132.5 m, bottom H2S 308, CIL
+  7.47 °C at 72.5 m).
+- **Consequence:** Any physics change lands in Rust first, is
+  validated there, then ported. Numbers quoted from the two
+  implementations are interchangeable; earlier web-prototype
+  numbers (pre-upgrade) are not, and must not be mixed.
+
+### D17. Layout stability in UIs
+- Dynamic text (season notes, stats, progress) lives in
+  reserved-height containers with tabular numerals, after a real
+  bug where summer/winter wording shifted page content.
+- Applied in the space and the GUI design; verified by measuring
+  heading positions across seasons at desktop/mobile widths.
+
+### D18. History matching is opt-in, never default
+- **Owner decision (explicit):** do not constrain the ensemble
+  against observed anchors by default; add the possibility.
+- Implementation: implausibility metric with explicit
+  structural-discrepancy sigmas, NROY retention (default cutoff
+  I < 3), optional wave-2 refocusing inside the retained box.
+- Verification run (64 members, seed 42): retained 62/64 at
+  I < 3 — with these discrepancy allowances the anchors barely
+  constrain parameters (only the 1988 shelf-O2 anchor rejected
+  anyone); cutoff 2 retains 7/64. Reported as-is; tightening is a
+  judgement call about discrepancy, so the knob belongs to the
+  user. Retained ≠ probable; this is stated wherever it appears.
+
+### D19. GUI = embedded localhost web interface in the exe
+- `black-sea-gui.exe` serves the UI from 127.0.0.1 (free port by
+  default, `--port`, `--no-open`) and opens the default browser.
+- **Alternatives considered:** native Win32 via raw FFI (zero
+  crates possible, but unverifiable in the build environment and
+  Windows-only); egui/eframe (violates D15 offline/zero-crate).
+- **Decision rationale:** identical, testable GUI on any OS;
+  single self-contained exe; computation stays in Rust; localhost
+  only, no network exposure. Closing the console stops it.
+- **Consequence:** Requires a browser on the PC (universal on
+  Windows); a console window remains open while running. The exe
+  is cross-compiled (mingw, static CRT) and, as of v0.4.0, not yet
+  run on a physical Windows machine — first-run feedback pending.
+
+### D20. Validation discipline
+- `black-sea validate`: 300-year modern spin-up against observed
+  anchors (chemocline 132 m vs 130–170 observed; O2@150 m ~0;
+  bottom H2S 308 vs 350–400 — model biased low, documented;
+  deep 9.0 °C / S 22.38; anoxic 88% vs ~90%; CIL 7.4 °C at 68 m;
+  Sep shelf O2 129).
+- 9 tests: EOS/solubility check values, modern anchors,
+  eutrophication response, Rim flushing, LHS stratification +
+  seeding, percentile/Spearman known values, ensemble spread +
+  reproducibility, history-matching implausibility (deterministic
+  member must not be ruled out by its own anchors).
+- Optimisations must be bit-identical or re-validated (D4, D6);
+  a bridge-segment interpolation bug during optimisation was
+  caught exactly because timeline output changed (2025 shelf O2
+  88 → 67) and fixed before delivery.
+
+### D21. Packaging and versioning
+- Zip contains full source, docs, `build-windows.bat`, and both
+  prebuilt static exes. Semantic-ish versions: 0.2.0 physics/Rust,
+  0.3.0 ensembles, 0.4.0 GUI + history matching, 0.4.1 docs.
+- MIT licence (Cargo.toml). Edition 2021.
+
+## 5. Reference results (for regression checking)
+
+Deterministic, September: compare futures shelf O2 2099 —
+Recovery 170, Middle 15, Fossil 1 µmol/kg; chemocline 132/118/102 m;
+Roman wreck ~97% on all paths (only extreme ventilation threatens
+it — a story that changed honestly when the physics improved).
+
+Ensembles (seed 42): Sep-2099 shelf O2 median [p10–p90], hypoxic
+fraction — Recovery (48) 149 [23–231], 15%; Middle (64) 23
+[1–127], 69%; Fossil (48) 1 [0–10], 96–98%. Sensitivities
+(Middle): shelf O2 ← sediment -0.69, Kz +0.46, mixing +0.36,
+Rim +0.34, nutrient -0.20; chemocline ← Kz +0.84, Martin b -0.47.
+
+History matching (64, I < 3): retained 62/64; retained bands ≈
+all-member bands on every path (D18).
+
+Performance: ~1.5 s CPU per 150-year member after optimisation;
+64-member ensemble ~25 s wall on 4 unthrottled cores (minutes on a
+throttled VM — member counts in UIs are labelled accordingly).
+
+## 6. Known limitations and open questions
+
+- No 3-D circulation, coastal upwelling, or isopycnal ventilation
+  pathways (D1); no zooplankton/fish (D10); Mn(III), S0 speciation
+  and surface CaCO3 precipitation not explicit (D22).
+- Bottom H2S biased low vs observations (308 vs 350–400); deep
+  inventory equilibrates on millennial timescales, so timeline
+  runs show direction, not equilibrium.
+- Timeline forcing stylised (D13); ensemble ranges judgement-based
+  (D14); history-matching discrepancy sigmas are judgement calls
+  that dominate the result (D18).
+- Surface-forcing mixed-layer quirk (D6).
+- GUI exe not yet verified on physical Windows (D19).
+- Warming-offset sensitivity signs in ensembles (slightly deeper
+  chemocline with warmer offset) are a model result via
+  stratification/nutrient-entrainment pathways, not yet scrutinised
+  against literature.
+
+## 7. How to extend without breaking the decisions
+
+1. New physics: implement in Rust, add/adjust validation anchors,
+   run `cargo test --release` + `black-sea validate`, then port
+   to the space with parameters unretuned (D16).
+2. New uncertain parameter: add to `Uncertain` + `RANGES` with a
+   stated rationale; identity must reproduce current behaviour
+   (D14); mirror in the space sampler.
+3. New anchor: add to `history::ANCHORS` with obs + discrepancy
+   sigmas justified in the commit/PR text; check the deterministic
+   member is not ruled out (D18, D20).
+4. Any optimisation: prove bit-identical output on timeline +
+   validate, or re-validate and update §5 numbers (D20).
+5. Record the decision here. If a decision above is reversed,
+   amend its record rather than deleting it.
+
+
+### D22. Mn/Fe shuttle and carbonate system as prognostic tracers
+- **Context:** The two documented chemistry gaps (D10). The Mn
+  shuttle is the literature mechanism maintaining the suboxic
+  layer; DIC/TA/pH adds the acidification dimension and two more
+  strong validation anchors (deep DIC/TA are measured precisely).
+- **Decision:** Six new tracers threaded through diffusion,
+  convection, Rim exchange and the Bosphorus plume. Metal reactions
+  follow Oguz et al. (2001) / Yakushev et al. (2007) stoichiometry
+  with first-order-in-substrate rates; oxides sink implicitly
+  (150/500 m/yr). Alkalinity bookkeeping is explicit per reaction
+  (nitrification -2, sulfate reduction +2/H2S, metal oxidation -2,
+  oxide reduction +2, etc.). Carbonate solver includes sulfide and
+  ammonium alkalinity (Hiscock & Millero 2006); atmospheric CO2 is
+  a scenario parameter (timeline 310 -> 430/600/850 ppm by path).
+- **Alternatives:** Diagnostic pH from fixed TA profile (rejected:
+  misses eutrophication-acidification coupling); adding metal/CO2
+  parameters to the ensemble (deferred: keeps 9-parameter LHS
+  parity with the space until the space port lands).
+- **Consequences:** Existing anchors unchanged (chemocline 132 m,
+  shelf O2 futures identical); new anchors pass (surface pH 8.19,
+  deep DIC 4029/TA 4399, deep Mn2+ 9.4, MnO2 peak 29 nmol/kg at
+  132 m vs ~50 observed). Fossil-path surface pH falls to 8.02 by
+  2100 vs 8.30 Recovery. Runtime per member rises modestly
+  (13 tracers vs 7). S0 fate and Mn(III) remain implicit.
+
+
+### D23. WASM instead of a JavaScript port (supersedes D16)
+- **Context:** Every physics change cost a second implementation
+  plus parity verification (D16). The Mn/Fe + carbonate expansion
+  (D22) made the JS port the bottleneck.
+- **Decision:** Compile the Rust library to wasm32-unknown-unknown
+  as a cdylib with hand-written extern "C" exports filling a static
+  f64 buffer — no wasm-bindgen, preserving the zero-crate rule
+  (D15). A small dependency-free JS wrapper (web/black-sea.js)
+  turns buffers into objects; a generated base64 embed allows
+  single-file pages. Ensembles are chunked per member
+  (bs_member) for progress/cancel; history matching remains
+  opt-in (D18).
+- **Consequences:** Browser numbers are Rust numbers bit-for-bit
+  (verified in Node against `black-sea validate` and `compare`);
+  parity maintenance is dead. Costs: ~190 KB wasm (~254 KB
+  base64), single-threaded execution in the browser, and a buffer
+  protocol that must be versioned with care (layouts documented in
+  src/wasm.rs and docs/WASM.md). The JS physics engine in the
+  space is deleted, not kept as fallback.
+
+
+### D24. Paleo mode and long-run numerics
+- **Context:** Deep H2S/DIC inventories equilibrate over millennia;
+  the modern spin-up initialises them from observations rather than
+  explaining them. The reconnection is also the basin's origin
+  story and has a dated validation anchor (anoxia/sapropel onset
+  ~7.5-7.8 ka BP).
+- **Decision:** Stylised forcing tables by age BP (inflow, surface
+  salinity, nutrient burst, climate, lake ventilation via kz_scale),
+  lake initial state, gradual vs catastrophic variants, sapropel
+  burial proxy (export x preservation). Sulfate reduction scales
+  with salinity^2 (lake sulfate limitation) — without it the lake
+  goes euxinic before reconnection, contradicting the record.
+  Surface salinity became a Params field (default modern, so all
+  existing modes are unchanged). CaCO3 precipitation above
+  Omega_arag 3 added as the millennial alkalinity sink.
+- **Numerics:** dt = 30 days for paleo; biogeochemistry subcycles
+  at <=5 days in all modes (explicit nutrient caps are dt-sensitive;
+  at dt = 15 days production collapsed). Modern anchors re-verified
+  unchanged after subcycling.
+- **Consequences:** Gradual onset ~7.3 ka BP vs observed
+  7.5-7.8 ka; present-day paleo equilibrium is pre-industrial-like
+  (chemocline 182 m, deep DIC 3598) rather than identical to the
+  modern spin-up — documented, not tuned away. A paleo run is
+  ~15-75 s depending on CPU; browser/GUI callers must show progress.
+
+
+### D25. Third column, stochastic years, comb jellies
+- **Coast:** ColumnKind enum (Basin/Shelf/Coast) replaces the
+  shelf bool; exchange generalised with strength/volume-ratio.
+  Coast exchange kept weak enough that modern anchors are
+  unchanged (chemocline 132 m, shelf O2 129). The architecture now
+  genuinely supports N columns.
+- **Variability:** opt-in, seeded, amplitude 0 = bit-identical
+  deterministic (regression safety). Year factors redrawn each
+  January; ensemble members get independent weather.
+- **Mnemiopsis:** export-fraction grazing release + anchovy index;
+  timeline carries the invasion history, scenarios default to 0 so
+  validation anchors are untouched. Parameters acknowledged mushy.
+
+
+### D26. Observed data: composite profile, load-based forcing
+- **Profile:** digitised composite from published Knorr 1988/2001
+  and Yakushev values, explicitly not a single cast; sources and
+  uncertainties in docs/OBSERVED.md. Model RMSE (300-yr spin-up):
+  O2 18, H2S 31, T 1.2, S 1.5 umol/kg/degC/PSU. The overlay exposes
+  a real model weakness: the halocline is too weak/deep (S 18.9 vs
+  observed 21.3 at 100 m) even though O2 structure matches well.
+  Recorded, not hidden; fixing it is future physics work.
+- **Danube loads:** timeline nutrient index anchored to published
+  emissions history (N 400->900, P 40->>100 kt/yr, post-1990
+  collapse) instead of a stylised curve; peak index 1.85 (1988)
+  vs 2.4 before. Compare Sep-2099 shelf O2 becomes 170/15/1.
+  Gauged river-mouth series pre-1990 are patchy; this is an
+  emissions-weighted index and is labelled as such.
+
+
+### D27. Halocline repair
+- **Problem (exposed by D26 overlay):** salinity RMSE 1.54, S at
+  100 m 18.9 vs observed 21.3 — halocline too weak/deep, while O2
+  matched. Three coupled causes: freshwater relaxation distributed
+  over the whole winter mixed layer; plume salt flux too weak at
+  100-200 m; no lateral O2 supply, so any sharper halocline
+  starved the oxycline (chemocline shoaled to 98 m in trials).
+- **Fix:** (1) salinity relaxation confined to upper half of mixed
+  layer; (2) plume physical (T/S) relaxation 4x chemical rate —
+  salt/heat conservative along plume path, O2/reduced species
+  consumed en route; upper intrusion strengthened (0.003/yr at
+  140 m); (3) peripheral ventilation: Rim-eddy lateral O2 intrusion
+  into basin at 60-150 m (observed suboxic O2 intrusions, Glazer
+  et al. 2006), rate 0.030/yr at 90 m scaled by Rim strength;
+  (4) Kz N2 suppression strengthened (6e-5 -> 3e-5) with higher
+  base; abyssal sediment H2S source 2.5 -> 4.0.
+- **Result:** salinity RMSE 1.54 -> 0.68 (S100 20.9 vs obs 21.3),
+  O2 RMSE 18 -> 21 (slightly worse, honest trade), chemocline
+  138 m, 13/13 anchors pass, compare Sep-2099 shelf O2 167/14/1,
+  chemocline 152/138/122. Deep H2S still ~308 vs obs ~390.
+
+
+### D28. 2-D vertical section
+- **Decision:** separate Section configuration (9 nodes: Danube
+  shelf, NW shelf, Varna offshore, W slope, basin centre, S basin,
+  Anatolian slope, Bosphorus approach/sill) reusing column physics;
+  conservative lateral exchange at matching depths; Bosphorus plume
+  applied basin-wide weakening northward. The 3-column Model is
+  untouched, so no existing result can regress.
+- **Rejected after testing:** prescribed Rim advection u(z) — a
+  uniform velocity violates volume continuity where bathymetry
+  shallows and piles tracers up at slope nodes (salinity hit 40,
+  DIC 6000 in trials). Lateral exchange carries the coupling until
+  a continuity-satisfying streamfunction is implemented.
+- **Result (60 yr modern):** chemocline 108-128 m along section,
+  shelf bottom O2 120-151, Varna offshore bottom O2 ~1 (120 m node
+  sits in the chemocline), centre bottom H2S 304. Eutrophication
+  (nutrient 2.3): Danube shelf O2 6, chemocline shoals to 92-108 m.
+
+
+### D29. Lat-lon grid and ring configurations
+- Grid2d: 10x7 columns, stylised bathymetry, conservative diffusive
+  neighbour exchange (boundary-enhanced), dt 5 d. Hypoxic NW-shelf
+  area metric (cells <=90 m, western half, bottom O2<60; cell
+  ~6,400 km2 so the metric is coarse): modern ~6,400 km2, sustained
+  eutrophication far above the observed 30,000 km2 peak — the grid
+  shelf hypoxia is too spatially uniform. Circulation is
+  prescribed/diffusive, not momentum-resolving (pretty-but-hollow
+  risk accepted and labelled).
+- Ring: 8 coastal nodes + centre, alongshore exchange; coastal
+  heterogeneity emerges (Caucasus/Crimea hypoxic-prone, Bosphorus
+  ventilated).
+
+### D30. Sulfur speciation, methane, zooplankton/diatoms, sediment
+- Tracers now 17/column: + S0 pool (partial sulfide oxidation,
+  cryptic re-reduction), CH4 (sediment methanogenesis, aerobic +
+  anaerobic oxidation), Si (diatom uptake, dissolution, Danube
+  input), zooplankton (logistic seasonal growth, Mnemiopsis
+  cropping; grazing lowers export, diatoms raise it).
+- Deep H2S bias largely fixed: bottom H2S 374 umol/kg (obs
+  350-400), chemocline 122 m, 13/13 anchors pass. Anchovy index
+  now follows modelled zooplankton (modern 0.79, Mnemiopsis
+  outbreak 0.01).
+- Reactive sediment pools (sed_c/sed_p/sed_fes): deposition from
+  export, decay, hypoxia-enhanced P release (internal loading),
+  FeS burial; sapropel = sed_c accumulation under anoxia.
+
+### D31. Bosphorus hydraulics
+- Exchange factor = (width/700)*(sill/35)^1.5*sqrt(g'/g'_modern),
+  maximal-exchange scaling; modern geometry = 1.0 exactly, so all
+  prior results unchanged. Open/closed strait scenarios now change
+  geometry, not just a multiplier. CLI --sill/--strait-width.
+
+### D32. Data assimilation (nudging)
+- Newtonian relaxation toward composite observed profile, tau
+  configurable. 60 yr, tau=30 d: O2 RMSE 26.6 -> 14.1, salinity
+  0.75 -> 0.18; mean |O2 increment| 42.7 umol/kg/yr is the
+  model-bias diagnostic. No covariance/adjoint — workflow demo,
+  not research-grade DA.
+
+
+### D33. Paleo onset + long-run drift fix
+- Bugs: lake constructors inherited modern CH4/S0; AOM lacked the
+  sulfate (salinity) gate every other sulfate path has.
+- Structural: winter mixed-layer depth now deepens strongly in the
+  freshwater/brackish phase (4C density-maximum convection, no
+  halocline cap), vanishing at modern surface salinity — modern
+  results bit-identical in structure, anchors 13/13.
+- Deep carbonate compensation (slow precipitation below 500 m
+  when omega_arag > 1.15) + stronger MnCO3 cap: 10-kyr deep
+  DIC/alk 3713/4305 (was clamped 6000/7000), deep pH 8.12 <
+  surface 8.23, deep Mn2+ 10.2 (was 15.7).
+- Result: gradual onset ~7,399 BP, catastrophic ~7,599 BP
+  (observed ~7,500-7,800); present chemocline 188 m.
+
+
+### D34. Science batch: burial, advection, grid plume, EnKF, coast
+- Sediment internal P loading gated by salinity (marine Fe-P
+  feedback); burial index preservation-weighted (anoxic fraction
+  squared). Paleo burial: lake 0.39, sapropel peak 4.69 at
+  ~7.0 ka, present ~0.9; onset unchanged 7,399 BP.
+- Continuity-satisfying streamfunction advection in section
+  (per-node zero depth-integral velocity) and grid (cyclonic gyre
+  psi, depth-mean removed). No tracer pile-up; section chemocline
+  98-118 m, grid hypoxic area modern 0, nutrient 1.6 -> 44,800,
+  2.3 -> 64,000 km2 (still overshoots observed 30,000 peak).
+- Grid Danube plume: per-cell nutrient factor decaying from delta.
+- EnKF: stochastic, depth localisation 150 m, yearly cycles.
+  24 members/20 yr: O2 RMSE 39.4 -> 22.6, sal 0.87 -> 0.27.
+- Bulgarian coast: Kamchia spring + wastewater summer tourism
+  peak + Varna Lake late-summer outflow seasonality.
+
+
+### D35. Performance pass
+- Carbonate bisection 50 -> 28 iterations; deep CaCO3 solve skipped
+  when alkalinity too low for supersaturation; shared oxygen-
+  inhibition exponentials in biogeochemistry (one exp/cell);
+  Thomas solver scratch reuse (no per-field allocation).
+- 300-yr modern run CPU 16.9 s -> 12.9 s on the throttled VM
+  (~24% faster), anchors unchanged (chemocline 122 m, shelf
+  Sep O2 92). dt 2 d -> 4 d tested and rejected: shelf O2
+  92 -> 81 (explicit nutrient caps are dt-sensitive).
+- WASM built with simd128.
+
+
+### D36. Grid hypoxic-area metric + plume decay
+- Observed dead zone: 3,500 km2 (1973), 30,000 (1978), ~40,000
+  peak by 1990 (Zaitsev 1993) — earlier captions understated peak.
+- Metric: NW-shelf cells only, fractional wet area for coastal
+  cells. Danube plume nutrient decay anisotropic (1.9x faster
+  southward; plume trapped on NW shelf by Rim front).
+- Result at historical peak load (nutrient 1.85, 40 yr): hypoxic
+  area 32,640 km2 vs observed ~40,000 peak; Bulgarian-coast cells
+  bottom O2 189-220 (no longer hypoxic); modern 0 km2.
+
+
+### D37. Varna Lake + Kamchia coupled boxes
+- Varna Lake: brackish lagoon box (NO3/PO4/salinity/O2 state),
+  wastewater summer tourism peak + spring agriculture input,
+  canal exchange with coast strongest late summer, internal
+  recycling/denitrification. Modern lake DIN 23, O2 206;
+  eutrophication DIN 52, O2 187, coast bottom O2 31.
+- Kamchia: catchment storage reservoir lagging/smoothing the
+  spring flood pulse, DIN/DIP/silica to coast.
+- Replaces seasonal coast load terms in biogeochemistry (small
+  Burgas/diffuse base remains). Anchors 13/13, coast O2 182.
+
+
+### D38. Shipwreck preservation explorer
+- Wood decay O2-dependent (shipworm/microbes), H2S-inhibited,
+  Q10 temperature; iron corrosion peaks suboxic (MIC).
+- 8 wrecks (Sinop D/A, Ottoman, Sozopol, Varna Roman, Kiten
+  Greek, WWII sub, deep trireme). Sinop D wood 98% at 325 m;
+  shelf wrecks wood 0%. Preservation cliff 122-142 m (21% at
+  128 m, 87% at 142 m for 1,500-yr wreck).
+- CLI `wrecks`, GUI tab, WASM bs_wrecks + wrapper.
+
+
+### D39. Emulator surrogate
+- Quadratic ridge regression, 64 LHS training runs over nutrient/
+  mixing/bosphorus/warming/rim box, 60-yr runs, parallel training.
+- R2: chemocline 0.984, shelf O2 0.921 (threshold nonlinearity,
+  RMSE 27), coast O2 0.997, bottom H2S 0.999, surface pH 0.996.
+  log1p transform for O2 tested and rejected (R2 0.59).
+- Coefficients in web/emulator.json, JS emulatorPredict() for
+  instant sliders; extrapolation outside box flagged.
+
+
+### D40. Parallel column stepping
+- Grid cells (66) parallel per phase; paleo Model columns
+  parallel at dt>=20 d; coupling sequential; bit-identical
+  (hypoxic area 32,640 unchanged, anchors 13/13).
+- Section (9 nodes, dt 2 d) stays sequential: thread-spawn
+  overhead measured worse (sys 4.7 s). WASM sequential.
+- Speedup scales with cores on desktop; this VM is 1.5 shared
+  CPU so wall times here do not show it.
+
+
+### D41. CI releases + tighter history matching
+- GitHub Actions: ci.yml (test + validate on push/PR),
+  release.yml (tag v*: Windows MSVC + Linux builds, WASM,
+  packaged artifacts, GitHub release).
+- History matching (still opt-in only): discrepancy sigmas
+  tightened ~40%, anchors 9 -> 11 (added coast O2, surface pH).
+  16-member check: retained set non-empty, ranges narrow
+  (e.g. kz_scale median 0.68), Middle-road hypoxic 75% -> 89%
+  retained. WASM buffer offsets updated for 11 anchors.
+
+
+### D42. Parallelisation fix (audit correction)
+- Main thread takes a share (was idle joining); strided block
+  assignment balances deep/shallow grid cells (was 1.30x chunk
+  imbalance capping grid ~6.2x); threads capped at 8.
+- Paleo physics phases (diffusion+convection) parallel too,
+  main thread on basin longest pole. Paleo ceiling still set
+  by basin column share (~62% of cells).
+- Bit-identical: anchors 13/13, chemocline 122, shelf Sep 92.
+
+
+### D43. Realistic grid bathymetry
+- Same 10x7 resolution, depths/coastline follow real sea:
+  Crimea/Azov land NE, broad NW shelf, shelf break diagonal,
+  western+eastern deep basins, narrow Anatolian shelf,
+  steep Caucasus east, Bosphorus SW.
+- Hypoxic-area caption re-measured under new bathymetry
+  (40-yr grid runs, 2026-12-15): modern 0 km2, historical
+  peak load (nutrient 1.85) 32,640 km2 — unchanged from D36.
+  Bulgarian-coast (Coast-kind) cells at peak load: bottom O2
+  210-225 umol/kg (was 189-220 under old bathymetry).
+
+
+### D44. Place-based explorer
+- 9 named real places (Danube delta, Odessa, Varna, Burgas,
+  Bosphorus, Sevastopol/Crimea, Sinop, Batumi/Caucasus,
+  central basin) with lat/lon/depth, mapped to nearest column
+  kind + local nutrient factor; O2/H2S at place depth.
+  CLI `places`, WASM bs_place. Mapping is approximate by
+  design at column resolution, stated in UI.
+
+
+### D45. Guided story mode
+- 7 chapters lake->flood->anoxia->wrecks->eutrophication->
+  recovery->futures, definitions in core (story.rs), CLI
+  `story`, space tour steps panels/presets per chapter.
+
+
+### D46. Game mode manage-the-sea
+- 2025-2100, 5-yr turns, 10 policy points/turn across
+  wastewater/fertiliser/fishing/Mnemiopsis control, exogenous
+  warming +0.025 C/yr, seeded events, score from diagnostics
+  (shelf/coast O2, anchovy, chemocline). Core game.rs,
+  CLI `game` demo policy, WASM bs_game_new/turn stateful.
+
+
+### D47. Virtual BGC-Argo float mode
+- Deploy lon/lat, park/profile depth, 10-day cycles; prescribed
+  cyclonic Rim-Current gyre + seeded eddy diffusion (land cells
+  repel), profiles sample basin/shelf/coast column by grid kind.
+- Reported T/S/O2/NO3/pH at Argo-like depths with optional seeded
+  sensor noise (T 0.02, S 0.01, O2 3, NO3 0.5) and linear O2
+  optode drift; chemocline estimated from reported O2 vs true;
+  RMSE vs composite observed profile (basin cycles).
+- Limits stated: prescribed drift, 3-column horizontal structure,
+  noise/drift are assumptions. CLI `argo`, WASM bs_argo.
+
+### D48. Paleo ensemble (unconstrained)
+- LHS over the 9 uncertain parameters, applied RELATIVELY to
+  time-varying paleo forcing (apply_relative) so the lake kz
+  ramp survives; identity member = deterministic paleo exactly.
+- Bands p10/p50/p90 for onset, present chemocline/H2S, burial
+  max + timing; Spearman sensitivities. History matching NOT
+  applied (opt-in only, standing rule); judgement ranges.
+- Native parallel (strided, main thread works, cap 8); browser
+  chunked per member bs_paleo_member with progress/cancel.
+  CLI `paleo-ensemble`.
+
+
+### D49. Report generator + scenario save/load
+- One scenario format v1 (JSON + shareable URL query) in core
+  scenario.rs, mirrored in web/black-sea.js; unknown fields
+  ignored, values clamped to WASM ranges, defaults = modern.
+- Report (core report.rs): self-contained HTML (inline SVG
+  O2/H2S profile, diagnostics table vs observed references,
+  embedded scenario JSON + query, caveats) and Markdown.
+  CLI `report` / `scenario`; space: save/load/share-URL +
+  download report from current sliders.
+- 60-yr spin-up values differ from 300-yr validation anchors
+  (e.g. bottom H2S 315 vs 362); spin-up stated in report.

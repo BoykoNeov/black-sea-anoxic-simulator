@@ -1,0 +1,337 @@
+//! Parameters, scenarios, seasonal forcing, and the 1950-2100 timeline.
+//!
+//! All rates in the model are per year unless a name says otherwise;
+//! concentrations are umol/kg (~uM), temperature degC, salinity PSU.
+
+#[derive(Debug, Clone, Copy)]
+pub struct Params {
+    /// Danube nutrient load multiplier (1 = ~2020).
+    pub nutrient: f64,
+    /// Winter convection / wind-mixing multiplier.
+    pub mixing: f64,
+    /// Bosphorus lower-layer inflow multiplier (1 = ~310 km3/yr).
+    pub bosphorus: f64,
+    /// Surface warming offset, degC, relative to the seasonal climatology.
+    pub warming: f64,
+    /// Rim Current / eddy exchange multiplier.
+    pub rim: f64,
+    /// Interior vertical diffusivity scale (microstructure Kz is
+    /// uncertain to within a factor of a few).
+    pub kz_scale: f64,
+    /// Primary-production (pmax) scale.
+    pub production_scale: f64,
+    /// Martin-curve particle-flux attenuation exponent b.
+    pub martin_b: f64,
+    /// Sediment flux scale (shelf oxygen demand, abyssal sulfide).
+    pub sediment_scale: f64,
+    /// Atmospheric CO2, ppm (drives air-sea CO2 flux / acidification).
+    pub co2_ppm: f64,
+    /// Basin surface salinity target (freshwater balance); shelf is
+    /// ~1.9 lower. Paleo mode ramps this from lake to modern.
+    pub surface_sal: f64,
+    /// Mnemiopsis leidyi abundance 0-1 (0 = absent, 1 = late-1980s
+    /// outbreak peak). Grazing release raises export fraction.
+    pub mnemiopsis: f64,
+    /// Bosphorus sill depth (m) and strait width (m) for hydraulic
+    /// control of two-layer exchange. Modern: ~35 m sill, ~700 m
+    /// narrowest width. Exchange scales as width * sill^1.5 *
+    /// sqrt(reduced gravity) (maximal exchange, Farmer & Armi).
+    pub sill_depth_m: f64,
+    pub strait_width_m: f64,
+}
+
+impl Default for Params {
+    fn default() -> Self {
+        Params {
+            nutrient: 1.0, mixing: 1.0, bosphorus: 1.0, warming: 0.0, rim: 1.0,
+            kz_scale: 1.0, production_scale: 1.0, martin_b: 0.62, sediment_scale: 1.0,
+            co2_ppm: 420.0,
+            surface_sal: 18.1,
+            mnemiopsis: 0.0,
+            sill_depth_m: 35.0,
+            strait_width_m: 700.0,
+        }
+    }
+}
+
+/// Parameter uncertainty for ensemble runs: multipliers/offsets
+/// applied on top of the scenario or timeline forcing at every step.
+/// The identity value reproduces the deterministic model exactly.
+#[derive(Debug, Clone, Copy)]
+pub struct Uncertain {
+    pub nutrient_scale: f64,
+    pub mixing_scale: f64,
+    pub bosphorus_scale: f64,
+    pub rim_scale: f64,
+    pub warming_offset: f64,
+    pub kz_scale: f64,
+    pub production_scale: f64,
+    pub martin_b: f64,
+    pub sediment_scale: f64,
+}
+
+impl Default for Uncertain {
+    fn default() -> Self {
+        Uncertain {
+            nutrient_scale: 1.0, mixing_scale: 1.0, bosphorus_scale: 1.0,
+            rim_scale: 1.0, warming_offset: 0.0, kz_scale: 1.0,
+            production_scale: 1.0, martin_b: 0.62, sediment_scale: 1.0,
+        }
+    }
+}
+
+impl Uncertain {
+    /// Effective parameters for one step, given the base forcing.
+    pub fn apply(&self, base: Params) -> Params {
+        Params {
+            nutrient: base.nutrient * self.nutrient_scale,
+            mixing: base.mixing * self.mixing_scale,
+            bosphorus: base.bosphorus * self.bosphorus_scale,
+            warming: base.warming + self.warming_offset,
+            rim: base.rim * self.rim_scale,
+            kz_scale: self.kz_scale,
+            production_scale: self.production_scale,
+            martin_b: self.martin_b,
+            sediment_scale: self.sediment_scale,
+            co2_ppm: base.co2_ppm,
+            surface_sal: base.surface_sal,
+            mnemiopsis: base.mnemiopsis,
+            sill_depth_m: base.sill_depth_m,
+            strait_width_m: base.strait_width_m,
+        }
+    }
+
+    /// Relative application for paleo forcing: sampled scales
+    /// multiply the time-varying paleo values instead of replacing
+    /// them. Critical for kz_scale, whose paleo ramp (lake ~25x to
+    /// modern 1x) must survive ensemble perturbation; identity
+    /// uncertain reproduces the deterministic paleo run exactly.
+    pub fn apply_relative(&self, base: Params) -> Params {
+        Params {
+            nutrient: base.nutrient * self.nutrient_scale,
+            mixing: base.mixing * self.mixing_scale,
+            bosphorus: base.bosphorus * self.bosphorus_scale,
+            warming: base.warming + self.warming_offset,
+            rim: base.rim * self.rim_scale,
+            kz_scale: base.kz_scale * self.kz_scale,
+            production_scale: base.production_scale * self.production_scale,
+            martin_b: base.martin_b + (self.martin_b - 0.62),
+            sediment_scale: base.sediment_scale * self.sediment_scale,
+            ..base
+        }
+    }
+
+    /// (name, low, high, log-uniform?) sampling ranges. Judgement-based
+    /// plausible ranges from the literature spread, not posteriors:
+    /// Kz from microstructure scatter, Martin b from trap compilations,
+    /// loads/fluxes from budget uncertainties.
+    pub const RANGES: [(&'static str, f64, f64, bool); 9] = [
+        ("nutrient_scale", 0.7, 1.4, true),
+        ("mixing_scale", 0.7, 1.3, false),
+        ("bosphorus_scale", 0.6, 1.6, true),
+        ("rim_scale", 0.5, 1.8, true),
+        ("warming_offset", -0.5, 0.5, false),
+        ("kz_scale", 0.35, 2.8, true),
+        ("production_scale", 0.7, 1.4, false),
+        ("martin_b", 0.45, 0.85, false),
+        ("sediment_scale", 0.5, 2.0, true),
+    ];
+
+    pub fn from_unit(u: [f64; 9]) -> Self {
+        let v: Vec<f64> = Self::RANGES.iter().zip(u.iter()).map(|((_, lo, hi, log), &x)| {
+            if *log { (lo.ln() + x * (hi.ln() - lo.ln())).exp() } else { lo + x * (hi - lo) }
+        }).collect();
+        Uncertain {
+            nutrient_scale: v[0], mixing_scale: v[1], bosphorus_scale: v[2],
+            rim_scale: v[3], warming_offset: v[4], kz_scale: v[5],
+            production_scale: v[6], martin_b: v[7], sediment_scale: v[8],
+        }
+    }
+
+    pub fn values(&self) -> [f64; 9] {
+        [self.nutrient_scale, self.mixing_scale, self.bosphorus_scale,
+         self.rim_scale, self.warming_offset, self.kz_scale,
+         self.production_scale, self.martin_b, self.sediment_scale]
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scenario {
+    Modern,
+    Eutrophication1970s,
+    PreIndustrial,
+    Warming3,
+    OpenStrait,
+    ClosedStrait,
+}
+
+impl Scenario {
+    pub fn params(&self) -> Params {
+        let d = Params::default();
+        match self {
+            Scenario::Modern => d,
+            Scenario::Eutrophication1970s => Params { nutrient: 2.3, ..d },
+            Scenario::PreIndustrial => Params { nutrient: 0.45, mixing: 1.1, warming: -0.5, ..d },
+            Scenario::Warming3 => Params { nutrient: 1.2, mixing: 0.65, warming: 3.0, ..d },
+            Scenario::OpenStrait => Params { mixing: 1.5, sill_depth_m: 60.0, strait_width_m: 1400.0, ..d },
+            Scenario::ClosedStrait => Params { mixing: 0.9, sill_depth_m: 8.0, strait_width_m: 300.0, ..d },
+        }
+    }
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "modern" => Some(Self::Modern),
+            "eutrophication" | "1970s" => Some(Self::Eutrophication1970s),
+            "preindustrial" | "pre-industrial" => Some(Self::PreIndustrial),
+            "warming3" | "warming" => Some(Self::Warming3),
+            "open-strait" => Some(Self::OpenStrait),
+            "closed-strait" => Some(Self::ClosedStrait),
+            _ => None,
+        }
+    }
+    pub const NAMES: &'static str =
+        "modern | eutrophication | preindustrial | warming3 | open-strait | closed-strait";
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimelinePath {
+    Recovery,
+    Middle,
+    Fossil,
+}
+
+impl TimelinePath {
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "recovery" => Some(Self::Recovery),
+            "middle" => Some(Self::Middle),
+            "fossil" => Some(Self::Fossil),
+            _ => None,
+        }
+    }
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Recovery => "Recovery",
+            Self::Middle => "Middle road",
+            Self::Fossil => "Fossil & fertiliser",
+        }
+    }
+    pub const ALL: [TimelinePath; 3] = [Self::Recovery, Self::Middle, Self::Fossil];
+}
+
+fn interp(pts: &[(f64, f64)], x: f64) -> f64 {
+    if x <= pts[0].0 { return pts[0].1; }
+    for w in pts.windows(2) {
+        if x <= w[1].0 {
+            let t = (x - w[0].0) / (w[1].0 - w[0].0);
+            return w[0].1 + t * (w[1].1 - w[0].1);
+        }
+    }
+    pts[pts.len() - 1].1
+}
+
+/// Stylised historical forcing: Danube nutrient load rising to a late-1980s
+/// peak then collapsing after 1989; Black Sea warming; three futures.
+/// (Shape from the literature; not a data-assimilated hindcast.)
+pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Params {
+    // Danube nutrient load index (2025 = 1) from published emissions
+    // history: N ~400->900 kt/yr, P ~40->>100 kt/yr 1950s->1980s,
+    // sharp post-1990 decline. See docs/OBSERVED.md.
+    const NUT_HIST: &[(f64, f64)] = &[
+        (1950.0, 0.50), (1960.0, 0.62), (1970.0, 0.95), (1980.0, 1.55),
+        (1988.0, 1.85), (1990.0, 1.80), (1995.0, 1.25), (2000.0, 1.12),
+        (2005.0, 1.05), (2015.0, 1.0), (2025.0, 1.0),
+    ];
+    const WARM_HIST: &[(f64, f64)] = &[
+        (1950.0, -0.9), (1970.0, -0.55), (1990.0, -0.1), (2010.0, 0.3), (2025.0, 0.6),
+    ];
+    let (nut_fut, warm_fut): (&[(f64, f64)], &[(f64, f64)]) = match path {
+        TimelinePath::Recovery => (&[(2050.0, 0.7), (2100.0, 0.55)], &[(2050.0, 1.0), (2100.0, 1.2)]),
+        TimelinePath::Middle => (&[(2050.0, 1.05), (2100.0, 1.1)], &[(2050.0, 1.6), (2100.0, 2.6)]),
+        TimelinePath::Fossil => (&[(2050.0, 1.5), (2100.0, 1.9)], &[(2050.0, 2.2), (2100.0, 4.2)]),
+    };
+    // Interpolate over history+future anchors without allocating:
+    // this runs every time step.
+    fn interp2(hist: &[(f64, f64)], fut: &[(f64, f64)], x: f64) -> f64 {
+        let (hx, hy) = hist[hist.len() - 1];
+        if x <= hx {
+            interp(hist, x)
+        } else if x >= fut[0].0 {
+            interp(fut, x)
+        } else {
+            // Bridge segment: last history anchor to first future anchor.
+            hy + (x - hx) / (fut[0].0 - hx) * (fut[0].1 - hy)
+        }
+    }
+    let nutrient = interp2(NUT_HIST, nut_fut, calendar_year);
+    let warming = interp2(WARM_HIST, warm_fut, calendar_year);
+    const CO2_HIST: &[(f64, f64)] = &[
+        (1950.0, 310.0), (1970.0, 325.0), (1990.0, 355.0),
+        (2010.0, 390.0), (2025.0, 425.0),
+    ];
+    let co2_fut: &[(f64, f64)] = match path {
+        TimelinePath::Recovery => &[(2050.0, 450.0), (2100.0, 430.0)],
+        TimelinePath::Middle => &[(2050.0, 500.0), (2100.0, 600.0)],
+        TimelinePath::Fossil => &[(2050.0, 550.0), (2100.0, 850.0)],
+    };
+    let co2_ppm = interp2(CO2_HIST, co2_fut, calendar_year);
+    // Mnemiopsis invasion: introduced ~1982, outbreak 1988-92
+    // (anchovy crash), partial control after Beroe ovata arrived
+    // ~1997; persists at moderate abundance in all futures.
+    const MNEM: &[(f64, f64)] = &[
+        (1950.0, 0.0), (1982.0, 0.0), (1988.0, 0.9), (1990.0, 1.0),
+        (1995.0, 0.75), (2000.0, 0.45), (2025.0, 0.35), (2100.0, 0.35),
+    ];
+    let mnemiopsis = interp(MNEM, calendar_year);
+    Params {
+        mnemiopsis,
+        nutrient,
+        warming,
+        mixing: (1.0 - 0.07 * warming.max(0.0)).max(0.45),
+        bosphorus: 1.0,
+        rim,
+        co2_ppm,
+        ..Params::default()
+    }
+}
+
+/// Seasonal forcing at a fractional year (0.0 = 1 January).
+#[derive(Debug, Clone, Copy)]
+pub struct Forcing {
+    pub frac: f64,
+    /// 0..1, peaks mid-January.
+    pub winter: f64,
+    /// 0..1, peaks late July.
+    pub summer: f64,
+    /// Sea-surface temperature target, degC (includes warming offset).
+    pub sst: f64,
+    /// Spring-bloom envelope 0..1, peaks late April.
+    pub bloom: f64,
+    /// Relative photosynthetically active radiation 0..~1.1.
+    pub light: f64,
+    /// Danube discharge / nutrient-delivery seasonal factor.
+    pub danube: f64,
+    /// Sinking-bloom remineralisation envelope, peaks early July.
+    pub decay: f64,
+    /// Wind speed, m/s (stormier in winter).
+    pub wind: f64,
+}
+
+impl Forcing {
+    pub fn at(year: f64, warming: f64) -> Self {
+        use std::f64::consts::PI;
+        let f = year.rem_euclid(1.0);
+        let winter = (2.0 * PI * (f - 0.04)).cos().max(0.0).powi(4);
+        let summer = (2.0 * PI * (f - 0.58)).cos().max(0.0).powi(2);
+        Forcing {
+            frac: f,
+            winter,
+            summer,
+            sst: 14.5 + warming + 7.5 * (2.0 * PI * (f - 0.58)).cos(),
+            bloom: (-((f - 0.33) / 0.075).powi(2)).exp(),
+            light: (0.5 + 0.62 * (2.0 * PI * (f - 0.47)).cos()).max(0.06),
+            danube: 1.0 + 0.5 * (2.0 * PI * (f - 0.38)).cos(),
+            decay: (-((f - 0.52) / 0.13).powi(2)).exp(),
+            wind: 6.0 + 3.0 * winter,
+        }
+    }
+}

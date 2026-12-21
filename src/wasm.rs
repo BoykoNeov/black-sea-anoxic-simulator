@@ -1,0 +1,686 @@
+//! WebAssembly interface: the same Rust core, callable from the
+//! browser with no wasm-bindgen and no external crates (decision
+//! D23, superseding the JavaScript port of D16).
+//!
+//! Protocol: every export fills a static f64 buffer and returns a
+//! pointer to it; the caller reads results from linear memory.
+//! Layouts are documented in docs/WASM.md and wrapped by
+//! web/black-sea.js. A diagnostics block is always 32 f64s:
+//! [year, chemocline, suboxic, fish, anoxic_pct, bottom_h2s, o2_100,
+//!  o2_150, h2s_200, cil_temp, cil_depth, shelf_o2, surface_temp,
+//!  deep_temp, deep_sal, surface_ph, deep_ph, surface_pco2,
+//!  omega_arag, deep_dic, deep_alk, deep_mn2, mno2_peak,
+//!  mno2_peak_depth, deep_fe2, roman_wreck_pct, greek_wreck_pct,
+//!  0, 0, 0, 0, 0]
+
+#![cfg(target_arch = "wasm32")]
+
+use crate::config::{Params, Scenario, TimelinePath, Uncertain};
+use crate::diagnostics::{wreck_integrity, Diagnostics};
+use crate::ensemble::{band, deterministic, latin_hypercube, run_ensemble,
+                      sensitivities, EnsembleMode};
+use crate::history;
+use crate::model::Model;
+
+const OUT_LEN: usize = 32768;
+static mut OUT: [f64; OUT_LEN] = [0.0; OUT_LEN];
+
+fn out() -> &'static mut [f64] {
+    unsafe { &mut *(&raw mut OUT) }
+}
+
+fn write_diag(buf: &mut [f64], at: usize, m: &Model, d: &Diagnostics) {
+    let v = [
+        d.calendar_year, d.chemocline_m, d.suboxic_thickness_m,
+        d.fish_habitat_m, 100.0 * d.anoxic_volume_fraction, d.bottom_h2s,
+        d.o2_at_100m, d.o2_at_150m, d.h2s_at_200m, d.cil_core_temp,
+        d.cil_core_depth_m, d.shelf_bottom_o2, d.surface_temp, d.deep_temp,
+        d.deep_sal, d.surface_ph, d.deep_ph, d.surface_pco2,
+        d.omega_arag_surface, d.deep_dic, d.deep_alk, d.deep_mn2,
+        d.mno2_peak, d.mno2_peak_depth, d.deep_fe2,
+        100.0 * wreck_integrity(m, 210.0, 1925.0, false),
+        100.0 * wreck_integrity(m, 2000.0, 2425.0, false),
+        d.coast_bottom_o2, d.anchovy_index, d.deep_ch4, d.s0_peak, d.lake_no3,
+    ];
+    buf[at..at + 32].copy_from_slice(&v);
+}
+
+fn write_run(m: &Model) -> *const f64 {
+    let buf = out();
+    let d = Diagnostics::of(m);
+    write_diag(buf, 0, m, &d);
+    let b = &m.basin;
+    let n = b.grid.n();
+    buf[32] = n as f64;
+    buf[33] = m.shelf.grid.n() as f64;
+    let ph: Vec<f64> = (0..n).map(|i| crate::carbonate::solve(
+        b.dic[i], b.alk[i], b.temp[i], b.sal[i], b.h2s[i], b.nh4[i]).ph).collect();
+    let fields: [&[f64]; 15] = [
+        &b.grid.z, &b.temp, &b.sal, &b.o2, &b.h2s, &b.no3, &b.nh4, &b.po4,
+        &b.mn2, &b.mno2, &b.fe2, &b.feox, &b.dic, &b.alk, &ph,
+    ];
+    let mut at = 34;
+    for f in fields {
+        buf[at..at + n].copy_from_slice(f);
+        at += n;
+    }
+    for f in [&m.shelf.grid.z[..], &m.shelf.o2[..], &m.shelf.temp[..]] {
+        buf[at..at + f.len()].copy_from_slice(f);
+        at += f.len();
+    }
+    buf[at] = m.coast.grid.n() as f64;
+    at += 1;
+    for f in [&m.coast.grid.z[..], &m.coast.o2[..], &m.coast.temp[..]] {
+        buf[at..at + f.len()].copy_from_slice(f);
+        at += f.len();
+    }
+    buf.as_ptr()
+}
+
+fn advance_to_september(m: &mut Model) {
+    let frac = m.year.rem_euclid(1.0);
+    let delta = if frac < 0.70 { 0.70 - frac } else { 1.70 - frac };
+    m.run_years(delta);
+}
+
+/// Free run with slider forcing. Layout: diag32, basin_n, shelf_n,
+/// 15 basin fields x basin_n, then shelf z/o2/temp x shelf_n.
+#[no_mangle]
+pub extern "C" fn bs_run(nutrient: f64, mixing: f64, bosphorus: f64,
+                         warming: f64, rim: f64, co2_ppm: f64,
+                         years: f64, mnemiopsis: f64,
+                         variability: f64, seed: i32) -> *const f64 {
+    let params = Params {
+        nutrient: nutrient.clamp(0.0, 4.0),
+        mixing: mixing.clamp(0.1, 3.0),
+        bosphorus: bosphorus.clamp(0.0, 4.0),
+        warming: warming.clamp(-2.0, 6.0),
+        rim: rim.clamp(0.0, 4.0),
+        co2_ppm: co2_ppm.clamp(250.0, 1200.0),
+        mnemiopsis: mnemiopsis.clamp(0.0, 1.0),
+        ..Params::default()
+    };
+    let mut m = Model::new(params);
+    if variability > 0.0 {
+        m.set_variability(variability.clamp(0.0, 2.0), seed as u32 as u64);
+    }
+    m.run_years(years.clamp(1.0, 600.0));
+    advance_to_september(&mut m);
+    write_run(&m)
+}
+
+/// Named scenario (index into Scenario::ALL order as in config.rs:
+/// modern, eutrophication, preindustrial, warming3, open-strait,
+/// closed-strait). Same layout as bs_run.
+#[no_mangle]
+pub extern "C" fn bs_scenario(index: i32, years: f64) -> *const f64 {
+    let scenario = match index {
+        1 => Scenario::Eutrophication1970s,
+        2 => Scenario::PreIndustrial,
+        3 => Scenario::Warming3,
+        4 => Scenario::OpenStrait,
+        5 => Scenario::ClosedStrait,
+        _ => Scenario::Modern,
+    };
+    let mut m = Model::new(scenario.params());
+    m.run_years(years.clamp(1.0, 600.0));
+    advance_to_september(&mut m);
+    write_run(&m)
+}
+
+fn path_of(index: i32) -> TimelinePath {
+    match index {
+        0 => TimelinePath::Recovery,
+        2 => TimelinePath::Fossil,
+        _ => TimelinePath::Middle,
+    }
+}
+
+/// One timeline path. Layout: diag32 (Sep 2099), n_years=150, then
+/// 150 x [year, chemocline, shelf_o2, bottom_h2s, surface_ph].
+#[no_mangle]
+pub extern "C" fn bs_timeline(path: i32, rim: f64) -> *const f64 {
+    let mut m = Model::timeline(path_of(path), rim.clamp(0.0, 4.0));
+    let buf = out();
+    buf[32] = 150.0;
+    for (k, yr) in (1950..=2099).enumerate() {
+        m.run_until(yr as f64 + 0.70);
+        let d = Diagnostics::of(&m);
+        let at = 33 + k * 5;
+        buf[at] = yr as f64 + 0.70;
+        buf[at + 1] = d.chemocline_m;
+        buf[at + 2] = d.shelf_bottom_o2;
+        buf[at + 3] = d.bottom_h2s;
+        buf[at + 4] = d.surface_ph;
+        if yr == 2099 {
+            write_diag(buf, 0, &m, &d);
+        }
+    }
+    buf.as_ptr()
+}
+
+/// All three futures. Layout: for each path in [Recovery, Middle,
+/// Fossil]: diag32, then 150 x [year, chemocline, shelf_o2, h2s].
+#[no_mangle]
+pub extern "C" fn bs_compare(rim: f64) -> *const f64 {
+    let rim = rim.clamp(0.0, 4.0);
+    let mut at = 0;
+    for path in TimelinePath::ALL {
+        let mut m = Model::timeline(path, rim);
+        for yr in 1950..=2099 {
+            m.run_until(yr as f64 + 0.70);
+            let d = Diagnostics::of(&m);
+            let buf = out();
+            let row = at + 32 + (yr - 1950) as usize * 4;
+            buf[row] = yr as f64 + 0.70;
+            buf[row + 1] = d.chemocline_m;
+            buf[row + 2] = d.shelf_bottom_o2;
+            buf[row + 3] = d.bottom_h2s;
+            if yr == 2099 {
+                write_diag(buf, at, &m, &d);
+            }
+        }
+        at += 32 + 150 * 4;
+    }
+    out().as_ptr()
+}
+
+/// One ensemble member (for chunked progress/cancel in the browser).
+/// Layout: diag32 (Sep 2099), diag32_1988, diag32_2025, n_years=150,
+/// 150 x [year, chemocline, shelf_o2, bottom_h2s], 9 uncertain values.
+#[no_mangle]
+pub extern "C" fn bs_member(path: i32, rim: f64, members: i32,
+                            seed: i32, index: i32) -> *const f64 {
+    let members = members.clamp(1, 256) as usize;
+    let index = (index.max(0) as usize).min(members - 1);
+    let samples = latin_hypercube(members, seed as u32 as u64);
+    let uncertain = Uncertain::from_unit(samples[index]);
+    let mut m = Model::timeline(path_of(path), rim.clamp(0.0, 4.0));
+    m.uncertain = uncertain;
+    let buf = out();
+    buf[96] = 150.0;
+    for (k, yr) in (1950..=2099).enumerate() {
+        m.run_until(yr as f64 + 0.70);
+        let d = Diagnostics::of(&m);
+        let at = 97 + k * 4;
+        buf[at] = yr as f64 + 0.70;
+        buf[at + 1] = d.chemocline_m;
+        buf[at + 2] = d.shelf_bottom_o2;
+        buf[at + 3] = d.bottom_h2s;
+        if yr == 1988 { write_diag(buf, 32, &m, &d); }
+        if yr == 2025 { write_diag(buf, 64, &m, &d); }
+        if yr == 2099 { write_diag(buf, 0, &m, &d); }
+    }
+    let vals = uncertain.values();
+    let at = 97 + 150 * 4;
+    buf[at..at + 9].copy_from_slice(&vals);
+    buf.as_ptr()
+}
+
+/// Full ensemble in one call. Layout: header [members, hypoxic_frac,
+/// deterministic_shelf_o2, deterministic_chemocline], then 150 x
+/// [year, shelf p10/p50/p90, chemocline p10/p50/p90], then final
+/// p10/p50/p90 for [shelf_o2, chemocline, bottom_h2s, fish, anoxic_pct,
+/// roman_wreck, surface_ph, deep_mn2], then Spearman sensitivities
+/// 9 x [vs shelf_o2, vs chemocline] in Uncertain::RANGES order.
+#[no_mangle]
+pub extern "C" fn bs_ensemble(path: i32, rim: f64, members: i32,
+                              seed: i32) -> *const f64 {
+    let members = members.clamp(4, 128) as usize;
+    let mode = EnsembleMode::Timeline {
+        path: path_of(path), rim: rim.clamp(0.0, 4.0), variability: 0.0,
+    };
+    let results = run_ensemble(mode, members, seed as u32 as u64);
+    let det = deterministic(mode);
+    let buf = out();
+    buf[0] = members as f64;
+    buf[1] = results.iter()
+        .filter(|r| r.diag.shelf_bottom_o2 < 60.0).count() as f64
+        / members as f64;
+    buf[2] = det.diag.shelf_bottom_o2;
+    buf[3] = det.diag.chemocline_m;
+    for k in 0..150 {
+        let shelf: Vec<f64> = results.iter().map(|r| r.series[k].2).collect();
+        let chemo: Vec<f64> = results.iter().map(|r| r.series[k].1).collect();
+        let (s10, s50, s90) = band(&shelf);
+        let (c10, c50, c90) = band(&chemo);
+        let at = 4 + k * 7;
+        buf[at] = results[0].series[k].0;
+        buf[at + 1] = s10; buf[at + 2] = s50; buf[at + 3] = s90;
+        buf[at + 4] = c10; buf[at + 5] = c50; buf[at + 6] = c90;
+    }
+    let mut at = 4 + 150 * 7;
+    let quantities: [fn(&crate::ensemble::MemberResult) -> f64; 8] = [
+        |r| r.diag.shelf_bottom_o2,
+        |r| r.diag.chemocline_m,
+        |r| r.diag.bottom_h2s,
+        |r| r.diag.fish_habitat_m,
+        |r| 100.0 * r.diag.anoxic_volume_fraction,
+        |r| 100.0 * r.roman_wreck,
+        |r| r.diag.surface_ph,
+        |r| r.diag.deep_mn2,
+    ];
+    for q in quantities {
+        let vals: Vec<f64> = results.iter().map(q).collect();
+        let (a, b, c) = band(&vals);
+        buf[at] = a; buf[at + 1] = b; buf[at + 2] = c;
+        at += 3;
+    }
+    let sens_shelf = sensitivities(&results, |r| r.diag.shelf_bottom_o2);
+    let sens_chemo = sensitivities(&results, |r| r.diag.chemocline_m);
+    for i in 0..9 {
+        buf[at] = sens_shelf[i].1;
+        buf[at + 1] = sens_chemo[i].1;
+        at += 2;
+    }
+    buf.as_ptr()
+}
+
+/// Optional history matching (never applied by default; D18).
+/// Layout: header [members, retained, cutoff, implausibility
+/// min/median/max], 9 anchor rejection counts, 9 x [prior_lo,
+/// prior_hi, retained_lo, retained_hi, retained_median], then per
+/// path [Recovery, Middle, Fossil] x [all shelf p10/p50/p90,
+/// retained shelf p10/p50/p90, all hypoxic frac, retained hypoxic
+/// frac] (retained bands are NaN if nothing retained).
+#[no_mangle]
+pub extern "C" fn bs_history(members: i32, seed: i32, cutoff: f64,
+                             waves: i32) -> *const f64 {
+    let members = members.clamp(8, 96) as usize;
+    let cutoff = cutoff.clamp(1.0, 6.0);
+    let mode = EnsembleMode::Timeline { path: TimelinePath::Middle, rim: 1.0, variability: 0.0 };
+    let mut results = run_ensemble(mode, members, seed as u32 as u64);
+    if waves >= 2 {
+        let retained = history::retained_indices(&results, cutoff);
+        if retained.len() >= 4 {
+            let samples = history::refocus_samples(&results, &retained, members,
+                                                   seed as u32 as u64 + 1);
+            results = crate::ensemble::run_samples(mode, samples);
+        }
+    }
+    let retained = history::retained_indices(&results, cutoff);
+    let mut imps: Vec<f64> = results.iter()
+        .map(history::max_implausibility).collect();
+    imps.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let buf = out();
+    buf[0] = members as f64;
+    buf[1] = retained.len() as f64;
+    buf[2] = cutoff;
+    buf[3] = imps.first().copied().unwrap_or(f64::NAN);
+    buf[4] = imps.get(imps.len() / 2).copied().unwrap_or(f64::NAN);
+    buf[5] = imps.last().copied().unwrap_or(f64::NAN);
+    for (i, anchor) in history::ANCHORS.iter().enumerate() {
+        buf[6 + i] = results.iter()
+            .filter(|r| anchor.implausibility(r)
+                .map(|v| v >= cutoff).unwrap_or(false))
+            .count() as f64;
+    }
+    let constraints = history::parameter_constraints(&results, &retained);
+    let mut at = 6 + history::ANCHORS.len();
+    for (i, (_, lo, hi, _)) in Uncertain::RANGES.iter().enumerate() {
+        buf[at] = *lo;
+        buf[at + 1] = *hi;
+        buf[at + 2] = constraints[i].3;
+        buf[at + 3] = constraints[i].4;
+        buf[at + 4] = constraints[i].5;
+        at += 5;
+    }
+    // Per-path bands: same samples on every path (seeded LHS).
+    for path in TimelinePath::ALL {
+        let mode = EnsembleMode::Timeline { path, rim: 1.0, variability: 0.0 };
+        let samples: Vec<Uncertain> = results.iter().map(|r| r.uncertain).collect();
+        let path_results = crate::ensemble::run_samples(mode, samples);
+        let all: Vec<f64> = path_results.iter()
+            .map(|r| r.diag.shelf_bottom_o2).collect();
+        let (a, b, c) = band(&all);
+        buf[at] = a; buf[at + 1] = b; buf[at + 2] = c;
+        if retained.is_empty() {
+            buf[at + 3] = f64::NAN; buf[at + 4] = f64::NAN; buf[at + 5] = f64::NAN;
+            buf[at + 7] = f64::NAN;
+        } else {
+            let ret: Vec<f64> = retained.iter()
+                .map(|&i| path_results[i].diag.shelf_bottom_o2).collect();
+            let (a, b, c) = band(&ret);
+            buf[at + 3] = a; buf[at + 4] = b; buf[at + 5] = c;
+            buf[at + 7] = ret.iter().filter(|&&v| v < 60.0).count() as f64
+                / ret.len() as f64;
+        }
+        buf[at + 6] = all.iter().filter(|&&v| v < 60.0).count() as f64
+            / all.len() as f64;
+        at += 8;
+    }
+    buf.as_ptr()
+}
+
+/// 300-year modern spin-up diagnostics (diag32 layout).
+#[no_mangle]
+pub extern "C" fn bs_validate() -> *const f64 {
+    let mut m = Model::new(Params::default());
+    m.run_years(300.0);
+    advance_to_september(&mut m);
+    write_run(&m)
+}
+
+/// Holocene reconnection 10,000 BP -> present.
+/// Layout: header [n_samples, onset_bp (NaN if none)], diag32
+/// (present day), then n_samples x [bp, surface_sal, deep_sal,
+/// chemocline, bottom_h2s, anoxic_pct, deep_o2, burial_index,
+/// surface_ph, deep_mn2].
+#[no_mangle]
+pub extern "C" fn bs_paleo(catastrophic: i32, inflow_scale: f64) -> *const f64 {
+    let (samples, m, onset) = crate::paleo::run_paleo(
+        catastrophic != 0, inflow_scale.clamp(0.2, 3.0));
+    let buf = out();
+    buf[0] = samples.len() as f64;
+    buf[1] = onset.unwrap_or(f64::NAN);
+    let d = Diagnostics::of(&m);
+    write_diag(buf, 2, &m, &d);
+    for (k, s) in samples.iter().enumerate() {
+        let at = 34 + k * 10;
+        buf[at] = s.bp;
+        buf[at + 1] = s.surface_sal;
+        buf[at + 2] = s.deep_sal;
+        buf[at + 3] = s.chemocline_m;
+        buf[at + 4] = s.bottom_h2s;
+        buf[at + 5] = s.anoxic_pct;
+        buf[at + 6] = s.deep_o2;
+        buf[at + 7] = s.burial_index;
+        buf[at + 8] = s.surface_ph;
+        buf[at + 9] = s.deep_mn2;
+    }
+    buf.as_ptr()
+}
+
+/// Composite observed profile. Layout: [n], then n x [depth, temp,
+/// sal, o2, h2s, no3, nh4, po4, mn2].
+#[no_mangle]
+pub extern "C" fn bs_observed() -> *const f64 {
+    let buf = out();
+    buf[0] = crate::observed::OBSERVED.len() as f64;
+    for (k, row) in crate::observed::OBSERVED.iter().enumerate() {
+        for f in 0..9 {
+            buf[1 + k * 9 + f] = crate::observed::field(row, f);
+        }
+    }
+    buf.as_ptr()
+}
+
+/// x-z section NW shelf -> Bosphorus.
+/// Layout: [n_nodes], per node [depth, width, chemocline, bottom_o2,
+/// bottom_h2s, surface_sal, n_cells], then per node n_cells x
+/// [z, temp, sal, o2, h2s] (variable length; read sequentially).
+#[no_mangle]
+pub extern "C" fn bs_section(years: f64, nutrient: f64, rim: f64,
+                             warming: f64, bosphorus: f64) -> *const f64 {
+    let params = Params {
+        nutrient: nutrient.clamp(0.0, 4.0),
+        rim: rim.clamp(0.0, 4.0),
+        warming: warming.clamp(-2.0, 6.0),
+        bosphorus: bosphorus.clamp(0.0, 4.0),
+        ..Params::default()
+    };
+    let mut sec = crate::section::Section::new(params);
+    sec.run_years(years.clamp(1.0, 300.0));
+    let frac = sec.year.rem_euclid(1.0);
+    sec.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
+    let buf = out();
+    buf[0] = sec.nodes.len() as f64;
+    let diag = sec.node_diag();
+    let mut at = 1;
+    for (node, d) in sec.nodes.iter().zip(&diag) {
+        buf[at] = node.depth_m;
+        buf[at + 1] = node.width_km;
+        buf[at + 2] = d.0;
+        buf[at + 3] = d.1;
+        buf[at + 4] = d.2;
+        buf[at + 5] = d.3;
+        buf[at + 6] = node.col.grid.n() as f64;
+        at += 7;
+    }
+    for node in &sec.nodes {
+        let c = &node.col;
+        for i in 0..c.grid.n() {
+            buf[at] = c.grid.z[i];
+            buf[at + 1] = c.temp[i];
+            buf[at + 2] = c.sal[i];
+            buf[at + 3] = c.o2[i];
+            buf[at + 4] = c.h2s[i];
+            at += 5;
+        }
+    }
+    buf.as_ptr()
+}
+
+/// Lat-lon grid. Layout: [nx, ny, hypoxic_area_km2], then ny*nx x
+/// [depth, chemocline, bottom_o2, bottom_h2s] (NaN = land).
+#[no_mangle]
+pub extern "C" fn bs_grid2d(years: f64, nutrient: f64, rim: f64,
+                            warming: f64) -> *const f64 {
+    let params = Params {
+        nutrient: nutrient.clamp(0.0, 4.0),
+        rim: rim.clamp(0.0, 4.0),
+        warming: warming.clamp(-2.0, 6.0),
+        ..Params::default()
+    };
+    let mut g = crate::grid2d::Grid2d::new(params);
+    g.run_years(years.clamp(1.0, 200.0));
+    let frac = g.year.rem_euclid(1.0);
+    g.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
+    let buf = out();
+    buf[0] = crate::grid2d::NX as f64;
+    buf[1] = crate::grid2d::NY as f64;
+    buf[2] = g.hypoxic_area_km2();
+    for (k, d) in g.cell_diag().iter().enumerate() {
+        let y = k / crate::grid2d::NX;
+        let x = k % crate::grid2d::NX;
+        let at = 3 + k * 4;
+        buf[at] = crate::grid2d::DEPTHS[y][x];
+        buf[at + 1] = d.0;
+        buf[at + 2] = d.1;
+        buf[at + 3] = d.2;
+    }
+    buf.as_ptr()
+}
+
+/// Ring of coastal columns. Layout: [n=9], then n x [bottom_o2,
+/// bottom_h2s] (8 ring nodes + centre).
+#[no_mangle]
+pub extern "C" fn bs_ring(years: f64, nutrient: f64, rim: f64) -> *const f64 {
+    let params = Params {
+        nutrient: nutrient.clamp(0.0, 4.0),
+        rim: rim.clamp(0.0, 4.0),
+        ..Params::default()
+    };
+    let mut ring = crate::ring::Ring::new(params);
+    ring.run_years(years.clamp(1.0, 300.0));
+    let frac = ring.year.rem_euclid(1.0);
+    ring.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
+    let buf = out();
+    let diag = ring.diag();
+    buf[0] = diag.len() as f64;
+    for (k, (_, o2, h2s)) in diag.iter().enumerate() {
+        buf[1 + k * 2] = *o2;
+        buf[2 + k * 2] = *h2s;
+    }
+    buf.as_ptr()
+}
+
+/// Shipwreck explorer. Layout: [n], then n x [depth, age, o2, h2s,
+/// wood, iron], then [m], m x [depth, wood1500] profile to 400 m.
+#[no_mangle]
+pub extern "C" fn bs_wrecks(years: f64, nutrient: f64, mixing: f64,
+                            bosphorus: f64, warming: f64, rim: f64)
+    -> *const f64 {
+    let params = Params {
+        nutrient: nutrient.clamp(0.0, 4.0),
+        mixing: mixing.clamp(0.1, 3.0),
+        bosphorus: bosphorus.clamp(0.0, 4.0),
+        warming: warming.clamp(-2.0, 6.0),
+        rim: rim.clamp(0.0, 4.0),
+        ..Params::default()
+    };
+    let mut m = Model::new(params);
+    m.run_years(years.clamp(1.0, 300.0));
+    let buf = out();
+    let wrecks = crate::wrecks::evaluate(&m.basin);
+    buf[0] = wrecks.len() as f64;
+    for (k, w) in wrecks.iter().enumerate() {
+        let at = 1 + k * 6;
+        buf[at] = w.depth_m;
+        buf[at + 1] = w.age_years;
+        buf[at + 2] = w.o2;
+        buf[at + 3] = w.h2s;
+        buf[at + 4] = w.wood;
+        buf[at + 5] = w.iron;
+    }
+    let prof: Vec<(f64, f64)> = crate::wrecks::wood_profile(&m.basin, 1500.0)
+        .into_iter().filter(|(z, _)| *z <= 400.0).collect();
+    let base = 1 + wrecks.len() * 6;
+    buf[base] = prof.len() as f64;
+    for (k, (z, f)) in prof.iter().enumerate() {
+        buf[base + 1 + k * 2] = *z;
+        buf[base + 2 + k * 2] = *f;
+    }
+    buf.as_ptr()
+}
+
+#[no_mangle]
+pub extern "C" fn bs_place(idx: f64, nutrient: f64, mixing: f64,
+                           bosphorus: f64, warming: f64, rim: f64)
+    -> *const f64 {
+    let params = Params {
+        nutrient: nutrient.clamp(0.0, 4.0),
+        mixing: mixing.clamp(0.1, 3.0),
+        bosphorus: bosphorus.clamp(0.0, 4.0),
+        warming: warming.clamp(-2.0, 6.0),
+        rim: rim.clamp(0.0, 4.0),
+        ..Params::default()
+    };
+    let i = (idx as usize).min(crate::places::PLACES.len() - 1);
+    let pl = &crate::places::PLACES[i];
+    let r = crate::places::evaluate(i, &params);
+    let buf = out();
+    buf[0] = pl.lat; buf[1] = pl.lon; buf[2] = pl.depth_m;
+    buf[3] = r.bottom_o2; buf[4] = r.bottom_h2s;
+    buf[5] = r.o2_at_depth; buf[6] = r.h2s_at_depth;
+    buf[7] = r.chemocline_m; buf[8] = r.surface_temp;
+    buf.as_ptr()
+}
+
+static mut GAME: Option<crate::game::Game> = None;
+
+#[no_mangle]
+pub extern "C" fn bs_game_new(seed: f64) -> *const f64 {
+    unsafe { GAME = Some(crate::game::Game::new(seed as u64)); }
+    let buf = out();
+    buf[0] = 2025.0;
+    buf.as_ptr()
+}
+
+#[no_mangle]
+pub extern "C" fn bs_game_turn(ww: f64, fe: f64, fi: f64, mc: f64)
+    -> *const f64 {
+    let buf = out();
+    unsafe {
+        if let Some(g) = GAME.as_mut() {
+            let r = g.turn(ww, fe, fi, mc);
+            buf[0] = r.year as f64; buf[1] = r.shelf_o2;
+            buf[2] = r.coast_o2; buf[3] = r.chemocline_m;
+            buf[4] = r.anchovy; buf[5] = r.score;
+            buf[6] = r.budget; buf[7] = if r.finished { 1.0 } else { 0.0 };
+            // event code
+            buf[8] = match r.event {
+                e if e.starts_with("Drought") => 1.0,
+                e if e.starts_with("Cold") => 2.0,
+                e if e.starts_with("Mnemiopsis") => 3.0,
+                e if e.starts_with("EU") => 4.0,
+                _ => 0.0,
+            };
+        }
+    }
+    buf.as_ptr()
+}
+
+/// Virtual BGC-Argo mission. Layout: header [n_cycles,
+/// rmse_o2, rmse_temp, rmse_sal, distance_km, n_profile_depths],
+/// then per cycle [day, lon, lat, bottom, kind(0 basin/1 shelf/
+/// 2 coast), chem_est, chem_true, surf_temp, surf_sal, o2_100,
+/// no3_max, no3_max_depth, n_profile], then per cycle profile
+/// rows [z,temp,sal,o2,no3,ph] (variable; read sequentially).
+#[no_mangle]
+pub extern "C" fn bs_argo(lon: f64, lat: f64, years: f64, seed: f64,
+                          park: f64, profile_depth: f64,
+                          noise: i32, o2_drift: f64) -> *const f64 {
+    let cfg = crate::argo::ArgoConfig {
+        lon, lat,
+        years: years.clamp(0.1, 10.0),
+        seed: seed as u64,
+        park_depth_m: park,
+        profile_depth_m: profile_depth.clamp(50.0, 2000.0),
+        sensor_noise: noise != 0,
+        o2_drift_per_year: o2_drift,
+        ..crate::argo::ArgoConfig::default()
+    };
+    let mission = crate::argo::run_mission(&cfg);
+    let buf = out();
+    buf[0] = mission.cycles.len() as f64;
+    buf[1] = mission.rmse_o2_vs_observed;
+    buf[2] = mission.rmse_temp_vs_observed;
+    buf[3] = mission.rmse_sal_vs_observed;
+    buf[4] = mission.distance_km;
+    let mut at = 5;
+    for c in &mission.cycles {
+        buf[at] = c.day; buf[at + 1] = c.lon; buf[at + 2] = c.lat;
+        buf[at + 3] = c.bottom_depth_m;
+        buf[at + 4] = match c.kind {
+            crate::state::ColumnKind::Basin => 0.0,
+            crate::state::ColumnKind::Shelf => 1.0,
+            crate::state::ColumnKind::Coast => 2.0,
+        };
+        buf[at + 5] = c.chemocline_est_m;
+        buf[at + 6] = c.chemocline_true_m;
+        buf[at + 7] = c.surface_temp;
+        buf[at + 8] = c.surface_sal;
+        buf[at + 9] = c.o2_100m;
+        buf[at + 10] = c.nitrate_max;
+        buf[at + 11] = c.nitrate_max_depth_m;
+        buf[at + 12] = c.profile.len() as f64;
+        at += 13;
+        for p in &c.profile {
+            buf[at..at + 6].copy_from_slice(p);
+            at += 6;
+        }
+    }
+    buf.as_ptr()
+}
+
+/// One paleo-ensemble member (chunked for progress/cancel).
+/// Layout: [onset_bp, present_chemocline, present_bottom_h2s,
+/// burial_max, burial_max_bp, n_samples], then 9 sampled params,
+/// then samples x [bp, chemocline, bottom_h2s, burial, surf_sal].
+/// Unconstrained ensemble; history matching never applied.
+#[no_mangle]
+pub extern "C" fn bs_paleo_member(catastrophic: i32, members: i32,
+                                  seed: i32, index: i32) -> *const f64 {
+    let m = crate::paleo::run_paleo_member(
+        catastrophic != 0, members.clamp(1, 128) as usize,
+        seed as u64, index.max(0) as usize);
+    let buf = out();
+    buf[0] = m.onset_bp.unwrap_or(f64::NAN);
+    buf[1] = m.present_chemocline_m;
+    buf[2] = m.present_bottom_h2s;
+    buf[3] = m.burial_max;
+    buf[4] = m.burial_max_bp;
+    buf[5] = m.samples.len() as f64;
+    buf[6..15].copy_from_slice(&m.uncertain.values());
+    let mut at = 15;
+    for s in &m.samples {
+        buf[at] = s.bp;
+        buf[at + 1] = s.chemocline_m;
+        buf[at + 2] = s.bottom_h2s;
+        buf[at + 3] = s.burial_index;
+        buf[at + 4] = s.surface_sal;
+        at += 5;
+    }
+    buf.as_ptr()
+}
