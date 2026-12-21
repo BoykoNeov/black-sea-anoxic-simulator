@@ -455,6 +455,7 @@ fn main() -> ExitCode {
         Some("argo") => cmd_argo(&args),
         Some("bosphorus") => cmd_bosphorus(&args),
         Some("foodweb") => cmd_foodweb(&args),
+        Some("core") => cmd_core(&args),
         Some("paleo-ensemble") => cmd_paleo_ensemble(&args),
         Some("report") => cmd_report(&args),
         Some("scenario") => cmd_scenario(&args),
@@ -805,6 +806,33 @@ fn cmd_foodweb(args: &Args) -> Result<(), String> {
             y.year, y.zoo, y.anchovy, y.mnemiopsis, y.beroe, y.catch);
     }
     println!("(normalised biomasses, teaching model not a stock assessment, D51)");
+    Ok(())
+}
+
+fn cmd_core(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::sedcore::CoreParams::default();
+    if args.0.iter().any(|a| a == "--catastrophic") { p.catastrophic = true; }
+    if let Some(v) = args.f64("--sed-rate") { p.sed_rate_cm_kyr = v.clamp(2.0, 80.0); }
+    if let Some(v) = args.f64("--bioturbation") { p.bioturbation_cm = v.clamp(0.0, 30.0); }
+    if let Some(v) = args.f64("--compaction") { p.compaction_m = v.clamp(0.2, 10.0); }
+    let t0 = std::time::Instant::now();
+    let r = black_sea::sedcore::run(&p);
+    println!("Sediment core ({} reconnection, sed {:.0} cm/kyr, bioturbation {:.0} cm, {:.1} s paleo run)",
+        if p.catastrophic { "catastrophic" } else { "gradual" },
+        p.sed_rate_cm_kyr, p.bioturbation_cm, t0.elapsed().as_secs_f64());
+    println!("  core length {:.0} cm for 10,000 yr", r.length_cm);
+    println!("  Unit II (sapropel) onset {:.0} BP at {:.0} cm", r.unit2_onset_bp, r.unit2_onset_cm);
+    println!("  Unit I (coccolith) base  {:.0} BP at {:.0} cm", r.unit1_base_bp, r.unit1_base_cm);
+    println!("  TOC max {:.1}% vs modern {:.1}%", r.toc_max_pct, r.toc_modern_pct);
+    println!("  boundary smear ~{:.0} yr", r.boundary_smear_years);
+    println!("\n{:>7} {:>7} {:>8} {:>6} {:>7} {:>7} {:>6} {:>5}",
+        "depth", "age BP", "14C BP", "TOC%", "CaCO3%", "pyrite%", "lam", "unit");
+    for l in r.layers.iter().step_by(10) {
+        println!("{:>6.0}c {:>7.0} {:>8.0} {:>6.1} {:>7.1} {:>7.2} {:>6.2} {:>5.0}",
+            l.depth_cm, l.age_bp, l.age_14c_bp, l.toc_pct, l.caco3_pct,
+            l.pyrite_pct, l.lamination, l.unit);
+    }
+    println!("(stylised proxy transfer functions, D52)");
     Ok(())
 }
 

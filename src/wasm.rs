@@ -755,3 +755,35 @@ pub extern "C" fn bs_foodweb(fishing: f64, invasion: f64, beroe: f64,
     }
     buf.as_ptr()
 }
+
+/// Sediment core from the paleo run (full 10 kyr integration).
+/// Layout: [length_cm, unit2_onset_bp, unit2_onset_cm,
+/// unit1_base_bp, unit1_base_cm, toc_max, toc_modern,
+/// boundary_smear_years, n_layers], then layers x [depth_cm,
+/// age_bp, age_14c_bp, toc, caco3, pyrite, lamination, unit].
+#[no_mangle]
+pub extern "C" fn bs_core(catastrophic: i32, sed_rate: f64,
+                          bioturbation: f64, compaction: f64) -> *const f64 {
+    let p = crate::sedcore::CoreParams {
+        catastrophic: catastrophic != 0,
+        sed_rate_cm_kyr: sed_rate.clamp(2.0, 80.0),
+        bioturbation_cm: bioturbation.clamp(0.0, 30.0),
+        compaction_m: compaction.clamp(0.2, 10.0),
+    };
+    let r = crate::sedcore::run(&p);
+    let buf = out();
+    buf[0] = r.length_cm; buf[1] = r.unit2_onset_bp;
+    buf[2] = r.unit2_onset_cm; buf[3] = r.unit1_base_bp;
+    buf[4] = r.unit1_base_cm; buf[5] = r.toc_max_pct;
+    buf[6] = r.toc_modern_pct; buf[7] = r.boundary_smear_years;
+    buf[8] = r.layers.len() as f64;
+    let mut at = 9;
+    for l in &r.layers {
+        buf[at] = l.depth_cm; buf[at + 1] = l.age_bp;
+        buf[at + 2] = l.age_14c_bp; buf[at + 3] = l.toc_pct;
+        buf[at + 4] = l.caco3_pct; buf[at + 5] = l.pyrite_pct;
+        buf[at + 6] = l.lamination; buf[at + 7] = l.unit;
+        at += 8;
+    }
+    buf.as_ptr()
+}

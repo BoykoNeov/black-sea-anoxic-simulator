@@ -821,3 +821,19 @@ invasion crash ratio 0.63 (fishing alone); no Beroe recent Mnemiopsis
 recent anchovy 1.12. Reports effective Mnemiopsis index for the basin
 model. Normalised biomasses; teaching model, not a stock assessment.
 Basin physics unchanged; anchors unaffected.
+
+## D52 — Sediment-core simulator (v0.27.0, 2026-12-21)
+
+Paleo run -> synthetic deep-basin core (`src/sedcore.rs`, CLI `core`,
+WASM `bs_core`, JS `core({...})`): depth-age from variable
+sedimentation (faster in sapropel) + compaction, 1 cm layers,
+bioturbation Gaussian smoothing suppressed by lamination (anoxic
+sediment unmixed), proxy transfer functions TOC (burial x marine
+factor), CaCO3 (E. huxleyi switch at surface sal ~11), pyrite
+(bottom H2S), lamination (anoxic fraction), apparent 14C age with
+reservoir offset (250 + anoxia/lake terms, ~900 yr modern).
+Gradual default: 157 cm/10 kyr, Unit II onset 7,399 BP at 108 cm
+(matches paleo anoxia onset), Unit I base 3,549 BP at 48 cm, TOC
+max 6.5% vs modern 1.8%. Lake-phase TOC/unit require marine
+salinity (paleo burial proxy runs high pre-reconnection; D48
+caveat). Stylised transfer functions, not a fit to a named core.

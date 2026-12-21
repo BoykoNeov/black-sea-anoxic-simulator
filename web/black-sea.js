@@ -304,6 +304,29 @@ export async function initBlackSea(source) {
         years};
     },
 
+
+    // Sediment core from the paleo run (10 kyr integration;
+    // cache the result, it blocks like the paleo panel).
+    core({catastrophic=false, sedRate=16, bioturbation=4,
+          compaction=1.2} = {}) {
+      const ptr = e.bs_core(catastrophic ? 1 : 0, sedRate,
+        bioturbation, compaction);
+      const head = slice(ptr, 9);
+      const n = head[8];
+      const a = slice(ptr, 9 + n * 8);
+      const layers = [];
+      for (let k = 0; k < n; k++) {
+        const at = 9 + k * 8;
+        layers.push({depthCm:a[at], ageBp:a[at+1], age14cBp:a[at+2],
+          tocPct:a[at+3], caco3Pct:a[at+4], pyritePct:a[at+5],
+          lamination:a[at+6], unit:a[at+7]});
+      }
+      return {lengthCm:head[0], unit2OnsetBp:head[1],
+        unit2OnsetCm:head[2], unit1BaseBp:head[3],
+        unit1BaseCm:head[4], tocMaxPct:head[5],
+        tocModernPct:head[6], boundarySmearYears:head[7], layers};
+    },
+
     // One paleo-ensemble member; loop with progress/cancel.
     // Unconstrained: history matching is never applied.
     paleoMember({catastrophic=false, members=8, seed=42, index=0} = {}) {
