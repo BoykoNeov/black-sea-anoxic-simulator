@@ -721,3 +721,37 @@ pub extern "C" fn bs_bosphorus(sill: f64, width: f64, freshwater: f64,
     }
     buf.as_ptr()
 }
+
+/// Food web run. Layout: [anchovy_peak, trough, crash_ratio,
+/// mnemiopsis_peak, peak_year, anchovy_recent, mnemiopsis_recent,
+/// effective_mnemiopsis, n_years], then years x [year, zoo,
+/// anchovy, mnemiopsis, beroe, food, catch].
+#[no_mangle]
+pub extern "C" fn bs_foodweb(fishing: f64, invasion: f64, beroe: f64,
+                             nutrient: f64, warming: f64,
+                             end_year: f64) -> *const f64 {
+    let p = crate::foodweb::FoodwebParams {
+        fishing: fishing.clamp(0.0, 3.0),
+        invasion_year: invasion,
+        beroe_year: beroe,
+        nutrient_scale: nutrient.clamp(0.0, 3.0),
+        warming: warming.clamp(-2.0, 6.0),
+        end_year: end_year.clamp(1960.0, 2100.0),
+        ..crate::foodweb::FoodwebParams::default()
+    };
+    let r = crate::foodweb::run(&p);
+    let buf = out();
+    buf[0] = r.anchovy_peak; buf[1] = r.anchovy_trough;
+    buf[2] = r.crash_ratio; buf[3] = r.mnemiopsis_peak;
+    buf[4] = r.mnemiopsis_peak_year; buf[5] = r.anchovy_recent;
+    buf[6] = r.mnemiopsis_recent; buf[7] = r.effective_mnemiopsis;
+    buf[8] = r.years.len() as f64;
+    let mut at = 9;
+    for y in &r.years {
+        buf[at] = y.year; buf[at + 1] = y.zoo; buf[at + 2] = y.anchovy;
+        buf[at + 3] = y.mnemiopsis; buf[at + 4] = y.beroe;
+        buf[at + 5] = y.food; buf[at + 6] = y.catch;
+        at += 7;
+    }
+    buf.as_ptr()
+}

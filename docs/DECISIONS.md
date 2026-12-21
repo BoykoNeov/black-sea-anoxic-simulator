@@ -804,3 +804,20 @@ effective Params::bosphorus multiplier so strait states can drive the
 basin model. Stylised: one sill section, prescribed stochastic sea
 level/wind, no along-strait structure or Dardanelles coupling. Basin
 physics unchanged; anchors unaffected.
+
+## D51 — Dynamic Mnemiopsis-anchovy food web (v0.26.0, 2026-12-21)
+
+Coupled zooplankton-anchovy-Mnemiopsis-Beroe ODEs (`src/foodweb.rs`,
+CLI `foodweb`, WASM `bs_foodweb`, JS `foodweb({...})`), monthly RK4
+1950-2100, replacing the prescribed Mnemiopsis index with dynamics:
+nutrient-timeline food supply with spring bloom, historical fishing
+mortality ramp, Mnemiopsis invasion (1982, crops zooplankton + anchovy
+eggs), Beroe arrival (1997, specialist predator), winter-temperature
+overwintering. Historical run: anchovy peak 1.05 -> trough 0.04
+(crash ratio 0.04, 1988-2002), Mnemiopsis peak 0.95 in 1991, recent
+anchovy 0.75 / Mnemiopsis 0.25 after Beroe. Counterfactuals: no
+invasion crash ratio 0.63 (fishing alone); no Beroe recent Mnemiopsis
+0.83 and anchovy stays crashed; no fishing crash ratio 0.25 and
+recent anchovy 1.12. Reports effective Mnemiopsis index for the basin
+model. Normalised biomasses; teaching model, not a stock assessment.
+Basin physics unchanged; anchors unaffected.

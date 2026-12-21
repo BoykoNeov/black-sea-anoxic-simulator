@@ -454,6 +454,7 @@ fn main() -> ExitCode {
         Some("game") => cmd_game(),
         Some("argo") => cmd_argo(&args),
         Some("bosphorus") => cmd_bosphorus(&args),
+        Some("foodweb") => cmd_foodweb(&args),
         Some("paleo-ensemble") => cmd_paleo_ensemble(&args),
         Some("report") => cmd_report(&args),
         Some("scenario") => cmd_scenario(&args),
@@ -776,6 +777,34 @@ fn cmd_bosphorus(args: &Args) -> Result<(), String> {
             d.day, d.dh_cm, d.q_upper, d.q_lower, d.interface_m, d.u_upper, d.u_lower);
     }
     println!("(stylised maximal-exchange + barotropic blocking; seeded sea level/wind, D50)");
+    Ok(())
+}
+
+fn cmd_foodweb(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::foodweb::FoodwebParams::default();
+    if let Some(v) = args.f64("--fishing") { p.fishing = v.clamp(0.0, 3.0); }
+    if let Some(v) = args.f64("--invasion") { p.invasion_year = v; }
+    if let Some(v) = args.f64("--beroe") { p.beroe_year = v; }
+    if let Some(v) = args.f64("--nutrient") { p.nutrient_scale = v.clamp(0.0, 3.0); }
+    if let Some(v) = args.f64("--warming") { p.warming = v.clamp(-2.0, 6.0); }
+    if let Some(v) = args.f64("--end") { p.end_year = v.clamp(1960.0, 2100.0); }
+    let r = black_sea::foodweb::run(&p);
+    println!("Food web {:.0}-{:.0}: fishing x{:.2}, Mnemiopsis {}, Beroe {}",
+        p.start_year, p.end_year, p.fishing,
+        if p.invasion_year > 0.0 { format!("{:.0}", p.invasion_year) } else { "never".into() },
+        if p.beroe_year > 0.0 { format!("{:.0}", p.beroe_year) } else { "never".into() });
+    println!("  anchovy peak {:.2} -> trough {:.2} (crash ratio {:.2})",
+        r.anchovy_peak, r.anchovy_trough, r.crash_ratio);
+    println!("  Mnemiopsis peak {:.2} in {:.0}", r.mnemiopsis_peak, r.mnemiopsis_peak_year);
+    println!("  recent (last 10 yr): anchovy {:.2}, Mnemiopsis {:.2}, effective index {:.2}",
+        r.anchovy_recent, r.mnemiopsis_recent, r.effective_mnemiopsis);
+    println!("\n{:>6} {:>6} {:>8} {:>11} {:>6} {:>6}",
+        "year", "zoo", "anchovy", "mnemiopsis", "beroe", "catch");
+    for y in r.years.iter().step_by(5) {
+        println!("{:>6.0} {:>6.2} {:>8.2} {:>11.2} {:>6.2} {:>6.2}",
+            y.year, y.zoo, y.anchovy, y.mnemiopsis, y.beroe, y.catch);
+    }
+    println!("(normalised biomasses, teaching model not a stock assessment, D51)");
     Ok(())
 }
 

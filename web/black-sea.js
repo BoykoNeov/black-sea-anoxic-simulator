@@ -281,6 +281,29 @@ export async function initBlackSea(source) {
         saltImport:head[7], effectiveMultiplier:head[8], points};
     },
 
+
+    // Dynamic Mnemiopsis-anchovy food web, 1950-endYear.
+    foodweb({fishing=1, invasion=1982, beroe=1997, nutrient=1,
+             warming=0, endYear=2025} = {}) {
+      const ptr = e.bs_foodweb(fishing, invasion, beroe, nutrient,
+        warming, endYear);
+      const head = slice(ptr, 9);
+      const n = head[8];
+      const a = slice(ptr, 9 + n * 7);
+      const years = [];
+      for (let k = 0; k < n; k++) {
+        const at = 9 + k * 7;
+        years.push({year:a[at], zoo:a[at+1], anchovy:a[at+2],
+          mnemiopsis:a[at+3], beroe:a[at+4], food:a[at+5],
+          catch:a[at+6]});
+      }
+      return {anchovyPeak:head[0], anchovyTrough:head[1],
+        crashRatio:head[2], mnemiopsisPeak:head[3],
+        mnemiopsisPeakYear:head[4], anchovyRecent:head[5],
+        mnemiopsisRecent:head[6], effectiveMnemiopsis:head[7],
+        years};
+    },
+
     // One paleo-ensemble member; loop with progress/cancel.
     // Unconstrained: history matching is never applied.
     paleoMember({catastrophic=false, members=8, seed=42, index=0} = {}) {

@@ -43,5 +43,6 @@ pub mod story;
 pub mod game;
 pub mod argo;
 pub mod bosphorus;
+pub mod foodweb;
 pub mod scenario;
 pub mod report;
