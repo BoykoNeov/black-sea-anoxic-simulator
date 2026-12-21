@@ -40,6 +40,10 @@ pub struct Model {
     /// (danube_factor, mixing_factor, winter_temp_offset) this year.
     year_factors: (f64, f64, f64),
     factors_year: i64,
+    /// Episodic storm/cold-air-outbreak events (D53):
+    /// (start_year, duration_years, intensity 0-2). Empty =
+    /// deterministic baseline, bit-identical.
+    pub events: Vec<(f64, f64, f64)>,
 }
 
 impl Model {
@@ -61,6 +65,7 @@ impl Model {
             rng_state: 0x1234_5678_9abc_def0,
             year_factors: (1.0, 1.0, 0.0),
             factors_year: -1,
+            events: Vec::new(),
         }
     }
 
@@ -128,6 +133,17 @@ impl Model {
             let frac = self.year.rem_euclid(1.0);
             if frac < 0.25 || frac > 0.85 {
                 p.warming += winter_dt;
+            }
+        }
+        // Storm / cold-air outbreak events: during an event the
+        // surface cools hard and wind mixing multiplies; the
+        // envelope is triangular over the event duration.
+        for &(start, dur, inten) in &self.events {
+            let t = self.year - start;
+            if t >= 0.0 && t < dur {
+                let env = 1.0 - (2.0 * t / dur - 1.0).abs();
+                p.warming -= 4.5 * inten * env;
+                p.mixing *= 1.0 + 1.6 * inten * env;
             }
         }
         let f = Forcing::at(self.year, p.warming);

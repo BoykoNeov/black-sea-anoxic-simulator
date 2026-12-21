@@ -456,6 +456,7 @@ fn main() -> ExitCode {
         Some("bosphorus") => cmd_bosphorus(&args),
         Some("foodweb") => cmd_foodweb(&args),
         Some("core") => cmd_core(&args),
+        Some("events") => cmd_events(&args),
         Some("paleo-ensemble") => cmd_paleo_ensemble(&args),
         Some("report") => cmd_report(&args),
         Some("scenario") => cmd_scenario(&args),
@@ -833,6 +834,33 @@ fn cmd_core(args: &Args) -> Result<(), String> {
             l.pyrite_pct, l.lamination, l.unit);
     }
     println!("(stylised proxy transfer functions, D52)");
+    Ok(())
+}
+
+fn cmd_events(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::events::EventParams::default();
+    if let Some(v) = args.f64("--rate") { p.rate_per_year = v.clamp(0.0, 30.0); }
+    if let Some(v) = args.f64("--intensity") { p.intensity = v.clamp(0.0, 3.0); }
+    if let Some(v) = args.f64("--years") { p.years = v.clamp(1.0, 40.0); }
+    if let Some(v) = args.f64("--seed") { p.seed = v as u64; }
+    apply_overrides(args, &mut p.params);
+    let t0 = std::time::Instant::now();
+    let r = black_sea::events::run(&p);
+    println!("Storm/cold-air events: {:.0}/yr x{:.2} intensity, {:.0} yr after {:.0} yr spin-up, seed {} ({:.1} s)",
+        p.rate_per_year, p.intensity, p.years, p.spinup_years, p.seed, t0.elapsed().as_secs_f64());
+    println!("  realised {:.1} events/yr, mean {:.0} cold degree-days each",
+        r.events_per_year, r.mean_degree_days);
+    println!("  September mean deltas (events - baseline):");
+    println!("    chemocline {:+.1} m, shelf O2 {:+.0}, CIL temp {:+.2} C, O2@100m {:+.0} umol/kg",
+        r.d_chemocline_m, r.d_shelf_o2, r.d_cil_temp, r.d_o2_100m);
+    println!("  coldest winter surface temp {:.1} C", r.min_surface_temp);
+    println!("\n{:>5} {:>22} {:>22}", "year", "baseline chem/shelf/CIL", "events chem/shelf/CIL");
+    for (b, e) in r.baseline.iter().zip(r.with_events.iter()) {
+        println!("{:>5.0} {:>7.0}m {:>5.0} {:>6.2}C {:>7.0}m {:>5.0} {:>6.2}C",
+            b.year, b.chemocline_m, b.shelf_o2, b.cil_temp,
+            e.chemocline_m, e.shelf_o2, e.cil_temp);
+    }
+    println!("(stylised Poisson outbreaks, seeded, D53)");
     Ok(())
 }
 

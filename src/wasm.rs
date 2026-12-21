@@ -787,3 +787,43 @@ pub extern "C" fn bs_core(catastrophic: i32, sed_rate: f64,
     }
     buf.as_ptr()
 }
+
+/// Storm/cold-air event experiment. Layout: [events_per_year,
+/// mean_degree_days, d_chemocline, d_shelf_o2, d_cil, d_o2_100,
+/// min_sst, n_years, n_events], then years x [year, base_chem,
+/// base_shelf, base_cil, base_o2_100, ev_chem, ev_shelf, ev_cil,
+/// ev_o2_100], then events x [start, duration_days, intensity].
+#[no_mangle]
+pub extern "C" fn bs_events(rate: f64, intensity: f64, years: f64,
+                            seed: f64) -> *const f64 {
+    let p = crate::events::EventParams {
+        rate_per_year: rate.clamp(0.0, 30.0),
+        intensity: intensity.clamp(0.0, 3.0),
+        years: years.clamp(1.0, 40.0),
+        seed: seed as u64,
+        ..crate::events::EventParams::default()
+    };
+    let r = crate::events::run(&p);
+    let buf = out();
+    buf[0] = r.events_per_year; buf[1] = r.mean_degree_days;
+    buf[2] = r.d_chemocline_m; buf[3] = r.d_shelf_o2;
+    buf[4] = r.d_cil_temp; buf[5] = r.d_o2_100m;
+    buf[6] = r.min_surface_temp;
+    buf[7] = r.baseline.len() as f64;
+    buf[8] = r.events.len() as f64;
+    let mut at = 9;
+    for (b, e) in r.baseline.iter().zip(r.with_events.iter()) {
+        buf[at] = b.year; buf[at + 1] = b.chemocline_m;
+        buf[at + 2] = b.shelf_o2; buf[at + 3] = b.cil_temp;
+        buf[at + 4] = b.o2_100m; buf[at + 5] = e.chemocline_m;
+        buf[at + 6] = e.shelf_o2; buf[at + 7] = e.cil_temp;
+        buf[at + 8] = e.o2_100m;
+        at += 9;
+    }
+    for e in &r.events {
+        buf[at] = e.start; buf[at + 1] = e.duration_days;
+        buf[at + 2] = e.intensity;
+        at += 3;
+    }
+    buf.as_ptr()
+}

@@ -327,6 +327,33 @@ export async function initBlackSea(source) {
         tocModernPct:head[6], boundarySmearYears:head[7], layers};
     },
 
+
+    // Storm/cold-air outbreak experiment vs baseline.
+    events({rate=6, intensity=1, years=10, seed=42} = {}) {
+      const ptr = e.bs_events(rate, intensity, years, seed);
+      const head = slice(ptr, 9);
+      const ny = head[7], ne = head[8];
+      const a = slice(ptr, 9 + ny * 9 + ne * 3);
+      const yearsOut = [], events = [];
+      for (let k = 0; k < ny; k++) {
+        const at = 9 + k * 9;
+        yearsOut.push({year:a[at],
+          baseline:{chemocline:a[at+1], shelfO2:a[at+2],
+            cilTemp:a[at+3], o2At100:a[at+4]},
+          withEvents:{chemocline:a[at+5], shelfO2:a[at+6],
+            cilTemp:a[at+7], o2At100:a[at+8]}});
+      }
+      for (let k = 0; k < ne; k++) {
+        const at = 9 + ny * 9 + k * 3;
+        events.push({start:a[at], durationDays:a[at+1],
+          intensity:a[at+2]});
+      }
+      return {eventsPerYear:head[0], meanDegreeDays:head[1],
+        dChemoclineM:head[2], dShelfO2:head[3], dCilTemp:head[4],
+        dO2At100:head[5], minSurfaceTemp:head[6],
+        years:yearsOut, events};
+    },
+
     // One paleo-ensemble member; loop with progress/cancel.
     // Unconstrained: history matching is never applied.
     paleoMember({catastrophic=false, members=8, seed=42, index=0} = {}) {

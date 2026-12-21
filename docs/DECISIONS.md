@@ -837,3 +837,18 @@ Gradual default: 157 cm/10 kyr, Unit II onset 7,399 BP at 108 cm
 max 6.5% vs modern 1.8%. Lake-phase TOC/unit require marine
 salinity (paleo burial proxy runs high pre-reconnection; D48
 caveat). Stylised transfer functions, not a fit to a named core.
+
+## D53 — Storm / cold-air outbreak events (v0.28.0, 2026-12-21)
+
+Episodic winter events (`src/events.rs`, CLI `events`, WASM
+`bs_events`, JS `events({...})`; Model.events schedule, empty =
+bit-identical baseline): Poisson outbreaks Nov-Mar, 3-10 d
+triangular envelopes, surface cooling -4.5C x intensity and mixing
+x(1+1.6 x intensity) at peak. Experiment: 40 yr spin-up, baseline
+vs events September diagnostics. Default (6/yr, x1, seed 42,
+realised 4.1/yr): chemocline +9.5 m, shelf Sep O2 +35, CIL -0.42C,
+O2@100m +54 umol/kg, coldest winter SST 4.9C. Stormy (12/yr x1.6):
+chemocline +36 m, shelf +101, CIL -1.51C. Episodic ventilation is a
+first-order term the smooth seasonal cycle misses. Stylised event
+statistics, seeded; not a reanalysis catalogue. Anchors 13/13
+unchanged (events off by default everywhere else).
