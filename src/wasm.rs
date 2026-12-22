@@ -827,3 +827,135 @@ pub extern "C" fn bs_events(rate: f64, intensity: f64, years: f64,
     }
     buf.as_ptr()
 }
+
+/// Hysteresis ramp. Layout: [loop_shelf, loop_chem, hyp_up,
+/// hyp_down, n], then up points x [forcing, chem, shelf, coast,
+/// h2s], then down points same.
+#[no_mangle]
+pub extern "C" fn bs_hysteresis(driver: i32, low: f64, high: f64,
+                                steps: f64, hold: f64) -> *const f64 {
+    let p = crate::hysteresis::HysteresisParams {
+        driver: if driver == 1 { crate::hysteresis::Driver::Warming }
+                else { crate::hysteresis::Driver::Nutrient },
+        low, high,
+        steps: (steps as usize).clamp(3, 31),
+        hold_years: hold.clamp(1.0, 30.0),
+        spinup_years: 40.0,
+    };
+    let r = crate::hysteresis::run(&p);
+    let buf = out();
+    buf[0] = r.loop_shelf_o2; buf[1] = r.loop_chemocline_m;
+    buf[2] = r.hypoxia_forcing_up; buf[3] = r.hypoxia_forcing_down;
+    buf[4] = r.up.len() as f64;
+    let mut at = 5;
+    for pt in r.up.iter().chain(r.down.iter()) {
+        buf[at] = pt.forcing; buf[at + 1] = pt.chemocline_m;
+        buf[at + 2] = pt.shelf_o2; buf[at + 3] = pt.coast_o2;
+        buf[at + 4] = pt.bottom_h2s;
+        at += 5;
+    }
+    buf.as_ptr()
+}
+
+/// Age tracers. [age100, age500, age1500, penetration, n],
+/// layers x [depth, cfc, sf6, age_cfc, age_sf6].
+#[no_mangle]
+pub extern "C" fn bs_age(kz: f64) -> *const f64 {
+    let r = crate::agetracer::run(&crate::agetracer::AgeParams {
+        kz_scale: kz.clamp(0.1, 10.0), ..Default::default() });
+    let buf = out();
+    buf[0] = r.age_100m; buf[1] = r.age_500m; buf[2] = r.age_1500m;
+    buf[3] = r.cfc_penetration_m; buf[4] = r.layers.len() as f64;
+    let mut at = 5;
+    for l in &r.layers {
+        buf[at] = l.depth_m; buf[at + 1] = l.cfc12; buf[at + 2] = l.sf6;
+        buf[at + 3] = l.age_cfc_years; buf[at + 4] = l.age_sf6_years;
+        at += 5;
+    }
+    buf.as_ptr()
+}
+
+/// Methane seep. [hydrate_top, warmed_top, frac_atm, diss_depth,
+/// rise_h, n], profile x [depth, radius_mm, frac].
+#[no_mangle]
+pub extern "C" fn bs_methane(depth: f64, bubble: f64, warming: f64) -> *const f64 {
+    let r = crate::methane::run(&crate::methane::MethaneParams {
+        seep_depth_m: depth.clamp(30.0, 2200.0),
+        bubble_mm: bubble.clamp(0.3, 12.0),
+        warming: warming.clamp(-2.0, 6.0), ..Default::default() });
+    let buf = out();
+    buf[0] = r.hydrate_top_m; buf[1] = r.hydrate_top_warmed_m;
+    buf[2] = r.fraction_to_atmosphere; buf[3] = r.dissolution_depth_m;
+    buf[4] = r.rise_time_hours; buf[5] = r.profile.len() as f64;
+    let mut at = 6;
+    for pt in &r.profile {
+        buf[at] = pt.depth_m; buf[at + 1] = pt.radius_mm;
+        buf[at + 2] = pt.fraction_remaining;
+        at += 3;
+    }
+    buf.as_ptr()
+}
+
+/// Flood test summary: [grad_onset, cat_onset, d_onset,
+/// grad_tocmax, cat_tocmax, width_grad, width_cat,
+/// c14_grad, c14_cat, grad_len, cat_len].
+#[no_mangle]
+pub extern "C" fn bs_floodtest(bioturbation: f64) -> *const f64 {
+    let r = crate::floodtest::run(bioturbation.clamp(0.0, 30.0));
+    let buf = out();
+    buf[0] = r.gradual.unit2_onset_bp;
+    buf[1] = r.catastrophic.unit2_onset_bp;
+    buf[2] = r.d_unit2_onset_bp;
+    buf[3] = r.gradual.toc_max_pct;
+    buf[4] = r.catastrophic.toc_max_pct;
+    buf[5] = r.toc_width_gradual_cm;
+    buf[6] = r.toc_width_catastrophic_cm;
+    buf[7] = r.c14_jump_gradual;
+    buf[8] = r.c14_jump_catastrophic;
+    buf[9] = r.gradual.length_cm;
+    buf[10] = r.catastrophic.length_cm;
+    buf.as_ptr()
+}
+
+/// Plume dead zone. [peak, peak_month, mean, months_above, n],
+/// months x [t, month, km2, nutrient].
+#[no_mangle]
+pub extern "C" fn bs_plume(nutrient: f64, pulse: f64, years: f64) -> *const f64 {
+    let r = crate::plume::run(&crate::plume::PlumeParams {
+        nutrient: nutrient.clamp(0.0, 4.0),
+        pulse: pulse.clamp(0.0, 2.0),
+        years: years.clamp(1.0, 20.0), ..Default::default() });
+    let buf = out();
+    buf[0] = r.peak_km2; buf[1] = r.peak_month; buf[2] = r.mean_km2;
+    buf[3] = r.months_above_10k; buf[4] = r.months.len() as f64;
+    let mut at = 5;
+    for m in &r.months {
+        buf[at] = m.t_years; buf[at + 1] = m.month;
+        buf[at + 2] = m.hypoxic_km2; buf[at + 3] = m.nutrient_now;
+        at += 4;
+    }
+    buf.as_ptr()
+}
+
+/// Alkalinity. [d_ph, d_omega, d_pco2, efficiency, n],
+/// years x [year, base_ph, dosed_ph, base_omega, dosed_omega,
+/// base_chem, dosed_chem, base_shelf, dosed_shelf].
+#[no_mangle]
+pub extern "C" fn bs_alkalinity(dose: f64, years: f64, co2: f64) -> *const f64 {
+    let r = crate::alkalinity::run(&crate::alkalinity::AlkParams {
+        dose: dose.clamp(0.0, 300.0), years: years.clamp(5.0, 80.0),
+        co2_ppm: co2.clamp(280.0, 1200.0) });
+    let buf = out();
+    buf[0] = r.d_ph; buf[1] = r.d_omega; buf[2] = r.d_pco2;
+    buf[3] = r.efficiency; buf[4] = r.baseline.len() as f64;
+    let mut at = 5;
+    for (b, d) in r.baseline.iter().zip(r.dosed.iter()) {
+        buf[at] = b.year; buf[at + 1] = b.surface_ph;
+        buf[at + 2] = d.surface_ph; buf[at + 3] = b.omega;
+        buf[at + 4] = d.omega; buf[at + 5] = b.chemocline_m;
+        buf[at + 6] = d.chemocline_m; buf[at + 7] = b.shelf_o2;
+        buf[at + 8] = d.shelf_o2;
+        at += 9;
+    }
+    buf.as_ptr()
+}

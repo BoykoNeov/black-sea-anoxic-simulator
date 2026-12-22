@@ -852,3 +852,45 @@ chemocline +36 m, shelf +101, CIL -1.51C. Episodic ventilation is a
 first-order term the smooth seasonal cycle misses. Stylised event
 statistics, seeded; not a reanalysis catalogue. Anchors 13/13
 unchanged (events off by default everywhere else).
+
+## D54 — Tipping points & hysteresis (v0.29.0, 2026-12-21)
+
+Quasi-static ramp (`src/hysteresis.rs`, CLI `hysteresis`,
+bs_hysteresis): nutrient 0.5->2.5->0.5, 11 steps x 8 yr holds,
+September diagnostics. Result: shelf/coast O2 show almost no
+hysteresis (loop width 2 umol/kg; hypoxia crossing up 1.20 vs
+down 1.17) — shelf recovery retraces collapse — but chemocline
+carries deep memory (loop 15.5 m; down-leg chemocline ~108-112 m
+vs up-leg 112-132 m at same forcing, H2S inventory slow).
+Warming ramp -1->+4->-1: no measurable hysteresis (0.5 m).
+Loop width is hold-time dependent; stated in panel.
+
+## D55 — Ventilation age tracers (v0.34.0 batch, 2026-12-21)
+Passive CFC-12/SF6 diffusion tracer (src/agetracer.rs, CLI age,
+bs_age): atmospheric histories, Kz profile with pycnocline
+minimum. Default: CFC penetration 282 m, apparent age 28 yr at
+100 m, >85 yr (unmeasurable) by 500 m — deep water centuries old,
+consistent with published picture. Stylised Kz, not full TTD.
+
+## D56 — Methane seeps & hydrate (v0.34.0 batch)
+src/methane.rs, CLI methane, bs_methane. Hydrate stability top
+625 m (observed seep/hydrate province ~700 m+); 800 m seep,
+3 mm bubbles: 0.1% reaches atmosphere, 90% dissolved by 520 m;
+200 m seep 4 mm: 14% reaches. Bubble dissolution model.
+
+## D57 — Flood discrimination test (v0.34.0 batch)
+src/floodtest.rs, CLI floodtest, bs_floodtest: gradual vs
+catastrophic through sediment core; onset/TOC-width/14C-jump
+discriminators vs bioturbation. Numbers in checkpoint.
+
+## D58 — Danube plume dead-zone seasonality (v0.34.0 batch)
+src/plume.rs, CLI plume, bs_plume: seasonal discharge pulse on
+grid. Peak load (1.85, pulse 0.6): peak hypoxic 37,888 km2
+(obs ~40,000 c.1990), mean 15,492, 5.4 months/yr above 10k.
+Peak month early (May) vs observed late summer — stated caveat.
+
+## D59 — Alkalinity enhancement (v0.34.0 batch)
+src/alkalinity.rs, CLI alkalinity, bs_alkalinity: surface
+dosing in full model. Dose 150 umol/kg/yr x30 yr at 600 ppm:
+pH +0.035, omega +0.51, pCO2 -12 uatm, chemocline/shelf
+unchanged. Default dose 120. Efficiency proxy crude.

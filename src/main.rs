@@ -457,6 +457,12 @@ fn main() -> ExitCode {
         Some("foodweb") => cmd_foodweb(&args),
         Some("core") => cmd_core(&args),
         Some("events") => cmd_events(&args),
+        Some("hysteresis") => cmd_hysteresis(&args),
+        Some("age") => cmd_age(&args),
+        Some("methane") => cmd_methane(&args),
+        Some("floodtest") => cmd_floodtest(&args),
+        Some("plume") => cmd_plume(&args),
+        Some("alkalinity") => cmd_alkalinity(&args),
         Some("paleo-ensemble") => cmd_paleo_ensemble(&args),
         Some("report") => cmd_report(&args),
         Some("scenario") => cmd_scenario(&args),
@@ -861,6 +867,118 @@ fn cmd_events(args: &Args) -> Result<(), String> {
             e.chemocline_m, e.shelf_o2, e.cil_temp);
     }
     println!("(stylised Poisson outbreaks, seeded, D53)");
+    Ok(())
+}
+
+fn cmd_hysteresis(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::hysteresis::HysteresisParams::default();
+    if args.0.iter().any(|a| a == "--warming") {
+        p.driver = black_sea::hysteresis::Driver::Warming;
+        p.low = -1.0; p.high = 4.0;
+    }
+    if let Some(v) = args.f64("--low") { p.low = v; }
+    if let Some(v) = args.f64("--high") { p.high = v; }
+    if let Some(v) = args.f64("--steps") { p.steps = (v as usize).clamp(3, 31); }
+    if let Some(v) = args.f64("--hold") { p.hold_years = v.clamp(1.0, 30.0); }
+    let t0 = std::time::Instant::now();
+    let r = black_sea::hysteresis::run(&p);
+    println!("Hysteresis ramp {:?} {:.2} -> {:.2} -> {:.2}, {} steps x {:.0} yr holds ({:.1} s)",
+        p.driver, p.low, p.high, p.low, p.steps, p.hold_years, t0.elapsed().as_secs_f64());
+    println!("  loop width: shelf O2 {:.0} umol/kg, chemocline {:.1} m (mean |up-down|)",
+        r.loop_shelf_o2, r.loop_chemocline_m);
+    println!("  shelf hypoxia (60) crossing: up at {:.2}, down at {:.2}",
+        r.hypoxia_forcing_up, r.hypoxia_forcing_down);
+    println!("\n{:>8} {:>20} {:>20}", "forcing", "up chem/shelf/coast", "down chem/shelf/coast");
+    for (i, u) in r.up.iter().enumerate() {
+        let d = &r.down[r.down.len() - 1 - i];
+        println!("{:>8.2} {:>6.0}m {:>5.0} {:>5.0} {:>7.0}m {:>5.0} {:>5.0}",
+            u.forcing, u.chemocline_m, u.shelf_o2, u.coast_o2,
+            d.chemocline_m, d.shelf_o2, d.coast_o2);
+    }
+    println!("(quasi-static ramp; loop width depends on hold time, D54)");
+    Ok(())
+}
+
+fn cmd_age(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::agetracer::AgeParams::default();
+    if let Some(v) = args.f64("--kz") { p.kz_scale = v.clamp(0.1, 10.0); }
+    let r = black_sea::agetracer::run(&p);
+    println!("Ventilation age tracers (Kz x{:.2}): CFC-12 apparent age", p.kz_scale);
+    println!("  100 m: {:.0} yr, 500 m: {:.0} yr, 1500 m: {:.0} yr", r.age_100m, r.age_500m, r.age_1500m);
+    println!("  CFC penetration (>1% modern): {:.0} m", r.cfc_penetration_m);
+    for l in r.layers.iter().step_by(8) {
+        println!("  {:>6.0} m  CFC {:.3}  SF6 {:.3}  ageCFC {:>5.0} yr  ageSF6 {:>5.0} yr",
+            l.depth_m, l.cfc12, l.sf6, l.age_cfc_years, l.age_sf6_years);
+    }
+    println!("(passive diffusion tracer, stylised Kz, D55)");
+    Ok(())
+}
+
+fn cmd_methane(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::methane::MethaneParams::default();
+    if let Some(v) = args.f64("--depth") { p.seep_depth_m = v.clamp(30.0, 2200.0); }
+    if let Some(v) = args.f64("--bubble") { p.bubble_mm = v.clamp(0.3, 12.0); }
+    if let Some(v) = args.f64("--warming") { p.warming = v.clamp(-2.0, 6.0); }
+    let r = black_sea::methane::run(&p);
+    println!("Methane seep at {:.0} m, bubble {:.1} mm, warming {:+.1} C", p.seep_depth_m, p.bubble_mm, p.warming);
+    println!("  hydrate stability top: {:.0} m (warmed: {:.0} m)", r.hydrate_top_m, r.hydrate_top_warmed_m);
+    println!("  fraction to atmosphere: {:.3}, dissolved: {:.3}", r.fraction_to_atmosphere, r.fraction_dissolved);
+    println!("  90% dissolved by {:.0} m, rise time {:.1} h", r.dissolution_depth_m, r.rise_time_hours);
+    println!("(bubble dissolution model, D56)");
+    Ok(())
+}
+
+fn cmd_floodtest(args: &Args) -> Result<(), String> {
+    let bio = args.f64("--bioturbation").unwrap_or(4.0).clamp(0.0, 30.0);
+    let t0 = std::time::Instant::now();
+    let r = black_sea::floodtest::run(bio);
+    println!("Flood discrimination test (bioturbation {:.0} cm, {:.1} s)", bio, t0.elapsed().as_secs_f64());
+    println!("  Unit II onset: gradual {:.0} BP, catastrophic {:.0} BP (delta {:+.0})",
+        r.gradual.unit2_onset_bp, r.catastrophic.unit2_onset_bp, r.d_unit2_onset_bp);
+    println!("  TOC max: gradual {:.1}%, catastrophic {:.1}%", r.gradual.toc_max_pct, r.catastrophic.toc_max_pct);
+    println!("  TOC transition width: gradual {:.0} cm, catastrophic {:.0} cm",
+        r.toc_width_gradual_cm, r.toc_width_catastrophic_cm);
+    println!("  14C reservoir jump across boundary: gradual {:+.0} yr, catastrophic {:+.0} yr",
+        r.c14_jump_gradual, r.c14_jump_catastrophic);
+    println!("(two paleo runs through sediment core, D57)");
+    Ok(())
+}
+
+fn cmd_plume(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::plume::PlumeParams::default();
+    if let Some(v) = args.f64("--nutrient") { p.nutrient = v.clamp(0.0, 4.0); }
+    if let Some(v) = args.f64("--pulse") { p.pulse = v.clamp(0.0, 2.0); }
+    if let Some(v) = args.f64("--years") { p.years = v.clamp(1.0, 20.0); }
+    let t0 = std::time::Instant::now();
+    let r = black_sea::plume::run(&p);
+    println!("Danube plume dead zone: nutrient x{:.2}, pulse {:.2}, {:.0} yr ({:.1} s)",
+        p.nutrient, p.pulse, p.years, t0.elapsed().as_secs_f64());
+    println!("  peak hypoxic area {:.0} km2 in month {:.0}, mean {:.0}, months/yr >10k km2: {:.1}",
+        r.peak_km2, r.peak_month, r.mean_km2, r.months_above_10k);
+    for m in r.months.iter().step_by(3) {
+        println!("  yr {:.1} month {:>2.0}  hypoxic {:>7.0} km2  nutrient {:.2}",
+            m.t_years, m.month, m.hypoxic_km2, m.nutrient_now);
+    }
+    println!("(grid seasonal pulse, D58; observed peak ~40,000 km2 c.1990)");
+    Ok(())
+}
+
+fn cmd_alkalinity(args: &Args) -> Result<(), String> {
+    let mut p = black_sea::alkalinity::AlkParams::default();
+    if let Some(v) = args.f64("--dose") { p.dose = v.clamp(0.0, 300.0); }
+    if let Some(v) = args.f64("--years") { p.years = v.clamp(5.0, 80.0); }
+    if let Some(v) = args.f64("--co2") { p.co2_ppm = v.clamp(280.0, 1200.0); }
+    let r = black_sea::alkalinity::run(&p);
+    println!("Alkalinity enhancement: dose {:.0} umol/kg/yr, {:.0} yr, CO2 {:.0} ppm", p.dose, p.years, p.co2_ppm);
+    println!("  final deltas vs baseline: pH {:+.3}, omega {:+.2}, surface pCO2 {:+.0} uatm",
+        r.d_ph, r.d_omega, r.d_pco2);
+    println!("  uptake efficiency proxy: {:.2} mol CO2/mol alkalinity", r.efficiency);
+    for (b, d) in r.baseline.iter().zip(r.dosed.iter()).step_by(5) {
+        println!("  yr {:>4.0}  pH {:.2}->{:.2}  omega {:.2}->{:.2}  chem {:.0}->{:.0} m  shelf {:.0}->{:.0}",
+            b.year, b.surface_ph, d.surface_ph, b.omega, d.omega,
+            b.chemocline_m, d.chemocline_m, b.shelf_o2, d.shelf_o2);
+    }
+    println!("(surface dosing in full model, D59)");
     Ok(())
 }
 

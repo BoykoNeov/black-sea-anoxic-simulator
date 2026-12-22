@@ -354,6 +354,78 @@ export async function initBlackSea(source) {
         years:yearsOut, events};
     },
 
+
+    // Hysteresis ramp experiment (blocks; cache).
+    hysteresis({driver='nutrient', low=0.5, high=2.5, steps=11,
+                hold=8} = {}) {
+      const ptr = e.bs_hysteresis(driver === 'warming' ? 1 : 0,
+        low, high, steps, hold);
+      const head = slice(ptr, 5);
+      const n = head[4];
+      const a = slice(ptr, 5 + 2 * n * 5);
+      const leg = (off) => Array.from({length:n}, (_, k) => {
+        const at = off + k * 5;
+        return {forcing:a[at], chemocline:a[at+1], shelfO2:a[at+2],
+          coastO2:a[at+3], bottomH2s:a[at+4]};
+      });
+      return {loopShelfO2:head[0], loopChemoclineM:head[1],
+        hypoxiaForcingUp:head[2], hypoxiaForcingDown:head[3],
+        up:leg(5), down:leg(5 + n * 5)};
+    },
+
+
+    age({kz=1} = {}) {
+      const ptr = e.bs_age(kz);
+      const head = slice(ptr, 5), n = head[4];
+      const a = slice(ptr, 5 + n * 5), layers = [];
+      for (let k = 0; k < n; k++) { const at = 5 + k * 5;
+        layers.push({depthM:a[at], cfc12:a[at+1], sf6:a[at+2],
+          ageCfc:a[at+3], ageSf6:a[at+4]}); }
+      return {age100m:head[0], age500m:head[1], age1500m:head[2],
+        cfcPenetrationM:head[3], layers};
+    },
+    methane({depth=800, bubble=3, warming=0} = {}) {
+      const ptr = e.bs_methane(depth, bubble, warming);
+      const head = slice(ptr, 6), n = head[5];
+      const a = slice(ptr, 6 + n * 3), profile = [];
+      for (let k = 0; k < n; k++) { const at = 6 + k * 3;
+        profile.push({depthM:a[at], radiusMm:a[at+1],
+          fraction:a[at+2]}); }
+      return {hydrateTopM:head[0], hydrateTopWarmedM:head[1],
+        fractionToAtmosphere:head[2], dissolutionDepthM:head[3],
+        riseTimeHours:head[4], profile};
+    },
+    floodtest({bioturbation=4} = {}) {
+      const a = slice(e.bs_floodtest(bioturbation), 11);
+      return {gradualOnsetBp:a[0], catastrophicOnsetBp:a[1],
+        dOnsetBp:a[2], gradualTocMax:a[3], catastrophicTocMax:a[4],
+        tocWidthGradualCm:a[5], tocWidthCatastrophicCm:a[6],
+        c14JumpGradual:a[7], c14JumpCatastrophic:a[8],
+        gradualLengthCm:a[9], catastrophicLengthCm:a[10]};
+    },
+    plume({nutrient=1.85, pulse=0.6, years=5} = {}) {
+      const ptr = e.bs_plume(nutrient, pulse, years);
+      const head = slice(ptr, 5), n = head[4];
+      const a = slice(ptr, 5 + n * 4), months = [];
+      for (let k = 0; k < n; k++) { const at = 5 + k * 4;
+        months.push({tYears:a[at], month:a[at+1],
+          hypoxicKm2:a[at+2], nutrient:a[at+3]}); }
+      return {peakKm2:head[0], peakMonth:head[1], meanKm2:head[2],
+        monthsAbove10k:head[3], months};
+    },
+    alkalinity({dose=120, years=30, co2=600} = {}) {
+      const ptr = e.bs_alkalinity(dose, years, co2);
+      const head = slice(ptr, 5), n = head[4];
+      const a = slice(ptr, 5 + n * 9), yearsOut = [];
+      for (let k = 0; k < n; k++) { const at = 5 + k * 9;
+        yearsOut.push({year:a[at], basePh:a[at+1], dosedPh:a[at+2],
+          baseOmega:a[at+3], dosedOmega:a[at+4],
+          baseChemocline:a[at+5], dosedChemocline:a[at+6],
+          baseShelfO2:a[at+7], dosedShelfO2:a[at+8]}); }
+      return {dPh:head[0], dOmega:head[1], dPco2:head[2],
+        efficiency:head[3], years:yearsOut};
+    },
+
     // One paleo-ensemble member; loop with progress/cancel.
     // Unconstrained: history matching is never applied.
     paleoMember({catastrophic=false, members=8, seed=42, index=0} = {}) {
