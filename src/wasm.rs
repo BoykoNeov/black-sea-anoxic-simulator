@@ -959,3 +959,33 @@ pub extern "C" fn bs_alkalinity(dose: f64, years: f64, co2: f64) -> *const f64 {
     }
     buf.as_ptr()
 }
+
+#[no_mangle] pub extern "C" fn bs_azov(don:f64,warming:f64)->*const f64{
+ let r=crate::azov::run(&crate::azov::AzovParams{don_km3:don.clamp(0.0,80.0),warming:warming.clamp(-2.0,6.0),..Default::default()});
+ let buf=out();buf[0]=r.mean_salinity;buf[1]=r.mean_ice_frac;buf[2]=r.net_kerch_km3_yr;buf[3]=r.summer_temp;buf[4]=r.months.len() as f64;
+ let mut at=5;for m in &r.months{buf[at]=m.t;buf[at+1]=m.salinity;buf[at+2]=m.temp;buf[at+3]=m.ice_frac;buf[at+4]=m.kerch_out_km3_yr;buf[at+5]=m.kerch_in_km3_yr;at+=6;}
+ buf.as_ptr()}
+#[no_mangle] pub extern "C" fn bs_o2budget()->*const f64{
+ let r=crate::o2budget::run(60.0);let buf=out();
+ buf[0]=r.inventory_start;buf[1]=r.inventory_end;buf[2]=r.delta;buf[3]=r.surface_flux_proxy;
+ buf[4]=r.production_proxy;buf[5]=r.respiration_proxy;buf[6]=r.chemocline_m;buf[7]=r.shelf_o2;
+ buf.as_ptr()}
+#[no_mangle] pub extern "C" fn bs_noctiluca(nutrient:f64,warming:f64)->*const f64{
+ let r=crate::noctiluca::run(&crate::noctiluca::NoctParams{nutrient:nutrient.clamp(0.0,4.0),warming:warming.clamp(-2.0,6.0),..Default::default()});
+ let buf=out();buf[0]=r.mean_noctiluca;buf[1]=r.bloom_years_frac;buf[2]=r.mean_mnemiopsis;buf[3]=r.years.len() as f64;
+ let mut at=4;for y in &r.years{buf[at]=y.year;buf[at+1]=y.zoo;buf[at+2]=y.noctiluca;buf[at+3]=y.mnemiopsis;buf[at+4]=y.bloom_peak;at+=5;}
+ buf.as_ptr()}
+#[no_mangle] pub extern "C" fn bs_sealevel()->*const f64{
+ let pts=crate::sealevel::run();let buf=out();buf[0]=pts.len() as f64;
+ let mut at=1;for p in &pts{buf[at]=p.delta_h_cm;buf[at+1]=p.upper_km3;buf[at+2]=p.lower_km3;buf[at+3]=p.blocked_days;buf[at+4]=p.multiplier;at+=5;}
+ buf.as_ptr()}
+#[no_mangle] pub extern "C" fn bs_particles(source:f64,years:f64)->*const f64{
+ let r=crate::particles::run(&crate::particles::ParticleParams{source:source as i32,years:years.clamp(0.5,10.0),..Default::default()});
+ let buf=out();buf[0]=r.beached_frac;buf[1]=r.mean_lon;buf[2]=r.mean_lat;buf[3]=r.frac_bulgarian_coast;buf[4]=r.frac_bosphorus_exit;buf[5]=r.ends.len() as f64;
+ let mut at=6;for e in &r.ends{buf[at]=e.lon;buf[at+1]=e.lat;buf[at+2]=if e.beached{1.0}else{0.0};at+=3;}
+ buf.as_ptr()}
+#[no_mangle] pub extern "C" fn bs_coldevent(severity:f64,freshwater:f64)->*const f64{
+ let r=crate::coldevent::run(&crate::coldevent::ColdParams{severity:severity.clamp(0.0,3.0),freshwater:freshwater.clamp(0.3,3.0),..Default::default()});
+ let buf=out();buf[0]=r.baseline_chemocline;buf[1]=r.final_chemocline;buf[2]=r.min_cil_temp;buf[3]=r.score;buf[4]=r.years.len() as f64;
+ let mut at=5;for y in &r.years{buf[at]=y.year;buf[at+1]=y.chemocline_m;buf[at+2]=y.shelf_o2;buf[at+3]=y.cil_temp;at+=4;}
+ buf.as_ptr()}

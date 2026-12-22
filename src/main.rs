@@ -463,6 +463,12 @@ fn main() -> ExitCode {
         Some("floodtest") => cmd_floodtest(&args),
         Some("plume") => cmd_plume(&args),
         Some("alkalinity") => cmd_alkalinity(&args),
+        Some("azov") => cmd_azov(&args),
+        Some("o2budget") => cmd_o2budget(&args),
+        Some("noctiluca") => cmd_noctiluca(&args),
+        Some("sealevel") => cmd_sealevel(&args),
+        Some("particles") => cmd_particles(&args),
+        Some("coldevent") => cmd_coldevent(&args),
         Some("paleo-ensemble") => cmd_paleo_ensemble(&args),
         Some("report") => cmd_report(&args),
         Some("scenario") => cmd_scenario(&args),
@@ -981,6 +987,52 @@ fn cmd_alkalinity(args: &Args) -> Result<(), String> {
     println!("(surface dosing in full model, D59)");
     Ok(())
 }
+
+fn cmd_azov(args:&Args)->Result<(),String>{
+ let mut p=black_sea::azov::AzovParams::default();
+ if let Some(v)=args.f64("--don"){p.don_km3=v.clamp(0.0,80.0);}
+ if let Some(v)=args.f64("--warming"){p.warming=v.clamp(-2.0,6.0);}
+ let r=black_sea::azov::run(&p);
+ println!("Azov/Kerch: Don {:.0} km3/yr warming {:+.1}: mean salinity {:.1}, ice frac {:.2}, net Kerch out {:.0} km3/yr, summer T {:.0} C (D60)",
+  p.don_km3,p.warming,r.mean_salinity,r.mean_ice_frac,r.net_kerch_km3_yr,r.summer_temp);
+ Ok(())}
+fn cmd_o2budget(_args:&Args)->Result<(),String>{
+ let r=black_sea::o2budget::run(60.0);
+ println!("O2 budget audit (60yr spinup, 1yr): inventory {:.2}->{:.2} mol/m2 delta {:+.3}",r.inventory_start,r.inventory_end,r.delta);
+ println!("  surface flux proxy {:+.2}, production proxy {:+.2}, respiration+oxidation implied {:+.2}",r.surface_flux_proxy,r.production_proxy,r.respiration_proxy);
+ println!("  chemocline {:.0} m shelf O2 {:.0}; closure residual = inventory drift {:+.3} mol/m2/yr (D61)",r.chemocline_m,r.shelf_o2,r.closure_residual);
+ Ok(())}
+fn cmd_noctiluca(args:&Args)->Result<(),String>{
+ let mut p=black_sea::noctiluca::NoctParams::default();
+ if let Some(v)=args.f64("--nutrient"){p.nutrient=v.clamp(0.0,4.0);}
+ if let Some(v)=args.f64("--warming"){p.warming=v.clamp(-2.0,6.0);}
+ let r=black_sea::noctiluca::run(&p);
+ println!("Noctiluca: nutrient x{:.2} warming {:+.1}: mean {:.2}, bloom years {:.0}%, mean Mnemiopsis {:.2} (D62)",
+  p.nutrient,p.warming,r.mean_noctiluca,r.bloom_years_frac*100.0,r.mean_mnemiopsis);
+ Ok(())}
+fn cmd_sealevel(_args:&Args)->Result<(),String>{
+ println!("Sea-level/strait feedback (D63):");
+ for pt in black_sea::sealevel::run(){
+  println!("  dh {:+.0} cm: upper {:.0} lower {:.0} km3/yr blocked {:.1} d/yr mult {:.3}",
+   pt.delta_h_cm,pt.upper_km3,pt.lower_km3,pt.blocked_days,pt.multiplier);}
+ Ok(())}
+fn cmd_particles(args:&Args)->Result<(),String>{
+ let mut p=black_sea::particles::ParticleParams::default();
+ if let Some(v)=args.f64("--source"){p.source=v as i32;}
+ if let Some(v)=args.f64("--years"){p.years=v.clamp(0.5,10.0);}
+ let r=black_sea::particles::run(&p);
+ println!("Particles source {} {:.0}yr: beached {:.0}%, mean {:.1}E {:.1}N, BG coast {:.0}%, Bosphorus exit {:.0}% (D64)",
+  p.source,p.years,r.beached_frac*100.0,r.mean_lon,r.mean_lat,r.frac_bulgarian_coast*100.0,r.frac_bosphorus_exit*100.0);
+ Ok(())}
+fn cmd_coldevent(args:&Args)->Result<(),String>{
+ let mut p=black_sea::coldevent::ColdParams::default();
+ if let Some(v)=args.f64("--severity"){p.severity=v.clamp(0.0,3.0);}
+ if let Some(v)=args.f64("--freshwater"){p.freshwater=v.clamp(0.3,3.0);}
+ let r=black_sea::coldevent::run(&p);
+ println!("Cold event severity x{:.1} freshwater x{:.1}: chemocline {:.0}->{:.0} m, min CIL {:.2} C, score {:.0}/500 (D65)",
+  p.severity,p.freshwater,r.baseline_chemocline,r.final_chemocline,r.min_cil_temp,r.score);
+ for y in &r.years{println!("  yr {:.0} chem {:.0}m shelf {:.0} CIL {:.2}",y.year,y.chemocline_m,y.shelf_o2,y.cil_temp);}
+ Ok(())}
 
 fn cmd_argo(args: &Args) -> Result<(), String> {
     let mut cfg = black_sea::argo::ArgoConfig::default();

@@ -894,3 +894,13 @@ src/alkalinity.rs, CLI alkalinity, bs_alkalinity: surface
 dosing in full model. Dose 150 umol/kg/yr x30 yr at 600 ppm:
 pH +0.035, omega +0.51, pCO2 -12 uatm, chemocline/shelf
 unchanged. Default dose 120. Efficiency proxy crude.
+
+## D60-D65 — Second six-item batch (v0.40.0, 2026-12-22)
+Boyko: "Build them all, in order." D60 Azov/Kerch box (salinity
+11.3 modern, 14.3 at Don 10, net Kerch out 26 km3/yr). D61 O2
+budget audit (inventory drift = closure residual vs gross flux
+proxies; proxies labelled, not term-by-term closure). D62
+Noctiluca (mean 0.60 modern -> 0.76 peak load). D63 sea-level
+strait feedback (dh +50cm: blocked 4.0->21.6 d/yr, lower
+311->295). D64 particles (Varna source 71% beached, 48% BG
+coast). D65 cold-event game (severity/freshwater, score /500).
