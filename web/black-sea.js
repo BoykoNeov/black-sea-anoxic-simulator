@@ -445,6 +445,20 @@ export async function initBlackSea(source) {
       for(let k=0;k<n;k++){const at=5+k*4;years.push({year:a[at],chemocline:a[at+1],shelfO2:a[at+2],cilTemp:a[at+3]});}
       return{baselineChemocline:h[0],finalChemocline:h[1],minCilTemp:h[2],score:h[3],years};},
 
+
+    sensitivity(){const names=['nutrient +20%','rim +20%','warming +1C','bosphorus +20%','mixing +20%','mnemiopsis +0.2','co2 +100ppm'];
+      const ptr=e.bs_sensitivity();const h=slice(ptr,1),n=h[0],a=slice(ptr,1+n*3),rows=[];
+      for(let k=0;k<n;k++){const at=1+k*3;rows.push({name:names[k]||('param '+(k+1)),dChemocline:a[at],dShelfO2:a[at+1],dH2s:a[at+2]});}
+      return{rows};},
+    fisheries({quota=0.35,control=0.3}={}){const ptr=e.bs_fisheries(quota,control);const h=slice(ptr,5),n=h[4],a=slice(ptr,5+n*3),years=[];
+      for(let k=0;k<n;k++){const at=5+k*3;years.push({year:a[at],anchovy:a[at+1],catch:a[at+2]});}
+      return{totalCatch:h[0],finalAnchovy:h[1],minAnchovy:h[2],score:h[3],years};},
+    carbon(){const a=slice(e.bs_carbon(),6);
+      return{dicStart:a[0],dicEnd:a[1],delta:a[2],surfacePh:a[3],surfacePco2:a[4],omega:a[5]};},
+    varna({wastewater=1,canal=1}={}){const ptr=e.bs_varna(wastewater,canal);const h=slice(ptr,4),n=h[3],a=slice(ptr,4+n*5),months=[];
+      for(let k=0;k<n;k++){const at=4+k*5;months.push({t:a[at],surfaceO2:a[at+1],bottomO2:a[at+2],din:a[at+3],temp:a[at+4]});}
+      return{minBottomO2:h[0],meanDin:h[1],anoxicMonthsFrac:h[2],months};},
+
     // One paleo-ensemble member; loop with progress/cancel.
     // Unconstrained: history matching is never applied.
     paleoMember({catastrophic=false, members=8, seed=42, index=0} = {}) {

@@ -469,6 +469,10 @@ fn main() -> ExitCode {
         Some("sealevel") => cmd_sealevel(&args),
         Some("particles") => cmd_particles(&args),
         Some("coldevent") => cmd_coldevent(&args),
+        Some("sensitivity") => cmd_sensitivity(&args),
+        Some("fisheries") => cmd_fisheries(&args),
+        Some("carbon") => cmd_carbon(&args),
+        Some("varna") => cmd_varna(&args),
         Some("paleo-ensemble") => cmd_paleo_ensemble(&args),
         Some("report") => cmd_report(&args),
         Some("scenario") => cmd_scenario(&args),
@@ -1032,6 +1036,33 @@ fn cmd_coldevent(args:&Args)->Result<(),String>{
  println!("Cold event severity x{:.1} freshwater x{:.1}: chemocline {:.0}->{:.0} m, min CIL {:.2} C, score {:.0}/500 (D65)",
   p.severity,p.freshwater,r.baseline_chemocline,r.final_chemocline,r.min_cil_temp,r.score);
  for y in &r.years{println!("  yr {:.0} chem {:.0}m shelf {:.0} CIL {:.2}",y.year,y.chemocline_m,y.shelf_o2,y.cil_temp);}
+ Ok(())}
+
+fn cmd_sensitivity(_args:&Args)->Result<(),String>{
+ println!("Sensitivity tornado (60yr, Sep, D67):");
+ for r in black_sea::sensitivity::run(){
+  println!("  {:<16} dChem {:+.1} m  dShelfO2 {:+.0}  dH2S {:+.0}",r.name,r.d_chemocline,r.d_shelf_o2,r.d_h2s);}
+ Ok(())}
+fn cmd_fisheries(args:&Args)->Result<(),String>{
+ let mut p=black_sea::fisheries::FishParams::default();
+ if let Some(v)=args.f64("--quota"){p.quota=v.clamp(0.0,1.5);}
+ if let Some(v)=args.f64("--control"){p.mnemiopsis_control=v.clamp(0.0,1.0);}
+ let r=black_sea::fisheries::run(&p);
+ println!("Fisheries quota {:.2} control {:.1}: catch {:.1}, final anchovy {:.2}, min {:.2}, score {:.0}/600 (D68)",
+  p.quota,p.mnemiopsis_control,r.total_catch,r.final_anchovy,r.min_anchovy,r.score);
+ Ok(())}
+fn cmd_carbon(_args:&Args)->Result<(),String>{
+ let r=black_sea::carbonbudget::run();
+ println!("Carbon budget: DIC {:.1}->{:.1} mol/m2 delta {:+.3}, pH {:.2}, pCO2 {:.0}, omega {:.2}, burial proxy {:.3} (D69)",
+  r.dic_start,r.dic_end,r.delta,r.surface_ph,r.surface_pco2,r.omega,r.burial_proxy);
+ Ok(())}
+fn cmd_varna(args:&Args)->Result<(),String>{
+ let mut p=black_sea::varna::VarnaParams::default();
+ if let Some(v)=args.f64("--wastewater"){p.wastewater=v.clamp(0.0,4.0);}
+ if let Some(v)=args.f64("--canal"){p.canal=v.clamp(0.0,4.0);}
+ let r=black_sea::varna::run(&p);
+ println!("Varna Lake wastewater x{:.1} canal x{:.1}: min bottom O2 {:.0}, mean DIN {:.0}, anoxic months {:.0}% (D70)",
+  p.wastewater,p.canal,r.min_bottom_o2,r.mean_din,r.anoxic_months_frac*100.0);
  Ok(())}
 
 fn cmd_argo(args: &Args) -> Result<(), String> {

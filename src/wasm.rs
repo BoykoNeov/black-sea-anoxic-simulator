@@ -989,3 +989,22 @@ pub extern "C" fn bs_alkalinity(dose: f64, years: f64, co2: f64) -> *const f64 {
  let buf=out();buf[0]=r.baseline_chemocline;buf[1]=r.final_chemocline;buf[2]=r.min_cil_temp;buf[3]=r.score;buf[4]=r.years.len() as f64;
  let mut at=5;for y in &r.years{buf[at]=y.year;buf[at+1]=y.chemocline_m;buf[at+2]=y.shelf_o2;buf[at+3]=y.cil_temp;at+=4;}
  buf.as_ptr()}
+
+#[no_mangle] pub extern "C" fn bs_sensitivity()->*const f64{
+ let rows=crate::sensitivity::run();let buf=out();buf[0]=rows.len() as f64;
+ let mut at=1;for r in &rows{buf[at]=r.d_chemocline;buf[at+1]=r.d_shelf_o2;buf[at+2]=r.d_h2s;at+=3;}
+ buf.as_ptr()}
+#[no_mangle] pub extern "C" fn bs_fisheries(quota:f64,control:f64)->*const f64{
+ let r=crate::fisheries::run(&crate::fisheries::FishParams{quota:quota.clamp(0.0,1.5),mnemiopsis_control:control.clamp(0.0,1.0),..Default::default()});
+ let buf=out();buf[0]=r.total_catch;buf[1]=r.final_anchovy;buf[2]=r.min_anchovy;buf[3]=r.score;buf[4]=r.years.len() as f64;
+ let mut at=5;for y in &r.years{buf[at]=y.0;buf[at+1]=y.1;buf[at+2]=y.2;at+=3;}
+ buf.as_ptr()}
+#[no_mangle] pub extern "C" fn bs_carbon()->*const f64{
+ let r=crate::carbonbudget::run();let buf=out();
+ buf[0]=r.dic_start;buf[1]=r.dic_end;buf[2]=r.delta;buf[3]=r.surface_ph;buf[4]=r.surface_pco2;buf[5]=r.omega;
+ buf.as_ptr()}
+#[no_mangle] pub extern "C" fn bs_varna(wastewater:f64,canal:f64)->*const f64{
+ let r=crate::varna::run(&crate::varna::VarnaParams{wastewater:wastewater.clamp(0.0,4.0),canal:canal.clamp(0.0,4.0),..Default::default()});
+ let buf=out();buf[0]=r.min_bottom_o2;buf[1]=r.mean_din;buf[2]=r.anoxic_months_frac;buf[3]=r.months.len() as f64;
+ let mut at=4;for m in &r.months{buf[at]=m.t;buf[at+1]=m.surface_o2;buf[at+2]=m.bottom_o2;buf[at+3]=m.din;buf[at+4]=m.temp;at+=5;}
+ buf.as_ptr()}

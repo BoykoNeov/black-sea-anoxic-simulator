@@ -904,3 +904,15 @@ Noctiluca (mean 0.60 modern -> 0.76 peak load). D63 sea-level
 strait feedback (dh +50cm: blocked 4.0->21.6 d/yr, lower
 311->295). D64 particles (Varna source 71% beached, 48% BG
 coast). D65 cold-event game (severity/freshwater, score /500).
+
+## D66-D71 — Third batch (v0.46.0, 2026-12-22)
+D66 interface regroup + guided tour (space). D67 sensitivity
+tornado: nutrient/rim dominate chemocline (-5/+5 m per +20%),
+mixing dominates shelf O2 (+20), CO2/mnemiopsis decoration for
+these diagnostics. D68 fisheries quota game (quota .35 score
+220, .8 score 196: overfishing loses). D69 carbon budget (DIC
+delta -1.45 mol/m2/yr, pH 8.29). D70 Varna Lake detailed
+(min bottom O2 203 modern, 155 at wastewater x2.5). D71
+installer packaging; native Win32 GUI deliberately not a
+separate implementation (drift risk), Inno Setup script in
+installer/.
