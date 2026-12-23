@@ -44,6 +44,6 @@ pub fn run(p:&ColdParams)->ColdRun{
  let shelf=ev.last().map(|y|y.shelf_o2).unwrap_or(0.0);
  // Score: chemocline deepening rewarded, shelf O2 target 90-220.
  let shelf_pen=if shelf<90.0{(90.0-shelf)*2.0}else if shelf>220.0{(shelf-220.0)*1.0}else{0.0};
- let score=((fin-base_chem)*12.0+200.0-shelf_pen).clamp(0.0,500.0);
+ let score=((fin-base_chem)*6.0+200.0-shelf_pen).clamp(0.0,500.0);
  ColdRun{years:ev,baseline_chemocline:base_chem,final_chemocline:fin,min_cil_temp:min_cil,score}
 }

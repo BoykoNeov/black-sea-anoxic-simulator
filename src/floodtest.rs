@@ -55,6 +55,11 @@ pub fn run(bioturbation_cm: f64) -> FloodTest {
         catastrophic: i == 1, bioturbation_cm, ..Default::default() }));
     let catastrophic = legs.pop().unwrap();
     let gradual = legs.pop().unwrap();
+    compare(gradual, catastrophic)
+}
+
+/// Discriminators between two finished cores.
+pub fn compare(gradual: CoreRun, catastrophic: CoreRun) -> FloodTest {
     FloodTest {
         d_unit2_onset_bp: catastrophic.unit2_onset_bp - gradual.unit2_onset_bp,
         d_toc_max: catastrophic.toc_max_pct - gradual.toc_max_pct,

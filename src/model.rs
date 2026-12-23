@@ -71,6 +71,9 @@ pub struct Model {
     pub budgets: Option<(Budget, Budget)>,
 }
 
+/// Years under constant 1950 forcing before the timeline starts.
+const TIMELINE_SPIN_UP: f64 = 30.0;
+
 impl Model {
     pub fn new(params: Params) -> Self {
         Model {
@@ -97,7 +100,11 @@ impl Model {
 
     pub fn timeline(path: TimelinePath, rim: f64) -> Self {
         let mut m = Model::new(timeline_params(path, 1950.0, rim));
+        // Settle under 1950 forcing first, so that the opening years
+        // show the history and not the choice of starting profile.
         m.basin = Column::basin_1950();
+        m.run_years(TIMELINE_SPIN_UP);
+        m.year = 0.0;
         m.timeline = Some(path);
         m
     }

@@ -15,6 +15,9 @@
 
 #![cfg(target_arch = "wasm32")]
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::config::{Params, Scenario, TimelinePath, Uncertain};
 use crate::diagnostics::{wreck_integrity, Diagnostics};
 use crate::ensemble::{band, deterministic, latin_hypercube, run_ensemble,
@@ -359,6 +362,21 @@ pub extern "C" fn bs_validate() -> *const f64 {
     write_run(&m)
 }
 
+type PaleoRun = (Vec<crate::paleo::PaleoSample>, Model, Option<f64>);
+
+/// The 10,000-year run at standard inflow, integrated once per
+/// reconnection style: the paleo panel, the sediment core (any core
+/// settings) and the flood test all read the same history.
+fn paleo_run(catastrophic: bool) -> Rc<PaleoRun> {
+    thread_local! {
+        static RUNS: RefCell<[Option<Rc<PaleoRun>>; 2]> =
+            const { RefCell::new([None, None]) };
+    }
+    RUNS.with(|runs| runs.borrow_mut()[catastrophic as usize]
+        .get_or_insert_with(|| Rc::new(crate::paleo::run_paleo(catastrophic, 1.0)))
+        .clone())
+}
+
 /// Holocene reconnection 10,000 BP -> present.
 /// Layout: header [n_samples, onset_bp (NaN if none)], diag32
 /// (present day), then n_samples x [bp, surface_sal, deep_sal,
@@ -366,13 +384,15 @@ pub extern "C" fn bs_validate() -> *const f64 {
 /// surface_ph, deep_mn2].
 #[no_mangle]
 pub extern "C" fn bs_paleo(catastrophic: i32, inflow_scale: f64) -> *const f64 {
-    let (samples, m, onset) = crate::paleo::run_paleo(
-        catastrophic != 0, inflow_scale.clamp(0.2, 3.0));
+    let scale = inflow_scale.clamp(0.2, 3.0);
+    let run = if scale == 1.0 { paleo_run(catastrophic != 0) }
+              else { Rc::new(crate::paleo::run_paleo(catastrophic != 0, scale)) };
+    let (samples, m, onset) = &*run;
     let buf = out();
     buf[0] = samples.len() as f64;
     buf[1] = onset.unwrap_or(f64::NAN);
-    let d = Diagnostics::of(&m);
-    write_diag(buf, 2, &m, &d);
+    let d = Diagnostics::of(m);
+    write_diag(buf, 2, m, &d);
     for (k, s) in samples.iter().enumerate() {
         let at = 34 + k * 10;
         buf[at] = s.bp;
@@ -581,7 +601,7 @@ pub extern "C" fn bs_game_turn(ww: f64, fe: f64, fi: f64, mc: f64)
     -> *const f64 {
     let buf = out();
     unsafe {
-        if let Some(g) = GAME.as_mut() {
+        if let Some(g) = (*&raw mut GAME).as_mut() {
             let r = g.turn(ww, fe, fi, mc);
             buf[0] = r.year as f64; buf[1] = r.shelf_o2;
             buf[2] = r.coast_o2; buf[3] = r.chemocline_m;
@@ -700,7 +720,7 @@ pub extern "C" fn bs_bosphorus(sill: f64, width: f64, freshwater: f64,
         wind_scale: wind.clamp(0.0, 4.0),
         delta_sal: delta_sal.clamp(0.0, 40.0),
         years: years.clamp(0.1, 50.0),
-        seed: seed as u64,
+        seed: seed as u64, ..Default::default()
     };
     let r = crate::bosphorus::run(&p);
     let buf = out();
@@ -769,7 +789,7 @@ pub extern "C" fn bs_core(catastrophic: i32, sed_rate: f64,
         bioturbation_cm: bioturbation.clamp(0.0, 30.0),
         compaction_m: compaction.clamp(0.2, 10.0),
     };
-    let r = crate::sedcore::run(&p);
+    let r = crate::sedcore::build(&paleo_run(p.catastrophic).0, &p);
     let buf = out();
     buf[0] = r.length_cm; buf[1] = r.unit2_onset_bp;
     buf[2] = r.unit2_onset_cm; buf[3] = r.unit1_base_bp;
@@ -900,7 +920,10 @@ pub extern "C" fn bs_methane(depth: f64, bubble: f64, warming: f64) -> *const f6
 /// c14_grad, c14_cat, grad_len, cat_len].
 #[no_mangle]
 pub extern "C" fn bs_floodtest(bioturbation: f64) -> *const f64 {
-    let r = crate::floodtest::run(bioturbation.clamp(0.0, 30.0));
+    let leg = |catastrophic: bool| crate::sedcore::build(&paleo_run(catastrophic).0,
+        &crate::sedcore::CoreParams { catastrophic,
+            bioturbation_cm: bioturbation.clamp(0.0, 30.0), ..Default::default() });
+    let r = crate::floodtest::compare(leg(false), leg(true));
     let buf = out();
     buf[0] = r.gradual.unit2_onset_bp;
     buf[1] = r.catastrophic.unit2_onset_bp;

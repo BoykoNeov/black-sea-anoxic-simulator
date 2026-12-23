@@ -430,8 +430,10 @@ export async function initBlackSea(source) {
     azov({don=28,warming=0}={}){const ptr=e.bs_azov(don,warming);const h=slice(ptr,5),n=h[4],a=slice(ptr,5+n*6),months=[];
       for(let k=0;k<n;k++){const at=5+k*6;months.push({t:a[at],salinity:a[at+1],temp:a[at+2],iceFrac:a[at+3],kerchOut:a[at+4],kerchIn:a[at+5]});}
       return{meanSalinity:h[0],meanIceFrac:h[1],netKerch:h[2],summerTemp:h[3],months};},
-    o2budget(){const a=slice(e.bs_o2budget(),8);
-      return{inventoryStart:a[0],inventoryEnd:a[1],delta:a[2],surfaceFlux:a[3],production:a[4],respiration:a[5],chemocline:a[6],shelfO2:a[7]};},
+    // Basin column O2 budget over one year, mol/m2.
+    o2budget(){const a=slice(e.bs_o2budget(),11);
+      return{inventoryStart:a[0],inventoryEnd:a[1],delta:a[2],airSea:a[3],plume:a[4],lateral:a[5],
+        mixing:a[6],biology:a[7],residual:a[8],chemocline:a[9],shelfO2:a[10]};},
     noctiluca({nutrient=1,warming=0}={}){const ptr=e.bs_noctiluca(nutrient,warming);const h=slice(ptr,4),n=h[3],a=slice(ptr,4+n*5),years=[];
       for(let k=0;k<n;k++){const at=4+k*5;years.push({year:a[at],zoo:a[at+1],noctiluca:a[at+2],mnemiopsis:a[at+3],bloomPeak:a[at+4]});}
       return{meanNoctiluca:h[0],bloomYearsFrac:h[1],meanMnemiopsis:h[2],years};},
@@ -439,22 +441,25 @@ export async function initBlackSea(source) {
       for(let k=0;k<n;k++){const at=1+k*5;points.push({deltaHCm:a[at],upperKm3:a[at+1],lowerKm3:a[at+2],blockedDays:a[at+3],multiplier:a[at+4]});}
       return{points};},
     particles({source=0,years=3}={}){const ptr=e.bs_particles(source,years);const h=slice(ptr,6),n=h[5],a=slice(ptr,6+n*3),ends=[];
-      for(let k=0;k<n;k++){const at=6+k*3;ends.push({lon:a[at],lat:a[at+1],beached:a[at+2]>0.5});}
+      for(let k=0;k<n;k++){const at=6+k*3;ends.push({lon:a[at],lat:a[at+1],beached:a[at+2]===1,exited:a[at+2]===2});}
       return{beachedFrac:h[0],meanLon:h[1],meanLat:h[2],fracBulgarianCoast:h[3],fracBosphorusExit:h[4],ends};},
     coldevent({severity=1.6,freshwater=1}={}){const ptr=e.bs_coldevent(severity,freshwater);const h=slice(ptr,5),n=h[4],a=slice(ptr,5+n*4),years=[];
       for(let k=0;k<n;k++){const at=5+k*4;years.push({year:a[at],chemocline:a[at+1],shelfO2:a[at+2],cilTemp:a[at+3]});}
       return{baselineChemocline:h[0],finalChemocline:h[1],minCilTemp:h[2],score:h[3],years};},
 
 
-    sensitivity(){const names=['nutrient +20%','rim +20%','warming +1C','bosphorus +20%','mixing +20%','mnemiopsis +0.2','co2 +100ppm'];
-      const ptr=e.bs_sensitivity();const h=slice(ptr,1),n=h[0],a=slice(ptr,1+n*3),rows=[];
-      for(let k=0;k<n;k++){const at=1+k*3;rows.push({name:names[k]||('param '+(k+1)),dChemocline:a[at],dShelfO2:a[at+1],dH2s:a[at+2]});}
+    // Rows arrive sorted by |d chemocline|, each with its case index.
+    sensitivity(){const names=['Nutrient load +20%','Winter mixing +20%','Bosphorus inflow +20%','Warming +1 °C','Rim Current +20%','Mnemiopsis +0.2','CO₂ +100 ppm'];
+      const ptr=e.bs_sensitivity();const h=slice(ptr,1),n=h[0],a=slice(ptr,1+n*4),rows=[];
+      for(let k=0;k<n;k++){const at=1+k*4;rows.push({name:names[a[at]]||('case '+a[at]),dChemocline:a[at+1],dShelfO2:a[at+2],dH2s:a[at+3]});}
       return{rows};},
     fisheries({quota=0.35,control=0.3}={}){const ptr=e.bs_fisheries(quota,control);const h=slice(ptr,5),n=h[4],a=slice(ptr,5+n*3),years=[];
       for(let k=0;k<n;k++){const at=5+k*3;years.push({year:a[at],anchovy:a[at+1],catch:a[at+2]});}
       return{totalCatch:h[0],finalAnchovy:h[1],minAnchovy:h[2],score:h[3],years};},
-    carbon(){const a=slice(e.bs_carbon(),6);
-      return{dicStart:a[0],dicEnd:a[1],delta:a[2],surfacePh:a[3],surfacePco2:a[4],omega:a[5]};},
+    // Basin column DIC budget over one year, mol/m2.
+    carbon(){const a=slice(e.bs_carbon(),12);
+      return{dicStart:a[0],dicEnd:a[1],delta:a[2],airSea:a[3],plume:a[4],lateral:a[5],mixing:a[6],
+        biology:a[7],export:a[8],surfacePh:a[9],surfacePco2:a[10],omega:a[11]};},
     varna({wastewater=1,canal=1}={}){const ptr=e.bs_varna(wastewater,canal);const h=slice(ptr,4),n=h[3],a=slice(ptr,4+n*5),months=[];
       for(let k=0;k<n;k++){const at=4+k*5;months.push({t:a[at],surfaceO2:a[at+1],bottomO2:a[at+2],din:a[at+3],temp:a[at+4]});}
       return{minBottomO2:h[0],meanDin:h[1],anoxicMonthsFrac:h[2],months};},
@@ -520,7 +525,7 @@ export const WRECK_NAMES = [
   ['Roman wreck off Varna','~2nd c.'],['Greek wreck off Kiten','~4th c. BC'],
   ['WWII submarine (shelf)','1943'],['Hypothetical trireme, deep','~4th c. BC']];
 
-// Emulator surrogate: quadratic ridge fit trained on 64 full-model
+// Emulator surrogate: quadratic ridge fit trained on 192 full-model
 // runs (web/emulator.json). Instant prediction; shelf/coast O2 in
 // linear space. Interpolation only inside the training box.
 export const EMU_LO = [0.3, 0.4, 0.2, -1.0, 0.3];

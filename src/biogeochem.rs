@@ -172,10 +172,10 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // (bloom phenology), cropped by Mnemiopsis.
         if z < 60.0 {
             let food = f.light * (0.35 + 0.65 * f.bloom)
-                * (0.4 + 0.6 * (prod[i] / 800.0).min(1.0));
+                * (0.65 + 0.35 * (prod[i] / 800.0).min(1.0));
             let growth = 4.5 * food * col.zoo[i].max(0.02)
                 * (1.0 - col.zoo[i] / 2.5).max(0.0);
-            let loss = (0.35 + 2.2 * p.mnemiopsis.clamp(0.0, 1.0))
+            let loss = (0.35 + 0.5 * p.mnemiopsis.clamp(0.0, 1.0))
                 * col.zoo[i];
             col.zoo[i] = (col.zoo[i] + (growth - loss) * dt).clamp(0.0, 4.0);
         }

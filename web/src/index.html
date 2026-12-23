@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Black Sea Anoxic Simulator</title>
+<meta name="description" content="Interactive model of the Black Sea, the largest anoxic basin on Earth: oxygen, hydrogen sulfide, nutrients, warming, the Bosphorus, 10,000 years of history, shipwrecks and fisheries. A Rust model running in your browser.">
+<link rel="canonical" href="https://BoykoNeov.github.io/black-sea-anoxic-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Black Sea Anoxic Simulator">
+<meta property="og:title" content="Black Sea Anoxic Simulator">
+<meta property="og:description" content="Explore the Black Sea's oxygen-free deep water with an interactive Rust/WebAssembly model of nutrients, warming, circulation, paleo reconnection, shipwrecks and virtual Argo floats.">
+<meta property="og:url" content="https://BoykoNeov.github.io/black-sea-anoxic-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Black Sea Anoxic Simulator">
+<meta name="twitter:description" content="An interactive Rust/WebAssembly model of Black Sea anoxia, eutrophication, warming, circulation, paleo reconnection and shipwreck preservation.">
+<style>
+/*{{STYLE}}*/
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#sec-cross">Black Sea <span>anoxic simulator</span></a>
+    <nav id="tabs" class="tabs" aria-label="Sections"></nav>
+    <div class="top-act">
+      <button id="storyStart" title="Seven chapters from the ice-age lake to 2100">Story</button>
+      <button id="tourStart" title="A walk through the main panels">Tour</button>
+      <button id="themeBtn" title="Switch between light and dark" >Theme</button>
+    </div>
+  </div>
+  <nav id="subnav" class="subnav" aria-label="Panels in this section"></nav>
+</header>
+<div id="jobs" class="jobs" aria-live="polite" hidden></div>
+<main id="main" class="page">
+  <section class="story" id="story" aria-label="Story" hidden>
+    <div class="story-top"><span id="storyEra" class="story-era"></span><span id="storyCount" class="lab"></span><button id="storyExit">Close</button></div>
+    <h2 id="storyTitle"></h2>
+    <p id="storyText"></p><p id="storyHint" class="hint"></p>
+    <div class="bar"><button id="storyPrev">← Back</button><span id="storyDots" class="dots" aria-label="Chapters"></span><button id="storyNext" class="run">Next →</button></div>
+  </section>
+
+<section class="pane" id="sec-cross" data-group="explore" data-nav="The sea now" hidden>
+  <h2 tabindex="-1">The sea now</h2>
+  <p class="intro">The Black Sea is the largest anoxic basin on Earth: below about 150 m there is hydrogen sulfide instead of
+  oxygen. Move a slider and the whole sea is integrated again. Values are for September, when shelf oxygen is lowest.</p>
+  <div class="explore">
+    <aside class="panel side" id="sec-drive" aria-label="Model settings">
+      <h3>Scenario</h3>
+      <div class="seg wrap" id="scen"></div>
+      <div class="controls one" id="controls"></div>
+      <p class="hint" id="emuFlag"></p>
+      <div class="bar">
+        <button id="varBtn" aria-pressed="false" title="Random winter severity and river flow for each year, repeatable by seed">Variable weather</button>
+        <label class="num">Seed <input type="number" id="varSeed" value="42" min="1" max="9999" step="1" aria-label="Weather seed"></label>
+      </div>
+      <details class="about" id="panel-scenario"><summary>Save, share or report</summary>
+        <label class="field">Name <input type="text" id="scenName" value="Modern" maxlength="80"></label>
+        <div class="bar">
+          <button id="scenSave" title="Download the settings as a scenario file, also readable by the command-line program">Save file</button>
+          <button id="scenLoad" title="Load a scenario file and run it">Load file…</button>
+          <input type="file" id="scenFile" accept=".json,application/json,text/plain" hidden aria-label="Scenario file">
+          <button id="scenCopy" title="Copy the settings as text to add to this page's address">Copy settings text</button>
+          <button id="reportHtml" title="Download a report of the last finished run">Report (HTML)</button>
+          <button id="reportMd" title="Download the same report as Markdown">Report (Markdown)</button>
+        </div>
+        <div id="scenStatus" class="status" aria-live="polite"></div>
+      </details>
+    </aside>
+    <div class="view">
+      <div class="heads" id="heads" aria-live="polite">
+        <div class="head"><span>Chemocline depth</span><b id="sChemo">–</b><i id="dChemo"></i></div>
+        <div class="head"><span>NW shelf bottom O₂</span><b id="sShelf">–</b><i id="dShelf"></i></div>
+        <div class="head"><span>Bulgarian coast bottom O₂</span><b id="sCoast">–</b><i id="dCoast"></i></div>
+        <div class="head"><span>Bottom H₂S</span><b id="sH2s">–</b><i id="dH2s"></i></div>
+        <div class="head"><span>Surface pH</span><b id="sPhSurf">–</b><i id="dPh"></i></div>
+        <div class="head"><span>Anchovy index</span><b id="sAnchovy">–</b><i id="dAnchovy"></i></div>
+      </div>
+      <a class="to-set" href="#sec-cross" onclick="event.preventDefault();document.getElementById('sec-drive').scrollIntoView({behavior:'smooth'})">Change the settings ↓</a>
+      <div class="status" id="runStatus" aria-live="polite">Loading the model…</div>
+      <div class="figure">
+        <canvas id="transect" width="1000" height="430" role="img" aria-label="Section from the Danube delta across the shelf into the deep basin: oxygen in blue, hydrogen sulfide in orange, shipwrecks marked"></canvas>
+        <div class="scale"><span>O₂ <i class="ramp o2"></i> 0 to 300 µmol/kg</span><span>H₂S <i class="ramp h2s"></i> 0 to 400 µmol/kg</span>
+        <span class="wkey"><i style="background:#7ee787"></i>wreck sound <i style="background:#ffd166"></i>decaying <i style="background:#ff8a7a"></i>mostly gone</span></div>
+      </div>
+      <p id="wreckInfo" class="hint"></p>
+      <h3>Depth profiles, deep basin</h3>
+      <div class="seg" id="profileSets"></div>
+      <canvas id="chart" width="760" height="420" role="img" aria-label="Depth profiles of the deep basin with observed values as rings"></canvas>
+      <p id="verdict" class="verdict"></p>
+      <details class="about"><summary>All results of this run</summary><div id="allStats" class="tiles"></div></details>
+    </div>
+  </div>
+</section>
+<section class="pane" id="sec-history" data-group="explore" data-nav="1950–2100" hidden>
+  <h2 tabindex="-1">History and three futures, 1950–2100</h2>
+  <p class="intro">Danube nutrient loads rose to 1.85 times today’s by 1988 and fell after 1989, and the comb jelly <i>Mnemiopsis</i> broke out. From 2025 the three paths differ in nutrient load, warming and CO₂. By 2099 September shelf oxygen is about 165 µmol/kg on the recovery path, 17 on the middle road and near zero on the fossil path, while the chemocline hardly moves.</p>
+  <div class="panel" id="panel-history">
+    <div class="bar"><span id="timeline" class="seg"></span>
+      <button id="cmpBtn" class="run">Compare all three</button></div>
+    <div class="scrub"><button id="tlPlay">Play</button><input type="range" id="scrub" min="1950" max="2099" step="1" value="1950" aria-label="Year"></div>
+    <div id="tlReadout" class="status" aria-live="polite">Choose a path to run 1950–2100.</div>
+    <canvas id="hist" width="1000" height="300" role="img" aria-label="Nutrient load, shelf oxygen and chemocline depth, 1950 to 2100"></canvas>
+    <div id="compare" hidden><h3>The three futures side by side</h3><canvas id="cmpChart" width="1000" height="360" role="img" aria-label="Shelf oxygen and chemocline depth in the three futures"></canvas><div id="cmpTable" class="scroll"></div></div>
+    <details class="about"><summary>Method and limits</summary><p>The nutrient history follows published Danube loads (Mee et al. 2005). The futures are illustrative, not predictions. The Rim Current setting of “The sea now” applies here too. Before 2025 the paths are identical.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-section" data-group="explore" data-nav="Section" hidden>
+  <h2 tabindex="-1">Section from the Danube shelf to the Bosphorus</h2>
+  <p class="intro">Nine connected water columns from the river mouth to the strait. The chemocline domes upward to about 90 m in the centre of the basin and lies near 110 m at the slopes, as the cyclonic circulation makes it do in the real sea.</p>
+  <div class="panel" id="panel-section">
+    <div class="bar"><label class="slide">Nutrient load <b id="secNutVal">1.00×</b> <input type="range" id="secNut" min="0.2" max="3" step="0.05" value="1"></label>
+      <button id="secRun" class="run" title="Integrate the nine columns">Run section</button></div>
+    <div id="secStatus" class="status" aria-live="polite">Not run yet. It takes a few seconds.</div>
+    <canvas id="secChart" width="1000" height="430" role="img" aria-label="Section of oxygen and hydrogen sulfide from the Danube shelf to the Bosphorus, upper 600 metres"></canvas>
+    <div class="scale"><span>O₂ <i class="ramp o2"></i> 0 to 300 µmol/kg</span><span>H₂S <i class="ramp h2s"></i> 0 to 400 µmol/kg</span></div>
+    <div id="secTableBox" class="scroll"></div>
+    <details class="about"><summary>Method and limits</summary><p>Column widths are to scale; depth is stretched in the upper 300 m and cut at 600 m. Exchange between columns is a prescribed overturning flow that conserves water, plus mixing. The years, Rim Current, warming and Bosphorus settings of “The sea now” apply.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-map" data-group="explore" data-nav="Map" hidden>
+  <h2 tabindex="-1">Map of the dead zone</h2>
+  <p class="intro">A full water column in each of 63 sea cells, for September bottom oxygen. At today’s nutrient load about 4,100 km² of the northwestern shelf is hypoxic; at the 1990 load (1.85×) about 32,600 km², against roughly 40,000 km² observed. Click a marker for a local forecast.</p>
+  <div class="panel" id="panel-map">
+    <div class="bar"><label class="slide">Nutrient load <b id="mapNutVal">1.00×</b> <input type="range" id="mapNut" min="0.2" max="3" step="0.05" value="1"></label>
+      <button id="mapRun" class="run" title="Integrate all 63 columns">Run map</button>
+      <button id="ringRun" class="run" title="Integrate eight coastal columns and the centre">Run coastal ring</button></div>
+    <div id="mapStatus" class="status" aria-live="polite">Not run yet; the map shows water depth. The map takes about 15 seconds, the ring about 4.</div>
+    <div class="map-wrap"><canvas id="mapChart" width="1000" height="640" role="img" aria-label="Map of the Black Sea with the model grid"></canvas><div id="placeMarkers"></div></div>
+    <div class="keys" id="mapKeys"></div>
+    <div id="placeCard"></div>
+    <div id="ringBox"></div>
+    <details class="about"><summary>Method and limits</summary><p>Cells are about 6,400 km² each, so areas are coarse. One outer-shelf cell stays hypoxic all year at high load. The nutrient load is strongest at the delta and fades with distance. Counted area covers the northwestern shelf only, with coastal cells weighted by their wet share. The coastal ring is a separate, faster set-up; its Caucasus node is 150 m deep, below the chemocline, so it is naturally without oxygen.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-ensemble" data-group="explore" data-nav="Uncertainty" hidden>
+  <h2 tabindex="-1">How uncertain are the futures?</h2>
+  <p class="intro">The same 1950–2100 run many times, with nine uncertain parameters drawn together from plausible ranges. The band shows how far the answer moves; the ranking shows which parameter moves it.</p>
+  <div class="panel" id="panel-ensemble">
+    <div class="bar"><span class="grp"><span class="lab">Path</span><span id="ensPaths" class="seg"></span></span>
+      <span class="grp"><span class="lab">Runs</span><span id="ensCounts" class="seg"></span></span>
+      <button id="ensRun" class="run" title="Run every member">Run ensemble</button></div>
+    <div class="prog" aria-hidden="true"><div id="ensProgFill"></div></div>
+    <div id="ensStatus" class="status" aria-live="polite">Not run yet. 24 runs take about 30 seconds on a desktop computer.</div>
+    <div class="bar"><span class="grp"><span class="lab">Show</span><span id="ensMetrics" class="seg"></span></span></div>
+    <canvas id="ensChart" width="1000" height="360" role="img" aria-label="Ensemble range of shelf oxygen or chemocline depth, 1950 to 2100"></canvas>
+    <div id="ensTableBox" class="scroll"></div>
+    <div id="ensSensBox"></div>
+    <details class="about"><summary>Method and limits</summary><p>Ranges: nutrient load ×0.7–1.4, winter mixing ×0.7–1.3, Bosphorus inflow ×0.6–1.6, Rim Current ×0.5–1.8, warming ±0.5 °C, vertical mixing ×0.35–2.8, production ×0.7–1.4, sinking exponent 0.45–0.85, sediment fluxes ×0.5–2. They are judgement, not a fit to data, so the band is not a confidence interval. Members are never filtered against observations here; the command-line program can do that on request.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-storms" data-group="physics" data-nav="Storms" hidden>
+  <h2 tabindex="-1">Storms and cold-air outbreaks</h2>
+  <p class="intro">A few times each winter, cold air strips heat from the sea and stirs it for days. The same sea is run with and without these events. At today’s rate they deepen the chemocline by about 5 m, add about 33 µmol/kg of September shelf oxygen and cool the Cold Intermediate Layer by 0.3 °C.</p>
+  <div class="panel" id="panel-storms">
+    <div class="bar"><span class="grp"><span class="lab">Preset</span><span id="stormsPresets" class="seg"></span></span>
+      <span class="grp"><span class="lab">Length</span><span id="stormsYears" class="seg"></span></span>
+      <label class="num" title="The same seed always gives the same result">Seed <input type="number" id="stormsSeed" value="42" min="1" max="999999" step="1"></label></div>
+    <div class="controls" id="stormsControls"></div>
+    <div class="bar"><button id="stormsRun" class="run" title="Run the sea with and without outbreaks">Run storms</button>
+      <span class="grp"><span class="lab">Show</span><span id="stormsMetric" class="seg"></span></span></div>
+    <div id="stormsStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Outbreaks per year</span><b id="stRate">–</b></div>
+      <div class="tile"><span>Mean strength</span><b id="stDegreeDays">–</b></div>
+      <div class="tile"><span>Chemocline change</span><b id="stDChem">–</b></div>
+      <div class="tile"><span>Shelf O₂ change</span><b id="stDShelf">–</b></div>
+      <div class="tile"><span>Cold layer change</span><b id="stDCil">–</b></div>
+      <div class="tile"><span>O₂ at 100 m, change</span><b id="stDO2">–</b></div>
+      <div class="tile"><span>Coldest surface</span><b id="stMinSst">–</b></div>
+      <div class="tile"><span>Strongest event</span><b id="stStrongest">–</b></div>
+    </div>
+    <canvas id="stormsTimeline" width="1000" height="120" role="img" aria-label="Each cold-air outbreak over the run"></canvas>
+    <canvas id="stormsChart" width="1000" height="300" role="img" aria-label="September state with and without outbreaks"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Outbreaks are random events (3–10 days, November to March), not a record of real storms, and hit every column alike. The calmer baseline was itself calibrated to the observed sea, so the change is the size of the storm effect, not a correction to add.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-hysteresis" data-group="physics" data-nav="Tipping points" hidden>
+  <h2 tabindex="-1">Is recovery the reverse of collapse?</h2>
+  <p class="intro">Raise the nutrient load step by step, then lower it again. The shelf retraces its path almost exactly: hypoxia starts at 1.25 times today’s load and ends at 1.22. The chemocline keeps a memory of about 5 m, stored as sulfide in the deep water.</p>
+  <div class="panel" id="panel-hysteresis">
+    <div class="bar"><span class="grp"><span class="lab">Driver</span><span id="hyDriver" class="seg"></span></span>
+      <button id="hyRun" class="run" title="About 220 model years">Run ramp</button>
+      <span class="grp"><span class="lab">Show</span><span id="hyMetric" class="seg"></span></span></div>
+    <div id="hyStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Shelf O₂ loop width</span><b id="hyLoopShelf">–</b></div>
+      <div class="tile"><span>Chemocline loop width</span><b id="hyLoopChem">–</b></div>
+      <div class="tile"><span>Hypoxia starts at</span><b id="hyCrossUp">–</b></div>
+      <div class="tile"><span>Hypoxia ends at</span><b id="hyCrossDown">–</b></div>
+      <div class="tile"><span>Shelf O₂ at the top</span><b id="hyShelfPeak">–</b></div>
+      <div class="tile"><span>Chemocline, return vs start</span><b id="hyChemReturn">–</b></div>
+    </div>
+    <canvas id="hyChart" width="1000" height="300" role="img" aria-label="State against forcing on the way up and on the way down"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Each of the 11 levels is held for 8 years. That is long enough for the shelf but not for the deep sulfide store, so longer holds would narrow the chemocline loop.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-age" data-group="physics" data-nav="Water age" hidden>
+  <h2 tabindex="-1">How old is the deep water?</h2>
+  <p class="intro">CFC-12 and SF₆ are industrial gases with a known history in air, so their concentration dates the water’s last contact with the surface. At 100 m SF₆ gives about 9 years. CFC-12 gives 36, but it has been falling in the air since about 2000 and cannot date young water. Below about 280 m there is almost no tracer: that water is older than the industrial age.</p>
+  <div class="panel" id="panel-age">
+    <div class="controls" id="ageControls"></div>
+    <div class="bar"><button id="ageRun" class="run" title="Diffuse both gases down from 1940 to 2025">Run tracers</button></div>
+    <div id="ageStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>CFC-12 reaches (1 % level)</span><b id="agePen">–</b></div>
+      <div class="tile"><span>Age at 100 m, CFC-12</span><b id="age100">–</b></div>
+      <div class="tile"><span>Age at 100 m, SF₆</span><b id="ageSf6">–</b></div>
+      <div class="tile"><span>Age at 500 m</span><b id="age500">–</b></div>
+      <div class="tile"><span>Age at 1,500 m</span><b id="age1500">–</b></div>
+      <div class="tile"><span>CFC-12 fraction at 200 m</span><b id="ageFrac200">–</b></div>
+    </div>
+    <canvas id="ageChart" width="1000" height="420" role="img" aria-label="CFC-12 and SF6 against depth"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Mixing only, on a fixed profile: the Bosphorus plume and exchange with the shelf are left out, so real ages at depth are a little younger. Over 85 years means below detection.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-methane" data-group="physics" data-nav="Methane" hidden>
+  <h2 tabindex="-1">Methane seeps and hydrate</h2>
+  <p class="intro">Methane hydrate is stable below about 625 m at today’s temperatures. The water column is a strong filter for bubbles from the slope: from an 800 m seep with 3 mm bubbles less than 0.1 % of the methane reaches the air, from a 100 m seep about 20 %.</p>
+  <div class="panel" id="panel-methane">
+    <div class="controls" id="methControls"></div>
+    <div class="bar"><button id="methRun" class="run" title="Follow a bubble to the surface">Run seep</button></div>
+    <div id="methStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Hydrate stable below</span><b id="methTop">–</b></div>
+      <div class="tile"><span>After warming</span><b id="methTopWarm">–</b></div>
+      <div class="tile"><span>Methane reaching the air</span><b id="methFrac">–</b></div>
+      <div class="tile"><span>90 % dissolved by</span><b id="methDiss">–</b></div>
+      <div class="tile"><span>Rise time</span><b id="methRise">–</b></div>
+      <div class="tile"><span>Radius at the surface</span><b id="methRadius">–</b></div>
+    </div>
+    <canvas id="methChart" width="1000" height="420" role="img" aria-label="Methane left in the bubble against depth"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>One bubble size, rising straight up: no plume, currents or oil film. The hydrate boundary is a fitted curve.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-alkalinity" data-group="physics" data-nav="Alkalinity" hidden>
+  <h2 tabindex="-1">Adding alkalinity to the surface</h2>
+  <p class="intro">A proposed way to take up more CO₂ and slow acidification. Adding 120 µmol/kg every year for 30 years at 600 ppm CO₂ raises surface pH by only 0.03 and lowers pCO₂ by 12 µatm, because the surface layer keeps mixing with the water below. The chemocline and the shelf barely notice.</p>
+  <div class="panel" id="panel-alkalinity">
+    <div class="controls" id="alkControls"></div>
+    <div class="bar"><button id="alkRun" class="run" title="Two 70-year runs">Run dosing</button>
+      <span class="grp"><span class="lab">Show</span><span id="alkMetric" class="seg"></span></span></div>
+    <div id="alkStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Surface pH change</span><b id="alkDPh">–</b></div>
+      <div class="tile"><span>Aragonite saturation change</span><b id="alkDOmega">–</b></div>
+      <div class="tile"><span>Surface pCO₂ change</span><b id="alkDPco2">–</b></div>
+      <div class="tile"><span>Uptake efficiency (rough)</span><b id="alkEff">–</b></div>
+      <div class="tile"><span>Chemocline change</span><b id="alkDChem">–</b></div>
+      <div class="tile"><span>Shelf O₂ change</span><b id="alkDShelf">–</b></div>
+    </div>
+    <canvas id="alkChart" width="1000" height="300" role="img" aria-label="Surface chemistry with and without dosing"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>The dose is spread evenly and dissolves at once; local pH spikes, precipitation and biological effects are left out. The efficiency is estimated from the pCO₂ change, not from a full carbon count.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-argo" data-group="physics" data-nav="Argo float" hidden>
+  <h2 tabindex="-1">A virtual Argo float</h2>
+  <p class="intro">Real floats drift at depth and rise every ten days to measure a profile. This one drifts through the model and estimates the chemocline from its own oxygen sensor. By default it finds about 128 m where the model has 138 m. Add sensor drift and watch the estimate get worse.</p>
+  <div class="panel" id="panel-argo">
+    <div class="bar"><span class="grp"><span class="lab">Deploy at</span><span id="argoPresets" class="seg"></span></span>
+      <span class="grp"><span class="lab">Mission</span><span id="argoYears" class="seg"></span></span></div>
+    <div class="bar"><span class="grp"><span class="lab">Drift depth</span><span id="argoPark" class="seg"></span></span>
+      <span class="grp"><span class="lab">Profile to</span><span id="argoDepth" class="seg"></span></span>
+      <button id="argoNoise" class="on" aria-pressed="true">Sensor noise: on</button>
+      <label class="num" title="The same seed always gives the same result">Seed <input type="number" id="argoSeed" value="42" min="1" max="999999" step="1"></label></div>
+    <div class="bar"><label class="slide">O₂ sensor drift <b id="argoDriftVal">0.0 µmol/kg/yr</b> <input type="range" id="argoDrift" min="0" max="10" step="0.5" value="0"></label>
+      <button id="argoRun" class="run" title="Run the whole mission">Deploy float (3 yr)</button></div>
+    <div id="argoStatus" class="status" aria-live="polite">Not deployed yet.</div>
+    <div class="tiles">
+      <div class="tile"><span>Profiles</span><b id="aCycles">–</b></div>
+      <div class="tile"><span>Distance drifted</span><b id="aDist">–</b></div>
+      <div class="tile"><span>Chemocline, float / model</span><b id="aChemo">–</b></div>
+      <div class="tile"><span>Highest nitrate, µmol/kg</span><b id="aNo3">–</b></div>
+      <div class="tile"><span>O₂ error vs observed</span><b id="aRmseO2">–</b></div>
+      <div class="tile"><span>Temperature error</span><b id="aRmseT">–</b></div>
+      <div class="tile"><span>Salinity error</span><b id="aRmseS">–</b></div>
+    </div>
+    <div class="two"><div><canvas id="argoMap" width="1000" height="600" role="img" aria-label="Track of the float on a map"></canvas></div><div><canvas id="argoChemo" width="1000" height="300" role="img" aria-label="Chemocline by float and by model"></canvas></div></div>
+    <h3>Latest profile</h3>
+    <canvas id="argoProfile" width="1000" height="420" role="img" aria-label="Latest profile of the float with observed values"></canvas>
+    <details class="data"><summary>All profiles</summary><div class="scroll"><table><thead><tr><th>Cycle</th><th>Day</th><th>°E</th><th>°N</th><th>Chemocline, float</th><th>Model</th><th>O₂ at 100 m</th><th>Highest NO₃</th></tr></thead><tbody id="argoTableBody"></tbody></table></div></details>
+    <details class="about"><summary>Method and limits</summary><p>The drift follows a prescribed cyclonic flow with random eddies. The float samples one of three water columns (basin, shelf, coast), depending on where it surfaces. Errors are against a September composite of observations, while the float measures in every season, so the temperature error looks large.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-bosphorus" data-group="coasts" data-nav="Bosphorus" hidden>
+  <h2 tabindex="-1">The Bosphorus: two layers in one strait</h2>
+  <p class="intro">All the salt in the Black Sea comes through this strait. Brackish water flows out on top, about 590 km³ a year, and dense Mediterranean water flows in below, about 310. Storms from the north can block the lower layer for days.</p>
+  <div class="panel" id="panel-bosphorus">
+    <div class="bar"><span class="grp"><span class="lab">Preset</span><span id="bosphPresets" class="seg"></span></span>
+      <span class="grp"><span class="lab">Length</span><span id="bosphYears" class="seg"></span></span>
+      <label class="num" title="The same seed always gives the same result">Seed <input type="number" id="bosphSeed" value="42" min="1" max="999999" step="1"></label></div>
+    <div class="controls" id="bosphControls"></div>
+    <div class="bar"><button id="bosphApply" title="Set the Bosphorus inflow of “The sea now” to this result and run it">Use this inflow in the sea model</button></div>
+    <div id="bosphStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Outflow, km³/yr (observed ~600)</span><b id="bUpper">–</b></div>
+      <div class="tile"><span>Inflow, km³/yr (observed ~310)</span><b id="bLower">–</b></div>
+      <div class="tile"><span>Net, km³/yr (observed ~290)</span><b id="bNet">–</b></div>
+      <div class="tile"><span>Boundary between layers</span><b id="bInterface">–</b></div>
+      <div class="tile"><span>Lower layer blocked, days/yr · longest</span><b id="bBlocked">–</b></div>
+      <div class="tile"><span>Upper layer reversed, days/yr</span><b id="bReversed">–</b></div>
+      <div class="tile"><span>Salt carried in, Gt/yr</span><b id="bSalt">–</b></div>
+      <div class="tile"><span>Inflow vs today</span><b id="bMult">–</b></div>
+    </div>
+    <div class="two wide"><div><canvas id="bosphChart" width="1000" height="360" role="img" aria-label="Weekly outflow and inflow, and the sea-level difference"></canvas></div><div><canvas id="bosphSill" width="1000" height="430" role="img" aria-label="Cross-section of the strait at the sill"></canvas></div></div>
+    <details class="about"><summary>Method and limits</summary><p>Two-layer hydraulic exchange at one sill, computed daily with random sea level and wind. The chart shows every seventh day; blocked days are counted from all days. The Dardanelles are not included. An inflow above 2.5 times today’s is cut to the slider’s maximum.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-sealevel" data-group="coasts" data-nav="Sea level" hidden>
+  <h2 tabindex="-1">Rising seas and the strait</h2>
+  <p class="intro">A higher Mediterranean raises both seas and deepens the water over the sill, so more salt water flows in: about 360 km³ a year at +50 cm against 311 today, with fewer blocked days. More inflow means a saltier, more stratified deep sea.</p>
+  <div class="panel" id="panel-sealevel">
+    <div class="bar"><button id="slRun" class="run" title="From 30 cm lower to 100 cm higher">Run sweep</button></div>
+    <div id="slStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Inflow at +50 cm, km³/yr</span><b id="slLower">–</b></div>
+      <div class="tile"><span>Outflow at +50 cm, km³/yr</span><b id="slUpper">–</b></div>
+      <div class="tile"><span>Blocked at +50 cm, days/yr</span><b id="slBlocked">–</b></div>
+      <div class="tile"><span>Inflow at +50 cm vs today</span><b id="slMult">–</b></div>
+    </div>
+    <canvas id="slChart" width="1000" height="300" role="img" aria-label="Inflow, outflow and blocked days against sea level"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Sea level is imposed; the shape of the strait and the wind stay as today. The Black Sea follows the Mediterranean apart from the difference needed to carry the river surplus out.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-azov" data-group="coasts" data-nav="Azov" hidden>
+  <h2 tabindex="-1">The Sea of Azov and the Kerch Strait</h2>
+  <p class="intro">A shallow northern basin fed by the Don and Kuban. The model gives a mean salinity of 11.3 (about 11 observed), ice for 13 % of the year and a net outflow of 26 km³ a year. Cut the Don to 5 km³ and salinity climbs to 15, as it has in recent dry years.</p>
+  <div class="panel" id="panel-azov">
+    <div class="controls" id="azovControls"></div>
+    <div class="bar"><button id="azovRun" class="run" title="Seasonal cycle of the Azov box">Run Azov</button></div>
+    <div id="azovStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Mean salinity</span><b id="azovSal">–</b></div>
+      <div class="tile"><span>Ice, share of the year</span><b id="azovIce">–</b></div>
+      <div class="tile"><span>Net outflow, km³/yr</span><b id="azovNet">–</b></div>
+      <div class="tile"><span>Summer temperature, °C</span><b id="azovTemp">–</b></div>
+    </div>
+    <canvas id="azovChart" width="1000" height="300" role="img" aria-label="Seasonal salinity and temperature of the Azov"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>One well-mixed box with a prescribed seasonal cycle. Ice is worked out from temperature alone.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-plume" data-group="coasts" data-nav="Dead zone by month" hidden>
+  <h2 tabindex="-1">The dead zone through the year</h2>
+  <p class="intro">The spring flood of the Danube feeds blooms, and the dead zone peaks in July and August. At the 1990 load the peak is about 37,900 km² (about 40,000 observed) with six months a year above 10,000 km². At today’s load it stays near 6,400 km², one grid cell.</p>
+  <div class="panel" id="panel-plume">
+    <div class="controls" id="plumeControls"></div>
+    <div class="bar"><span class="grp"><span class="lab">Load</span><span id="plumePresets" class="seg"></span></span>
+      <button id="plumeRun" class="run" title="30 years to settle, then 5 seasonal years on the grid">Run plume</button></div>
+    <div id="plumeStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Largest area</span><b id="plumePeak">–</b></div>
+      <div class="tile"><span>Peak month</span><b id="plumePeakMonth">–</b></div>
+      <div class="tile"><span>Mean area</span><b id="plumeMean">–</b></div>
+      <div class="tile"><span>Months a year above 10,000 km²</span><b id="plumeMonths">–</b></div>
+      <div class="tile"><span>Winter minimum</span><b id="plumeMin">–</b></div>
+      <div class="tile"><span>Peak vs observed 40,000 km²</span><b id="plumeFrac">–</b></div>
+    </div>
+    <canvas id="plumeChart" width="1000" height="300" role="img" aria-label="Hypoxic area month by month"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Areas grow in whole grid cells of about 6,400 km². One outer-shelf cell stays hypoxic in winter at high load, which the real shelf does not. Winds that spread the plume are not included.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-particles" data-group="coasts" data-nav="Drift" hidden>
+  <h2 tabindex="-1">Where does it wash up?</h2>
+  <p class="intro">Release 400 floating particles, for example plastic, and follow them with the Rim Current. After three years about four in five from the Danube are on a beach somewhere, only about 4 % of all on the Bulgarian coast. A third of those released near the Bosphorus leave through the strait.</p>
+  <div class="panel" id="panel-particles">
+    <div class="controls" id="partControls"></div>
+    <div class="bar"><span class="grp"><span class="lab">Release at</span><span id="partSource" class="seg"></span></span>
+      <button id="partRun" class="run" title="Follow 400 particles">Run particles</button></div>
+    <div id="partStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>On a beach</span><b id="partBeached">–</b></div>
+      <div class="tile"><span>On the Bulgarian coast</span><b id="partBg">–</b></div>
+      <div class="tile"><span>Left through the Bosphorus</span><b id="partExit">–</b></div>
+      <div class="tile"><span>Mean position</span><b id="partMean">–</b></div>
+    </div>
+    <canvas id="partChart" width="1000" height="600" role="img" aria-label="Map of final particle positions"></canvas>
+    <div class="keys" id="partKeys"></div>
+    <details class="about"><summary>Method and limits</summary><p>The current is a prescribed gyre with random eddies. Wind drift, waves, sinking and washing back off the beach are left out, so positions are schematic.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-varna" data-group="coasts" data-nav="Varna Lake" hidden>
+  <h2 tabindex="-1">Varna Lake in detail</h2>
+  <p class="intro">A two-layer lake with summer stratification, tourism-season wastewater and a canal to the sea. The lowest bottom oxygen is about 203 µmol/kg today and 155 with 2.5 times the wastewater. A wider canal buys oxygen back.</p>
+  <div class="panel" id="panel-varna">
+    <div class="controls" id="varnaControls"></div>
+    <div class="bar"><button id="varnaRun" class="run" title="Five seasonal years">Run Varna Lake</button></div>
+    <div id="varnaStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Lowest bottom O₂, µmol/kg</span><b id="varnaMinO2">–</b></div>
+      <div class="tile"><span>Mean dissolved nitrogen, µmol/kg</span><b id="varnaDin">–</b></div>
+      <div class="tile"><span>Months without oxygen</span><b id="varnaAnoxic">–</b></div>
+    </div>
+    <canvas id="varnaChart" width="1000" height="300" role="img" aria-label="Oxygen and nitrogen in Varna Lake by month"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Two boxes with prescribed seasons. The main model has its own simpler Varna Lake box, so the numbers differ slightly.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-paleo" data-group="past" data-nav="Reconnection" hidden>
+  <h2 tabindex="-1">From lake to anoxic sea</h2>
+  <p class="intro">Ten thousand years ago this was a fresh lake. When the Mediterranean rose over the Bosphorus sill, salt water filled the deep, mixing stopped and oxygen ran out. The model switches to anoxia about 7,350 years ago with gradual inflow and 7,450 with a sudden flood; cores say 7,500 to 7,800.</p>
+  <div class="panel" id="panel-paleo">
+    <div class="bar"><span class="grp"><span class="lab">Reconnection</span><span id="paleoModes" class="seg"></span></span>
+      <button id="paleoRun" class="run" title="The longest run on this page">Run 10,000 years</button></div>
+    <div id="paleoStatus" class="status" aria-live="polite">Not run yet. It takes about 30 seconds on a desktop computer; you can keep using the page.</div>
+    <div class="tiles">
+      <div class="tile"><span>Anoxia begins (observed ~7,500–7,800)</span><b id="pOnset">–</b></div>
+      <div class="tile"><span>Chemocline at the end</span><b id="pChemo">–</b></div>
+      <div class="tile"><span>Bottom H₂S at the end</span><b id="pH2s">–</b></div>
+      <div class="tile"><span>Deep salinity at the end</span><b id="pSal">–</b></div>
+    </div>
+    <canvas id="paleoChart" width="1000" height="400" role="img" aria-label="Bottom sulfide, deep salinity and organic burial over 10,000 years"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Lake level, inflow and surface salinity follow simple prescribed curves. Burial of organic carbon is relative to today: about 0.5 in the lake, 2 at its height near 6,700 years ago, 1 now. At the end of the run the deep water is still catching up: 21.1 salinity (22.3 observed) and 214 µmol/kg H₂S (350–400 observed). The modern sea in “The sea now” is spun up separately.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-paleo-ens" data-group="past" data-nav="Onset uncertainty" hidden>
+  <h2 tabindex="-1">How sure is the date of onset?</h2>
+  <p class="intro">The 10,000-year run repeated with nine uncertain parameters drawn together. Each member takes as long as the run before; several run side by side on your processor cores.</p>
+  <div class="panel" id="panel-paleo-ens">
+    <div class="bar"><span class="grp"><span class="lab">Runs</span><span id="paleoEnsCounts" class="seg"></span></span>
+      <span class="grp"><span class="lab">Reconnection</span><span id="paleoEnsModes" class="seg"></span></span>
+      <label class="num" title="The same seed always gives the same result">Seed <input type="number" id="paleoEnsSeed" value="42" min="1" max="999999" step="1"></label>
+      <button id="paleoEnsRun" class="run" title="Run every member">Run paleo ensemble</button></div>
+    <div class="prog" aria-hidden="true"><div id="paleoEnsProgFill"></div></div>
+    <div id="paleoEnsStatus" class="status" aria-live="polite">Not run yet. Allow one to three minutes.</div>
+    <div class="bar"><span class="grp"><span class="lab">Show</span><span id="paleoEnsMetrics" class="seg"></span></span></div>
+    <canvas id="paleoEnsChart" width="1000" height="360" role="img" aria-label="Ensemble range over 10,000 years"></canvas>
+    <div id="paleoEnsTableBox" class="scroll"></div>
+    <div id="paleoEnsSensBox"></div>
+    <details class="about"><summary>Method and limits</summary><p>Ranges are the same judgement ranges as in “Uncertainty” and are never filtered against observations. With a handful of members the ranking is only indicative.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-sedcore" data-group="past" data-nav="Sediment core" hidden>
+  <h2 tabindex="-1">A sediment core from the model</h2>
+  <p class="intro">The history as a geologist would pull it up: grey lake mud (Unit III), dark laminated sapropel (Unit II) and pale ooze (Unit I). The model puts the base of Unit II at about 7,600 years, close to real cores, but starts Unit I near 4,600 years, earlier than the roughly 3,000 found in cores.</p>
+  <div class="panel" id="panel-sedcore">
+    <div class="bar"><span class="grp"><span class="lab">Reconnection</span><span id="sedCoreModes" class="seg"></span></span>
+      <button id="sedCoreRun" class="run" title="Builds the core from the 10,000-year run">Run core</button></div>
+    <div class="controls" id="sedCoreControls"></div>
+    <div id="sedCoreStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Core length</span><b id="scLength">–</b></div>
+      <div class="tile"><span>Base of Unit II</span><b id="scUnit2">–</b></div>
+      <div class="tile"><span>Base of Unit I</span><b id="scUnit1">–</b></div>
+      <div class="tile"><span>Organic carbon, highest / now</span><b id="scToc">–</b></div>
+      <div class="tile"><span>¹⁴C age offset at the top</span><b id="scReservoir">–</b></div>
+      <div class="tile"><span>Boundary blurred by</span><b id="scSmear">–</b></div>
+    </div>
+    <canvas id="sedCoreChart" width="1000" height="640" role="img" aria-label="Core column and proxy records against depth"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Organic carbon, carbonate, pyrite and lamination come from simple rules applied to the model state, not from a fit to one core. ¹⁴C ages include old carbon in the water, so they read older than the true age. Changing the sliders reuses the finished 10,000-year run.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-floodtest" data-group="past" data-nav="Flood test" hidden>
+  <h2 tabindex="-1">Flood or gradual inflow: can a core tell?</h2>
+  <p class="intro">Both histories written into a core. The date and the peak of organic carbon barely differ (7,600 and 7,500 years; 8.6 and 8.0 %). What differs is sharpness: organic carbon rises over 32 cm with gradual inflow and over 15 cm after a flood. Burrowing animals blur that signal.</p>
+  <div class="panel" id="panel-floodtest">
+    <div class="controls" id="floodControls"></div>
+    <div class="bar"><button id="floodRun" class="run" title="Two 10,000-year runs">Run both cores</button></div>
+    <div id="floodStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Base of Unit II, gradual / flood</span><b id="floodOnset">–</b></div>
+      <div class="tile"><span>Difference</span><b id="floodDOnset">–</b></div>
+      <div class="tile"><span>Highest organic carbon</span><b id="floodToc">–</b></div>
+      <div class="tile"><span>Width of the rise</span><b id="floodWidth">–</b></div>
+      <div class="tile"><span>¹⁴C jump at the boundary</span><b id="floodC14">–</b></div>
+      <div class="tile"><span>Core length</span><b id="floodLength">–</b></div>
+    </div>
+    <div id="floodBars" class="pairs"></div>
+    <details class="about"><summary>Method and limits</summary><p>The flood is a prescribed fast inflow, not a hydraulic model. Trust the comparison of the two cores more than the absolute ages.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-wrecks" data-group="past" data-nav="Shipwrecks" hidden>
+  <h2 tabindex="-1">A museum without oxygen</h2>
+  <p class="intro">Shipworm needs oxygen, so below the chemocline wooden ships survive. In the modern sea Sinop D (325 m, about 1,500 years old) keeps 98 % of its wood but only about 12 % of its iron, since sulfide attacks iron; wrecks on the shelf keep almost no wood. This uses the settings of “The sea now”.</p>
+  <div class="panel" id="panel-wrecks">
+    <div class="bar"><button id="wreckRun" class="run" title="Use the current settings">Run wrecks</button></div>
+    <div id="wreckStatus" class="status" aria-live="polite"></div>
+    <canvas id="wreckChart" width="1000" height="400" role="img" aria-label="Wood left after 1,500 years against depth, with named wrecks"></canvas>
+    <div id="wreckTableBox" class="scroll"></div>
+    <details class="about"><summary>Method and limits</summary><p>Wood decay rises with oxygen and temperature and is slowed by H₂S; iron corrodes fastest just above the sulfide. Depths and ages are published or representative values. Conditions come from the deep-basin column, so shallow wrecks are only indicative.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-foodweb" data-group="life" data-nav="Food web" hidden>
+  <h2 tabindex="-1">Anchovy, comb jelly and its predator</h2>
+  <p class="intro"><i>Mnemiopsis</i> arrived in ballast water around 1982, ate the plankton and the anchovy eggs, and the overfished stock crashed. <i>Beroe</i>, which eats <i>Mnemiopsis</i>, arrived around 1997 and the stock partly recovered. Try history without one of them.</p>
+  <div class="panel" id="panel-foodweb">
+    <div class="bar"><span class="grp"><span class="lab">Preset</span><span id="fwPresets" class="seg"></span></span>
+      <span class="grp"><span class="lab">Run to</span><span id="fwEnd" class="seg"></span></span></div>
+    <div class="controls" id="fwControls"></div>
+    <div class="bar"><button id="fwApply" title="Set the Mnemiopsis slider of “The sea now” to this result and run it">Use this Mnemiopsis level in the sea model</button></div>
+    <div id="fwStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Anchovy, peak → low</span><b id="fwCrash">–</b></div>
+      <div class="tile"><span>Low / peak</span><b id="fwRatio">–</b></div>
+      <div class="tile"><span>Mnemiopsis peak · year</span><b id="fwMPeak">–</b></div>
+      <div class="tile"><span>Anchovy, last 10 years</span><b id="fwRecentA">–</b></div>
+      <div class="tile"><span>Mnemiopsis, last 10 years</span><b id="fwRecentM">–</b></div>
+      <div class="tile"><span>Level for the sea model</span><b id="fwEff">–</b></div>
+    </div>
+    <p id="fwCompare" class="hint" aria-live="polite"></p>
+    <canvas id="fwChart" width="1000" height="360" role="img" aria-label="Biomass of anchovy, Mnemiopsis, Beroe and zooplankton since 1950"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Biomass is relative (anchovy peak about 1). Four linked populations with a simple fishing history: a teaching model, not a stock assessment. Trust the order of the counterfactuals, not the exact levels.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-noctiluca" data-group="life" data-nav="Noctiluca" hidden>
+  <h2 tabindex="-1">Red tides: Noctiluca</h2>
+  <p class="intro">The glowing plankton behind red tides competes with <i>Mnemiopsis</i> for food. Raising nutrients to the 1990 load lifts its mean level from 0.60 to 0.76.</p>
+  <div class="panel" id="panel-noctiluca">
+    <div class="controls" id="nocControls"></div>
+    <div class="bar"><button id="nocRun" class="run" title="Yearly food web with Noctiluca">Run plankton</button></div>
+    <div id="nocStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Mean Noctiluca</span><b id="nocMean">–</b></div>
+      <div class="tile"><span>Bloom years</span><b id="nocBloom">–</b></div>
+      <div class="tile"><span>Mean Mnemiopsis</span><b id="nocMnem">–</b></div>
+    </div>
+    <canvas id="nocChart" width="1000" height="300" role="img" aria-label="Yearly Noctiluca, Mnemiopsis and zooplankton"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Relative biomass, one well-mixed box and a fixed bloom threshold.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-fisheries" data-group="life" data-nav="Fishing quota" hidden>
+  <h2 tabindex="-1">Set the quota</h2>
+  <p class="intro">Choose an anchovy quota and the effort against <i>Mnemiopsis</i> for 2025 to 2075. The score counts catch, the final stock and avoiding a crash. A quota of 0.35 scores 225; 0.8 catches more fish but scores 209.</p>
+  <div class="panel" id="panel-fisheries">
+    <div class="controls" id="fishControls"></div>
+    <div class="bar"><button id="fishRun" class="run" title="2025 to 2075">Run 50 years</button></div>
+    <div id="fishStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Score</span><b id="fishScore">–</b></div>
+      <div class="tile"><span>Total catch</span><b id="fishCatch">–</b></div>
+      <div class="tile"><span>Final stock</span><b id="fishFinal">–</b></div>
+      <div class="tile"><span>Lowest stock</span><b id="fishMin">–</b></div>
+    </div>
+    <canvas id="fishChart" width="1000" height="300" role="img" aria-label="Anchovy stock and yearly catch"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>The quota scales fishing mortality in the food web and control brings the <i>Beroe</i> effect earlier. There are no age classes, prices or illegal catch.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-game" data-group="play" data-nav="Manage the sea" hidden>
+  <h2 tabindex="-1">Manage the sea, 2025–2100</h2>
+  <p class="intro">Fifteen turns of five years, 10 points each. Spend them on wastewater, fertiliser, fishing limits and comb-jelly control; unspent points carry over. Warming continues whatever you do. The highest possible score is 1,500; doing nothing scores about 800.</p>
+  <div class="panel" id="panel-game">
+    <div class="bar"><label class="num" title="The same seed always gives the same result">Seed <input type="number" id="gameSeed" value="42" min="1" max="999999" step="1"></label>
+      <button id="gameStart" class="run">Start game</button>
+      <button id="gameRestart" disabled>Restart</button></div>
+    <div id="gameStatus" class="status" aria-live="polite">Not started. The same seed gives the same events, so you can compete with a friend.</div>
+    <div class="controls">
+      <div class="game-pol"><label for="gameWw">Wastewater treatment <b id="gameWwVal">3 pts</b></label><input type="range" id="gameWw" min="0" max="4" step="1" value="3"><p>Each point cuts the nutrient load by about 11 %.</p></div>
+      <div class="game-pol"><label for="gameFe">Fertiliser limits <b id="gameFeVal">3 pts</b></label><input type="range" id="gameFe" min="0" max="4" step="1" value="3"><p>Each point cuts the nutrient load by about 9 %.</p></div>
+      <div class="game-pol"><label for="gameFi">Fishing limits <b id="gameFiVal">2 pts</b></label><input type="range" id="gameFi" min="0" max="4" step="1" value="2"><p>Lets the anchovy stock rebuild.</p></div>
+      <div class="game-pol"><label for="gameMc"><span><i>Mnemiopsis</i> control</span> <b id="gameMcVal">2 pts</b></label><input type="range" id="gameMc" min="0" max="4" step="1" value="2"><p>Keeps the comb jelly down.</p></div>
+    </div>
+    <div class="game-budget"><b id="gameBudgetText">10 / 10 points</b> <span id="gameBudgetBank">Saved: 0</span>
+      <div class="prog" aria-hidden="true"><div id="gameBudgetFill"></div></div><div id="gameBudgetWarn" class="hint"></div></div>
+    <div class="bar"><button id="gameAdvance" class="run" disabled>Advance 5 years</button>
+      <span id="gameTurnLabel" class="lab"></span></div>
+    <p class="game-event" id="gameEvent" aria-live="polite">Choose a seed and press Start game.</p>
+    <div class="tiles">
+      <div class="tile"><span>Year</span><b id="gYear">–</b></div>
+      <div class="tile"><span>Shelf bottom O₂</span><b id="gShelf">–</b></div>
+      <div class="tile"><span>Coast bottom O₂</span><b id="gCoast">–</b></div>
+      <div class="tile"><span>Chemocline</span><b id="gChemo">–</b></div>
+      <div class="tile"><span>Anchovy index</span><b id="gAnchovy">–</b></div>
+      <div class="tile"><span>Score (max 1,500)</span><b id="gScore">–</b></div>
+      <div class="tile"><span>Points saved</span><b id="gBudget">–</b></div>
+    </div>
+    <canvas id="gameChart" width="1000" height="400" role="img" aria-label="Shelf oxygen, anchovy and score by year"></canvas>
+    <details class="data"><summary>Turn by turn</summary><div class="scroll"><table><thead><tr><th>Year</th><th>Shelf O₂</th><th>Anchovy</th><th>Score</th><th>Event</th></tr></thead><tbody id="gameTableBody"></tbody></table></div></details>
+    <p class="game-event" id="gameGrade"></p>
+    <details class="about"><summary>Method and limits</summary><p>Each turn scores up to 35 points for shelf oxygen (full at 180 µmol/kg), 20 for the coast (220), 30 for anchovy and 15 for the chemocline (full at 150 m, none at 90 m).</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-coldevent" data-group="play" data-nav="Cold winter" hidden>
+  <h2 tabindex="-1">Trigger a cold winter</h2>
+  <p class="intro">Set how harsh the winters are and how much fresh water caps the sea, and try to ventilate it without harming the shelf. Severity 1.6, like 1929 or 2012, pushes the chemocline from 134 to 181 m and cools the Cold Intermediate Layer to 6.1 °C.</p>
+  <div class="panel" id="panel-coldevent">
+    <div class="controls" id="coldControls"></div>
+    <div class="bar"><button id="coldRun" class="run" title="Six winters">Run winters</button></div>
+    <div id="coldStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Score (max 500)</span><b id="coldScore">–</b></div>
+      <div class="tile"><span>Chemocline, before → after</span><b id="coldChem">–</b></div>
+      <div class="tile"><span>Coldest layer</span><b id="coldCil">–</b></div>
+    </div>
+    <canvas id="coldChart" width="1000" height="300" role="img" aria-label="Chemocline and Cold Intermediate Layer by year"></canvas>
+    <details class="about"><summary>Method and limits</summary><p>Severity scales every cold-air outbreak of the winter. The score rewards a deeper chemocline and shelf oxygen between 90 and 220 µmol/kg. Real cold winters also send dense shelf water down the slope, which is not included.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-try" data-group="play" data-nav="Things to try" hidden>
+  <h2 tabindex="-1">Things to try</h2>
+  <div class="cards">
+    <div class="panel"><h3>Kill the shelf, spare the coast</h3><p>Choose 1970s eutrophication. The northwestern shelf loses almost all its bottom oxygen (about 3 µmol/kg), while the Bulgarian coast, flushed by the Rim Current, keeps about 60.</p><button data-try="0">Try it</button></div>
+    <div class="panel"><h3>Flush the shelf</h3><p>Raise the Rim Current to 3×. Shelf oxygen climbs, but the exported organic matter feeds sulfide in the deep. Then try the same with 1970s loads.</p><button data-try="1">Try it</button></div>
+    <div class="panel"><h3>Ventilate the museum away</h3><p>Maximum mixing, inflow and current, few nutrients, 300 years. The chemocline sinks and oxygen reaches the Roman wreck at 210 m. Good for fish, bad for archaeology.</p><button data-try="2">Try it</button></div>
+    <div class="panel"><h3>Compare the futures</h3><p>Shelf oxygen depends on what we do this century. The deep sulfide and the wrecks hardly notice.</p><button data-try="3">Try it</button></div>
+  </div>
+</section>
+<section class="pane" id="sec-sensitivity" data-group="checks" data-nav="Which knobs matter" hidden>
+  <h2 tabindex="-1">Which knobs matter?</h2>
+  <p class="intro">One setting changed at a time, 60 years each. A 20 % stronger Rim Current deepens the chemocline most (+3.4 m). For shelf oxygen, 20 % more nutrients matters most (−33 µmol/kg), then mixing (+16) and the Rim Current (+12).</p>
+  <div class="panel" id="panel-sensitivity">
+    <div class="bar"><button id="sensRun" class="run" title="Eight 60-year runs">Run all seven</button>
+      <span class="grp"><span class="lab">Show</span><span id="sensMetric" class="seg"></span></span></div>
+    <div id="sensStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Moves the chemocline most</span><b id="sensTopChem">–</b></div>
+      <div class="tile"><span>Moves shelf O₂ most</span><b id="sensTopShelf">–</b></div>
+      <div class="tile"><span>Moves bottom H₂S most</span><b id="sensTopH2s">–</b></div>
+    </div>
+    <div id="sensTornado"></div>
+    <details class="about"><summary>Method and limits</summary><p>The steps are not equal in size (20 %, 1 °C, 100 ppm) and effects of two changes together are not shown. The deep sulfide store reacts over centuries, so its bars mostly show direction. CO₂ has no effect on oxygen in this model.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-o2budget" data-group="checks" data-nav="Oxygen budget" hidden>
+  <h2 tabindex="-1">Do the oxygen books balance?</h2>
+  <p class="intro">Every process that moves oxygen in the basin column, added up over one year. Exchange with the shelf and slope brings in 0.65 mol/m² and biology uses 0.57. The remainder after all terms is the model’s bookkeeping error, and it is zero to rounding.</p>
+  <div class="panel" id="panel-o2budget">
+    <div class="bar"><button id="o2Run" class="run" title="60 years to settle, then one year of accounting">Run audit</button></div>
+    <div id="o2Status" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Oxygen held, start → end, mol/m²</span><b id="o2Inv">–</b></div>
+      <div class="tile"><span>Change over the year</span><b id="o2Delta">–</b></div>
+      <div class="tile"><span>Unexplained</span><b id="o2Resid">–</b></div>
+      <div class="tile"><span>Chemocline</span><b id="o2Chem">–</b></div>
+      <div class="tile"><span>Shelf bottom O₂, µmol/kg</span><b id="o2Shelf">–</b></div>
+    </div>
+    <div id="o2Bars"></div>
+    <details class="about"><summary>Method and limits</summary><p>Biology is production minus respiration and the oxidation of sulfide, ammonium, methane, manganese and iron. The exchange term includes ventilation along the edge of the basin.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-carbon" data-group="checks" data-nav="Carbon budget" hidden>
+  <h2 tabindex="-1">Do the carbon books balance?</h2>
+  <p class="intro">The same accounting for dissolved inorganic carbon. The column holds about 8,650 mol/m² and changes by less than 0.01 % a year.</p>
+  <div class="panel" id="panel-carbon">
+    <div class="bar"><button id="carbonRun" class="run" title="60 years to settle, then one year of accounting">Run audit</button></div>
+    <div id="carbonStatus" class="status" aria-live="polite"></div>
+    <div class="tiles">
+      <div class="tile"><span>Carbon held, start → end, mol/m²</span><b id="carbonInv">–</b></div>
+      <div class="tile"><span>Change over the year</span><b id="carbonDelta">–</b></div>
+      <div class="tile"><span>Organic carbon buried or exported</span><b id="carbonExport">–</b></div>
+      <div class="tile"><span>Surface pH</span><b id="carbonPh">–</b></div>
+      <div class="tile"><span>Surface pCO₂</span><b id="carbonPco2">–</b></div>
+      <div class="tile"><span>Aragonite saturation</span><b id="carbonOmega">–</b></div>
+    </div>
+    <div id="carbonBars"></div>
+    <details class="about"><summary>Method and limits</summary><p>Biology includes production, respiration, sulfate reduction and carbonate formation. The Bosphorus plume lifts carbon-rich water as it sinks, which appears as a loss from this column.</p></details>
+  </div>
+</section>
+<section class="pane" id="sec-about" data-group="checks" data-nav="Method and validation" hidden>
+  <h2 tabindex="-1">Method and validation</h2>
+  <div class="panel">
+    <h3>Model against observations</h3>
+    <p class="hint">Modern scenario after 300 years, the same check as the <code>validate</code> command.</p>
+    <div class="scroll"><table class="anchors">
+      <thead><tr><th>Quantity</th><th>Model</th><th>Observed</th></tr></thead><tbody>
+      <tr><td>Chemocline depth</td><td>133 m</td><td>~130–170 m</td></tr>
+      <tr><td>Suboxic layer</td><td>7 m</td><td>~20–40 m</td></tr>
+      <tr><td>O₂ at 150 m</td><td>~0 µmol/kg</td><td>~0</td></tr>
+      <tr><td>Bottom H₂S</td><td>399 µmol/kg</td><td>~350–400</td></tr>
+      <tr><td>Deep temperature / salinity</td><td>9.0 °C / 22.24</td><td>8.9–9.1 °C / 22.3</td></tr>
+      <tr><td>Water without oxygen</td><td>91 %</td><td>~90 %</td></tr>
+      <tr><td>Cold Intermediate Layer</td><td>7.6 °C at 53 m</td><td>7–8 °C, 50–100 m</td></tr>
+      <tr><td>Shelf bottom O₂, September</td><td>97 µmol/kg</td><td>hypoxic in bad years</td></tr>
+      <tr><td>Bulgarian coast bottom O₂, September</td><td>201 µmol/kg</td><td>rarely hypoxic</td></tr>
+      <tr><td>pH, surface / deep</td><td>8.18 / 7.81</td><td>~8.2 / 7.6–7.8</td></tr>
+      <tr><td>Deep DIC / alkalinity</td><td>4,097 / 4,524 µmol/kg</td><td>~4,100 / ~4,400</td></tr>
+      <tr><td>Deep Mn²⁺</td><td>9.7 µmol/kg</td><td>~8–10</td></tr>
+      <tr><td>Bosphorus out / in / net</td><td>588 / 311 / 277 km³/yr</td><td>~600 / ~310 / ~290</td></tr>
+      <tr><td>Dead zone, 1990 load</td><td>32,600 km²</td><td>~40,000 km²</td></tr>
+      <tr><td>Start of anoxia</td><td>7,350–7,450 years ago</td><td>7,500–7,800</td></tr>
+      </tbody></table></div>
+    <h3>How it works</h3>
+    <p>Three linked water columns: the deep basin (0–2,200 m), the northwestern shelf (0–80 m) and the Bulgarian coast (0–44 m), plus boxes for Varna Lake and the Kamchia river. Each carries temperature, salinity, oxygen, hydrogen sulfide, nitrate, ammonium, phosphate, manganese, iron, sulfur, methane, silicate, zooplankton, inorganic carbon and alkalinity, in steps of two days.</p>
+    <p>Seawater density sets how strongly the layers resist mixing. Winter cooling overturns the surface and forms the Cold Intermediate Layer. The salty Bosphorus water sinks as a plume, mixes with the water around it, settles at its own density and pushes the deep water slowly upward. Nutrients feed production; sinking matter is broken down with oxygen, then nitrate, then sulfate, which makes the sulfide. Manganese and iron carry oxygen’s work down across the boundary. Gas exchange and carbonate chemistry give pH and pCO₂.</p>
+    <p>The page runs the Rust program itself, version {{VERSION}}, compiled to WebAssembly. While you drag a slider, values marked ≈ come from a quick fit to 192 full runs; the full run follows at once.</p>
+    <h3>Known limits</h3>
+    <ul>
+      <li>A column model, not a circulation model: currents and eddies are prescribed.</li>
+      <li>The layer with neither oxygen nor sulfide is too thin, about 7 m against 20–40 m observed.</li>
+      <li>Oxygen at 60–80 m is a little low, and phosphate is low just below the chemocline.</li>
+      <li>Weak overturning leaves a well-mixed layer near 460–600 m that measured profiles do not show.</li>
+      <li>Deep sulfide changes over centuries, so a run of 60 or 150 years shows its direction, not where it ends.</li>
+      <li>Parameter ranges and future paths are judgement, not a forecast.</li>
+    </ul>
+    <h3 id="installer-note">On your computer</h3>
+    <p>The same program runs offline as a command-line tool and as a small local web app; see the README of the project. A script for a Windows installer is in the <code>installer</code> folder. It has not been tested on a Windows computer.</p>
+  </div>
+</section>
+</main>
+<div class="tour-box" id="tourBox" hidden role="dialog" aria-label="Tour">
+  <div class="lab" id="tourStep"></div><h3 id="tourTitle"></h3><p id="tourText"></p>
+  <div class="bar"><button id="tourBack">← Back</button><button id="tourNext" class="run">Next →</button><button id="tourClose">Close</button></div>
+</div>
+<script id="core-src">
+/* Rust core v{{VERSION}} as WebAssembly (web/black-sea-base64.js) and its
+   wrapper (web/black-sea.js), as classic scripts. The page hands this
+   text to background workers, so computing never freezes the page. */
+/*{{WASM}}*/
+/*{{WRAPPER}}*/
+</script>
+<script>
+(function(){
+'use strict';
+const EMULATOR=/*{{EMULATOR}}*/;
+/*{{CHARTS}}*/
+/*{{APP}}*/
+})();
+</script>
+</body>
+</html>

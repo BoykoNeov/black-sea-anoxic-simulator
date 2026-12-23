@@ -95,7 +95,7 @@ impl Diagnostics {
             // Anchovy follow zooplankton food + shelf oxygen.
             anchovy_index: ((m.shelf.zoo[0] / (m.shelf.zoo[0] + 0.8))
                 * (0.35 + 0.65 * (*m.shelf.o2.last().unwrap() / 150.0).min(1.0))
-                / 0.55).min(1.0),
+                / 0.62).min(1.0),
             surface_temp: b.temp[0],
             deep_temp: b.temp[last],
             deep_sal: b.sal[last],

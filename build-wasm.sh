@@ -1,5 +1,6 @@
 #!/bin/sh
-# Build the WebAssembly module and refresh web/ (incl. base64 embed).
+# Build the WebAssembly module, refresh web/ (incl. base64 embed) and
+# assemble the single-file page from web/src.
 set -e
 rustup target add wasm32-unknown-unknown
 RUSTFLAGS="-C target-feature=+simd128" cargo build --release --offline --target wasm32-unknown-unknown --lib
@@ -21,3 +22,4 @@ with open('web/black-sea-base64.js','w') as f:
     f.write('  return bytes;\n}\n')
 print(f'web/black_sea.wasm {len(data)} bytes, base64 {len(b64)} chars')
 PY
+python3 web/src/build.py
