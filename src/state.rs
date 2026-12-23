@@ -99,15 +99,13 @@ impl Column {
         c
     }
 
-    /// Healthier ~1950 basin: deeper oxycline, smaller sulfide reservoir.
+    /// ~1950 basin: the modern structure with a slightly smaller store
+    /// of sulfide and ammonium. The redoxcline itself settles under 1950
+    /// forcing during the spin-up; starting it deeper would leave a false
+    /// trend that lasts beyond 2100.
     pub fn basin_1950() -> Self {
         let mut c = Self::basin_modern();
-        for i in 0..c.grid.n() {
-            let z = c.grid.z[i];
-            c.o2[i] = 295.0 * (1.0 - logistic(z, 102.0, 19.0));
-            c.h2s[i] = if z < 155.0 { 0.0 } else { 365.0 * (1.0 - (-(z - 155.0) / 680.0).exp()) };
-            c.nh4[i] = 0.3 + 82.0 * logistic(z, 280.0, 130.0);
-        }
+        for v in c.h2s.iter_mut().chain(c.nh4.iter_mut()) { *v *= 0.95; }
         c
     }
 
