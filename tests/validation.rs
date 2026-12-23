@@ -190,12 +190,19 @@ fn paleo_forcing_shapes() {
 #[test]
 #[ignore = "full 10,000-year run; run with --ignored"]
 fn paleo_holocene_reconnection() {
-    let (samples, _m, onset) = black_sea::paleo::run_paleo(false, 1.0);
+    let (samples, m, onset) = black_sea::paleo::run_paleo(false, 1.0);
     let onset = onset.expect("anoxia establishes");
     assert!((6500.0..8500.0).contains(&onset), "onset {onset} BP");
     let last = samples.last().unwrap();
     assert!(last.deep_sal > 21.0 && last.bottom_h2s > 200.0);
     assert!(samples[0].bottom_h2s < 20.0, "lake starts non-euxinic");
+    // The deep phosphate store builds up and the chemocline ends near
+    // today's depth. (It sank to 201 m while the store stayed at ~1.)
+    assert!((120.0..190.0).contains(&last.chemocline_m), "chemocline {}", last.chemocline_m);
+    let b = &m.basin;
+    let po4 = b.po4.iter().zip(&b.grid.dz).map(|(c, dz)| c * dz).sum::<f64>()
+        / b.grid.dz.iter().sum::<f64>();
+    assert!((3.0..9.0).contains(&po4), "mean PO4 {po4}");
 }
 
 #[test]

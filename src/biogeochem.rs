@@ -18,6 +18,20 @@ const RIVER_N_PER_P: f64 = 20.0;
 /// Sinking speed of MnO2 aggregates and Fe oxides, m/yr.
 const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
+/// Strength of the particle layer at the pycnocline, and the depth above
+/// which it takes its carbon. Deeper water gets the plain Martin flux.
+const PYCNOCLINE_BUMP: f64 = 6.0;
+const BUMP_REACH_M: f64 = 250.0;
+/// Share of the phosphate carried by Mn/Fe oxides that comes back when
+/// they dissolve in sulfidic water. (Calibrated; each percent less costs
+/// the deep store about 0.13 mmol/m2 every year.)
+const OXIDE_P_RETURNED: f64 = 0.97;
+/// Share of settling phosphorus released again by the deep, sulfidic bed:
+/// burial efficiency there is ~27% (Geochim. Cosmochim. Acta, 2018).
+const BED_P_RETURNED: f64 = 0.73;
+/// Release time of the iron-bound phosphate in old lake sediment once
+/// sulfide reaches it, years. (Calibrated.)
+const LAKE_P_RELEASE_YR: f64 = 3000.0;
 
 /// P:C uptake ratio of plankton: P-frugal in poor water, P-rich where
 /// phosphate is plentiful (Galbraith & Martiny 2015).
@@ -120,17 +134,25 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     // P:C of sinking material.
     let export_p_c = if export_flux > 0.0 { export_p / export_flux } else { P_PER_C };
     // The pycnocline bump redistributes the Martin flux; it must not
-    // create carbon. Scale it so the column remineralises exactly the
-    // flux lost between 50 m and the bed.
-    let bump = 4.2;
+    // create carbon. Scale it so the layer above BUMP_REACH_M
+    // remineralises exactly the flux a plain Martin curve loses there.
+    // Scaling the whole column would starve the deep water, and with it
+    // the stores of sulfide, ammonium and phosphate, over millennia.
     let martin = |i: usize| p.martin_b / col.grid.z[i]
         * (-p.martin_b * col.grid.shape.ln_z50[i]).exp();
     let bed_reach = (col.grid.depth_max / 50.0).max(1.0).powf(-p.martin_b);
     let bump_norm = if shelf { 1.0 } else {
-        let total: f64 = (0..n).filter(|&i| col.grid.z[i] > 50.0)
-            .map(|i| martin(i) * (1.0 + bump * col.grid.shape.pycnocline[i]) * col.grid.dz[i])
-            .sum();
-        if total > 0.0 { (1.0 - bed_reach) / total } else { 1.0 }
+        let mut total = 0.0;
+        let mut lower_edge = 50.0;
+        for i in 0..n {
+            let z = col.grid.z[i];
+            if z <= 50.0 || z >= BUMP_REACH_M { continue; }
+            total += martin(i) * (1.0 + PYCNOCLINE_BUMP * col.grid.shape.pycnocline[i])
+                * col.grid.dz[i];
+            lower_edge = z + 0.5 * col.grid.dz[i];
+        }
+        let left = (lower_edge / 50.0).powf(-p.martin_b);
+        if total > 0.0 { (1.0 - left) / total } else { 1.0 }
     };
 
     for i in 0..n {
@@ -190,7 +212,9 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
             // Particles accumulate at the pycnocline; the seasonal
             // factor averages 1 over the year.
             export_flux * martin(i) * (0.8 + 0.87 * f.decay)
-                * (1.0 + bump * col.grid.shape.pycnocline[i]) * bump_norm
+                * if z < BUMP_REACH_M {
+                    (1.0 + PYCNOCLINE_BUMP * col.grid.shape.pycnocline[i]) * bump_norm
+                } else { 1.0 }
         } else if shelf && z > 30.0 {
             // Shelf: sinking material remineralises through the lower
             // water column, peaking near the bottom in summer.
@@ -363,8 +387,6 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         let decay = decay_rate * col.sed_c;
         col.sed_c = (col.sed_c + (deposition - decay
             - 0.004 * col.sed_c) * dt).max(0.0); // burial 0.4%/yr
-        col.sed_p = (col.sed_p + (deposition * P_PER_C * 8.0
-            - decay * P_PER_C * 8.0 * (0.6 + 1.6 * anoxic)) * dt).max(0.0);
         // Diagenetic efflux to bottom water.
         let dzb = col.grid.dz[n - 1];
         let conv = 1000.0 / dzb; // mol/m2/yr -> umol/kg/yr in bottom cell
@@ -373,8 +395,18 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // P release); gate by salinity so the freshwater lake does
         // not self-fertilise into unrealistic export/burial.
         let marine = (col.sal[n - 1] / 10.0).min(1.0);
-        col.po4[n - 1] += dt * decay * P_PER_C * conv
-            * (0.5 + 2.0 * anoxic * marine) * 0.25;
+        if shelf {
+            col.po4[n - 1] += dt * decay * P_PER_C * conv
+                * (0.5 + 2.0 * anoxic * marine) * 0.25;
+        } else {
+            // Sulfidic mud keeps little phosphorus, oxic mud binds it to
+            // iron. sed_p is that iron-bound store (mol/m2): it fills
+            // under oxic water and empties once sulfide reaches it.
+            let settling = export_p * bed_reach * BED_P_RETURNED * (0.3 + 0.7 * anoxic);
+            let release = 1000.0 * col.sed_p * anoxic * marine / LAKE_P_RELEASE_YR;
+            col.po4[n - 1] += dt * (settling + release) / dzb;
+            col.sed_p -= dt * release / 1000.0;
+        }
         col.dic[n - 1] += dt * decay * conv * 0.10;
         if anoxic > 0.4 {
             // Sulfate reduction + methanogenesis in sediment.
@@ -463,11 +495,13 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     // The oxides dissolve on meeting sulfide and hand most of their
     // phosphate back, fading out below the sulfide onset; the rest is
     // buried as Fe/Ca phosphate. Without a sulfidic layer the particles
-    // reach the bed and all of it stays there.
+    // reach the bed and join its iron-bound store.
     if sulfidic.is_some() {
         let fade = |i: usize| (-(col.grid.z[i] - col.grid.z[top]) / 70.0).exp();
         let total: f64 = (top..n).map(|i| fade(i) * col.grid.dz[i]).sum();
-        for i in top..n { col.po4[i] += 0.85 * scavenged * fade(i) / total; }
+        for i in top..n { col.po4[i] += OXIDE_P_RETURNED * scavenged * fade(i) / total; }
+    } else if !shelf {
+        col.sed_p += scavenged / 1000.0;
     }
     clamp_nonnegative(col);
     export_flux

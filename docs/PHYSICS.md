@@ -69,7 +69,8 @@ fresher than the plume, as after the reconnection, all of it sinks.
 - Export: fixed fraction of production leaves the euphotic zone as
   sinking POC; flux follows a Martin curve F(z)=F50 (z/50)^-0.62,
   with enhanced remineralisation where particles accumulate at the
-  pycnocline (98 ± 30 m). Volumetric remineralisation is -dF/dz.
+  pycnocline (106 ± 30 m). That layer takes its carbon from the water
+  above 250 m; below it the plain Martin flux applies. Volumetric remineralisation is -dF/dz.
 - Redox ladder partitions remineralisation by oxidant availability:
   aerobic respiration (O2:C = 138:106), denitrification, and
   sulfate reduction (2C : 1H2S) only once nitrate is nearly gone. Nutrients regenerate at Redfield
@@ -82,7 +83,10 @@ fresher than the plume, as after the reconnection, all of it sinks.
   sulfide/ammonium source scaling with nutrient load.
 - Phosphate scavenging onto the modelled Mn/Fe oxide particles
   (the phosphate dipole at the redoxcline), only above the sulfide
-  onset, where the oxides dissolve and return 85% of it.
+  onset, where the oxides dissolve and return 97% of it.
+- The deep bed releases 73% of the phosphorus that settles on it once it
+  is sulfidic (measured burial efficiency ~27%). Under oxic water iron
+  binds phosphate in the mud; sulfide frees that store over ~3,000 yr.
 
 ## Mn/Fe redox shuttle
 
@@ -117,10 +121,10 @@ pH/pCO2/aragonite saturation are solved from DIC+TA including
 sulfide and ammonium alkalinity (Hiscock & Millero 2006), with
 Mehrbach/Dickson-Millero K1/K2, Dickson KB, Millero Kw, Weiss K0.
 After 300 modern years: surface pH 8.18 (observed ~8.2), surface
-pCO2 ~491 uatm (supersaturated, as observed), deep DIC 4130 /
-TA 4576 umol/kg (observed ~4100 / ~4400), deep in-situ pH 7.82
+pCO2 ~491 uatm (supersaturated, as observed), deep DIC 4132 /
+TA 4578 umol/kg (observed ~4100 / ~4400), deep in-situ pH 7.82
 (literature ~7.45 is at 25 C on the seawater scale). Surface pH
-in 2100: Recovery 8.28, Middle 8.16, Fossil 8.02.
+in 2100: Recovery 8.28, Middle 8.16, Fossil 8.03.
 
 ## Rim Current / eddies
 
@@ -129,31 +133,31 @@ Parameterised horizontal exchange between shelf and basin columns
 a weak Rim traps Danube nutrients on the shelf, a strong Rim exports
 them offshore and spreads Cold Intermediate Layer water basin-wide.
 Eddies also renew oxygen just below the Cold Intermediate Layer
-(68 ± 16 m); none is added deeper, which gives the steep oxycline at
+(68 ± 15 m); none is added deeper, which gives the steep oxycline at
 80–110 m and leaves room for the suboxic layer.
 
 ## Validation anchors (modern, 300-year spin-up)
 
 | Quantity | Model | Observed |
 |---|---|---|
-| Chemocline depth | 161 m | ~130–170 m interior |
-| Suboxic layer | 22 m | ~20–40 m |
-| O2 at 150 m | 3 umol/kg | ~0 |
-| Bottom H2S | 417 umol/kg | ~350–400 |
+| Chemocline depth | 158 m | ~130–170 m interior |
+| Suboxic layer | 24 m | ~20–40 m |
+| O2 at 150 m | 2 umol/kg | ~0 |
+| Bottom H2S | 418 umol/kg | ~350–400 |
 | Deep T / S | 9.0 °C / 22.28 | 8.9–9.1 °C / 22–22.5 |
 | Anoxic volume | 90% | ~90% |
 | CIL core | 7.6 °C at 52 m | 7–8 °C, 50–100 m |
-| Shelf bottom O2 (Sep) | 102 umol/kg | hypoxic in bad years, esp. NW shelf |
+| Shelf bottom O2 (Sep) | 104 umol/kg | hypoxic in bad years, esp. NW shelf |
 | Coast bottom O2 (Sep) | 201 umol/kg | rarely hypoxic |
 | Surface / deep pH | 8.18 / 7.82 | ~8.2 / 7.6–7.8 |
-| Deep DIC / alkalinity | 4130 / 4576 umol/kg | ~4100 / ~4400 |
+| Deep DIC / alkalinity | 4132 / 4578 umol/kg | ~4100 / ~4400 |
 | Deep Mn2+ | 9.7 umol/kg | ~8–10 |
 | MnO2 peak | ~40 nmol/kg at 162 m | ~50 nmol/kg, upper redoxcline |
 
 Scenario sanity (60 years): 1970s eutrophication takes September
 shelf-bottom O2 to 3 and the coast to 60; pre-industrial keeps the
-shelf at 211; warming +3 °C suffocates the shelf (5) and moves the
-chemocline from 146 to 141 m. Eutrophication lifts it to 122 m.
+shelf at 212; warming +3 °C suffocates the shelf (5) and moves the
+chemocline from 148 to 143 m. Eutrophication lifts it to 122 m.
 
 ## Parameter ensembles / uncertainty
 
@@ -186,13 +190,13 @@ could plausible parameter choices move the answer", not as confidence
 intervals.
 
 Reference results (seed 42, September 2099 shelf-bottom O2):
-Recovery (48 members) median 154, p10-p90 31-213 umol/kg, 15% hypoxic;
-Middle road (64) median 22, 1-130, 61% hypoxic; Fossil & fertiliser
+Recovery (48 members) median 156, p10-p90 33-214 umol/kg, 15% hypoxic;
+Middle road (64) median 23, 2-132, 59% hypoxic; Fossil & fertiliser
 (48) median 1, 0-8, 96% hypoxic. The futures separate cleanly despite
 parameter uncertainty. On the Middle road, chemocline depth follows the
-Martin exponent (Spearman rho -0.60), then Kz (+0.41) and nutrient load
-(-0.38); shelf O2 follows sediment fluxes (-0.70), Kz (+0.38), Rim
-exchange (+0.38) and mixing (+0.36), with nutrient-load uncertainty
+Martin exponent (Spearman rho -0.70), then Kz (+0.36) and nutrient load
+(-0.33); shelf O2 follows sediment fluxes (-0.70), Kz (+0.38), Rim
+exchange (+0.37) and mixing (+0.36), with nutrient-load uncertainty
 weak (-0.23) because the shelf is already near the hypoxia floor.
 
 ## History matching (optional constraint)
@@ -226,15 +230,15 @@ remains the default everywhere; history matching is opt-in.
   thiosulfate and CaCO3 precipitation in surface water are not
   explicit.
 - The redoxcline adjusts for a thousand years: the chemocline is at
-  146, 161 and 139 m after 60, 300 and 1,000 modern years and the
-  suboxic layer 26, 22 and 17 m thick. O2 at 60–80 m and H2S at
+  148, 158 and 126 m after 60, 300 and 1,000 modern years and the
+  suboxic layer 29, 24 and 11 m thick. O2 at 60–80 m and H2S at
   150–200 m are low; bottom H2S is slightly high.
 - Under the 1970s load the suboxic layer thins to about 12 m.
-- The paleo run loses phosphate over 10,000 years (deep PO4 well under
-  the observed 6–8 umol/kg), so its present-day chemocline ends near
-  200 m, against about 150 m observed.
+- The paleo run ends with a mean PO4 of 3.6 umol/kg, about half the
+  observed 7–8, and a chemocline near 175 m, against about 150 m. River
+  supply is weak, and the deep water is still too fresh.
 - The 2-D section has no eddy ventilation term; its chemocline domes to
-  about 80 m in the centre, shallower than observed.
+  about 90 m in the centre, shallower than observed.
 - Deep H2S inventory responds on millennial timescales; 150-year
   timeline runs show its direction, not its equilibrium.
 
@@ -254,11 +258,13 @@ cannot go euxinic. The catastrophic variant seals the lake until a
 7.6 ka flood pulse (Ryan hypothesis).
 
 Results (gradual): deep salinity 3.5 -> 21.1, chemocline ~100 m at
-6 ka and 145 m at the end, bottom H2S peaks near 330 umol/kg around
-6.4 ka and ends at 214, sapropel burial proxy peaks at ~2.0 near 6.7 ka
-against 0.96 at present. Sustained anoxia starts at ~7,350 BP (gradual)
-or ~7,450 BP (flood), against ~7.5-7.8 ka observed (Arthur & Dean
-1998). In the synthetic core Unit II starts at ~7,600 BP, but Unit I
+6 ka and 175 m at the end, bottom H2S peaks near 410 umol/kg around
+5 ka and ends at 337, sapropel burial proxy peaks at ~2.4 near 7.0 ka
+against 1.2 at present. The lake mud starts with 8 mol/m2 of iron-bound
+phosphate, about a metre of sediment at 10 umol/g (total P measured in
+Black Sea mud is ~18), and releases most of it. Sustained anoxia starts
+at ~7,550 BP (gradual) or ~7,500 BP (flood), against ~7.5-7.8 ka observed (Arthur & Dean
+1998). In the synthetic core Unit II starts at ~7,550 BP, but Unit I
 at ~4,600 BP, earlier than the ~3 ka of real cores. Deep pH ends too
 high (~8.6) because deep DIC is still catching up. Forcing shapes are
 stylised; treat onset agreement as encouraging, not proof.

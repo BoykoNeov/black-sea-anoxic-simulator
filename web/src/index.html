@@ -98,7 +98,7 @@
 </section>
 <section class="pane" id="sec-history" data-group="explore" data-nav="1950–2100" hidden>
   <h2 tabindex="-1">History and three futures, 1950–2100</h2>
-  <p class="intro">Danube nutrient loads rose to 1.85 times today’s by 1988 and fell after 1989, and the comb jelly <i>Mnemiopsis</i> broke out. From 2025 the three paths differ in nutrient load, warming and CO₂. By 2099 September shelf oxygen is about 168 µmol/kg on the recovery path, 19 on the middle road and near zero on the fossil path, while the chemocline hardly moves.</p>
+  <p class="intro">Danube nutrient loads rose to 1.85 times today’s by 1988 and fell after 1989, and the comb jelly <i>Mnemiopsis</i> broke out. From 2025 the three paths differ in nutrient load, warming and CO₂. By 2099 September shelf oxygen is about 170 µmol/kg on the recovery path, 20 on the middle road and near zero on the fossil path, while the chemocline hardly moves.</p>
   <div class="panel" id="panel-history">
     <div class="bar"><span id="timeline" class="seg"></span>
       <button id="cmpBtn" class="run">Compare all three</button></div>
@@ -111,7 +111,7 @@
 </section>
 <section class="pane" id="sec-section" data-group="explore" data-nav="Section" hidden>
   <h2 tabindex="-1">Section from the Danube shelf to the Bosphorus</h2>
-  <p class="intro">Nine connected water columns from the river mouth to the strait. The chemocline domes upward to about 80 m in the centre of the basin and lies near 105 m at the slopes, as the cyclonic circulation makes it do in the real sea.</p>
+  <p class="intro">Nine connected water columns from the river mouth to the strait. The chemocline domes upward to about 90 m in the centre of the basin and lies near 110 m at the slopes, as the cyclonic circulation makes it do in the real sea.</p>
   <div class="panel" id="panel-section">
     <div class="bar"><label class="slide">Nutrient load <b id="secNutVal">1.00×</b> <input type="range" id="secNut" min="0.2" max="3" step="0.05" value="1"></label>
       <button id="secRun" class="run" title="Integrate the nine columns">Run section</button></div>
@@ -181,7 +181,7 @@
 </section>
 <section class="pane" id="sec-hysteresis" data-group="physics" data-nav="Tipping points" hidden>
   <h2 tabindex="-1">Is recovery the reverse of collapse?</h2>
-  <p class="intro">Raise the nutrient load step by step, then lower it again. The shelf retraces its path almost exactly: hypoxia starts at 1.27 times today’s load and ends at 1.25. The chemocline keeps a memory of about 5 m, stored as sulfide in the deep water.</p>
+  <p class="intro">Raise the nutrient load step by step, then lower it again. The shelf retraces its path almost exactly: hypoxia starts at 1.28 times today’s load and ends at 1.27. The chemocline keeps a memory of about 5 m, stored as sulfide in the deep water.</p>
   <div class="panel" id="panel-hysteresis">
     <div class="bar"><span class="grp"><span class="lab">Driver</span><span id="hyDriver" class="seg"></span></span>
       <button id="hyRun" class="run" title="About 220 model years">Run ramp</button>
@@ -259,7 +259,7 @@
 </section>
 <section class="pane" id="sec-argo" data-group="physics" data-nav="Argo float" hidden>
   <h2 tabindex="-1">A virtual Argo float</h2>
-  <p class="intro">Real floats drift at depth and rise every ten days to measure a profile. This one drifts through the model and estimates the chemocline from its own oxygen sensor. By default it reads about 120 m where the model has 148 m, because oxygen runs out well above the first sulfide. Add sensor drift and watch the estimate get worse.</p>
+  <p class="intro">Real floats drift at depth and rise every ten days to measure a profile. This one drifts through the model and estimates the chemocline from its own oxygen sensor. By default it reads about 120 m where the model has 152 m, because oxygen runs out well above the first sulfide. Add sensor drift and watch the estimate get worse.</p>
   <div class="panel" id="panel-argo">
     <div class="bar"><span class="grp"><span class="lab">Deploy at</span><span id="argoPresets" class="seg"></span></span>
       <span class="grp"><span class="lab">Mission</span><span id="argoYears" class="seg"></span></span></div>
@@ -400,7 +400,7 @@
 </section>
 <section class="pane" id="sec-paleo" data-group="past" data-nav="Reconnection" hidden>
   <h2 tabindex="-1">From lake to anoxic sea</h2>
-  <p class="intro">Ten thousand years ago this was a fresh lake. When the Mediterranean rose over the Bosphorus sill, salt water filled the deep, mixing stopped and oxygen ran out. The model switches to anoxia about 7,500 years ago with gradual inflow and 7,450 with a sudden flood; cores say 7,500 to 7,800.</p>
+  <p class="intro">Ten thousand years ago this was a fresh lake. When the Mediterranean rose over the Bosphorus sill, salt water filled the deep, mixing stopped and oxygen ran out. The model switches to anoxia about 7,550 years ago with gradual inflow and 7,500 with a sudden flood; cores say 7,500 to 7,800.</p>
   <div class="panel" id="panel-paleo">
     <div class="bar"><span class="grp"><span class="lab">Reconnection</span><span id="paleoModes" class="seg"></span></span>
       <button id="paleoRun" class="run" title="The longest run on this page">Run 10,000 years</button></div>
@@ -412,7 +412,7 @@
       <div class="tile"><span>Deep salinity at the end</span><b id="pSal">–</b></div>
     </div>
     <canvas id="paleoChart" width="1000" height="400" role="img" aria-label="Bottom sulfide, deep salinity and organic burial over 10,000 years"></canvas>
-    <details class="about"><summary>Method and limits</summary><p>Lake level, inflow and surface salinity follow simple prescribed curves. Burial of organic carbon is relative to today: about 0.5 in the lake, 2.5 at its height near 7,000 years ago, 1.2 now. At the end of the run the deep water is still catching up: 21.1 salinity (22.3 observed) and 335 µmol/kg H₂S (350–400 observed). The modern sea in “The sea now” is spun up separately.</p></details>
+    <details class="about"><summary>Method and limits</summary><p>Lake level, inflow and surface salinity follow simple prescribed curves. Burial of organic carbon is relative to today: about 0.5 in the lake, 2.4 at its height near 7,000 years ago, 1.2 now. At the end of the run the deep water is still catching up: 21.1 salinity (22.3 observed) and 337 µmol/kg H₂S (350–400 observed). The modern sea in “The sea now” is spun up separately.</p></details>
   </div>
 </section>
 <section class="pane" id="sec-paleo-ens" data-group="past" data-nav="Onset uncertainty" hidden>
@@ -454,7 +454,7 @@
 </section>
 <section class="pane" id="sec-floodtest" data-group="past" data-nav="Flood test" hidden>
   <h2 tabindex="-1">Flood or gradual inflow: can a core tell?</h2>
-  <p class="intro">Both histories written into a core. The date (7,550 and 7,500 years) and the sharpness of the change (14 and 13 cm) barely differ, and burrowing animals blur them further. What differs is the peak of organic carbon: 11.7 % with gradual inflow and 8.8 % after a flood.</p>
+  <p class="intro">Both histories written into a core. The dates barely differ (7,550 and 7,500 years). Organic carbon rises over 15 cm to a peak of 12.7 % with gradual inflow, and over 28 cm to 9.2 % after a flood, so a sharp boundary is no proof of a flood here. Burrowing animals blur both.</p>
   <div class="panel" id="panel-floodtest">
     <div class="controls" id="floodControls"></div>
     <div class="bar"><button id="floodRun" class="run" title="Two 10,000-year runs">Run both cores</button></div>
@@ -573,7 +573,7 @@
 </section>
 <section class="pane" id="sec-coldevent" data-group="play" data-nav="Cold winter" hidden>
   <h2 tabindex="-1">Trigger a cold winter</h2>
-  <p class="intro">Set how harsh the winters are and how much fresh water caps the sea, and try to ventilate it without harming the shelf. Severity 1.6, like 1929 or 2012, pushes the chemocline from 139 to 185 m and cools the Cold Intermediate Layer to 6.1 °C.</p>
+  <p class="intro">Set how harsh the winters are and how much fresh water caps the sea, and try to ventilate it without harming the shelf. Severity 1.6, like 1929 or 2012, pushes the chemocline from 142 to 187 m and cools the Cold Intermediate Layer to 6.1 °C.</p>
   <div class="panel" id="panel-coldevent">
     <div class="controls" id="coldControls"></div>
     <div class="bar"><button id="coldRun" class="run" title="Six winters">Run winters</button></div>
@@ -598,7 +598,7 @@
 </section>
 <section class="pane" id="sec-sensitivity" data-group="checks" data-nav="Which knobs matter" hidden>
   <h2 tabindex="-1">Which knobs matter?</h2>
-  <p class="intro">One setting changed at a time, 60 years each. For the chemocline, 20 % more nutrients matters most (−3.3 m, shallower), then 20 % more Bosphorus inflow (+2.4 m). For shelf oxygen it is also nutrients (−33 µmol/kg), then mixing (+15) and the Rim Current (+11).</p>
+  <p class="intro">One setting changed at a time, 60 years each. For the chemocline, 20 % more nutrients matters most (−3.3 m, shallower), then 20 % more Bosphorus inflow (+2.2 m). For shelf oxygen it is also nutrients (−33 µmol/kg), then mixing (+15) and the Rim Current (+11).</p>
   <div class="panel" id="panel-sensitivity">
     <div class="bar"><button id="sensRun" class="run" title="Eight 60-year runs">Run all seven</button>
       <span class="grp"><span class="lab">Show</span><span id="sensMetric" class="seg"></span></span></div>
@@ -614,7 +614,7 @@
 </section>
 <section class="pane" id="sec-o2budget" data-group="checks" data-nav="Oxygen budget" hidden>
   <h2 tabindex="-1">Do the oxygen books balance?</h2>
-  <p class="intro">Every process that moves oxygen in the basin column, added up over one year. Exchange with the shelf and slope brings in 0.57 mol/m² and biology uses 0.47. The remainder after all terms is the model’s bookkeeping error, and it is zero to rounding.</p>
+  <p class="intro">Every process that moves oxygen in the basin column, added up over one year. Exchange with the shelf and slope brings in 0.46 mol/m² and biology uses 0.36. The remainder after all terms is the model’s bookkeeping error, and it is zero to rounding.</p>
   <div class="panel" id="panel-o2budget">
     <div class="bar"><button id="o2Run" class="run" title="60 years to settle, then one year of accounting">Run audit</button></div>
     <div id="o2Status" class="status" aria-live="polite"></div>
@@ -654,21 +654,21 @@
     <p class="hint">Modern scenario after 300 years, the same check as the <code>validate</code> command.</p>
     <div class="scroll"><table class="anchors">
       <thead><tr><th>Quantity</th><th>Model</th><th>Observed</th></tr></thead><tbody>
-      <tr><td>Chemocline depth</td><td>161 m</td><td>~130–170 m</td></tr>
-      <tr><td>Suboxic layer</td><td>22 m</td><td>~20–40 m</td></tr>
+      <tr><td>Chemocline depth</td><td>158 m</td><td>~130–170 m</td></tr>
+      <tr><td>Suboxic layer</td><td>24 m</td><td>~20–40 m</td></tr>
       <tr><td>O₂ at 150 m</td><td>~0 µmol/kg</td><td>~0</td></tr>
-      <tr><td>Bottom H₂S</td><td>417 µmol/kg</td><td>~350–400</td></tr>
+      <tr><td>Bottom H₂S</td><td>418 µmol/kg</td><td>~350–400</td></tr>
       <tr><td>Deep temperature / salinity</td><td>9.0 °C / 22.28</td><td>8.9–9.1 °C / 22.3</td></tr>
       <tr><td>Water without oxygen</td><td>91 %</td><td>~90 %</td></tr>
       <tr><td>Cold Intermediate Layer</td><td>7.6 °C at 53 m</td><td>7–8 °C, 50–100 m</td></tr>
-      <tr><td>Shelf bottom O₂, September</td><td>102 µmol/kg</td><td>hypoxic in bad years</td></tr>
+      <tr><td>Shelf bottom O₂, September</td><td>104 µmol/kg</td><td>hypoxic in bad years</td></tr>
       <tr><td>Bulgarian coast bottom O₂, September</td><td>201 µmol/kg</td><td>rarely hypoxic</td></tr>
       <tr><td>pH, surface / deep</td><td>8.18 / 7.82</td><td>~8.2 / 7.6–7.8</td></tr>
-      <tr><td>Deep DIC / alkalinity</td><td>4,130 / 4,576 µmol/kg</td><td>~4,100 / ~4,400</td></tr>
+      <tr><td>Deep DIC / alkalinity</td><td>4,132 / 4,578 µmol/kg</td><td>~4,100 / ~4,400</td></tr>
       <tr><td>Deep Mn²⁺</td><td>9.7 µmol/kg</td><td>~8–10</td></tr>
       <tr><td>Bosphorus out / in / net</td><td>588 / 311 / 277 km³/yr</td><td>~600 / ~310 / ~290</td></tr>
       <tr><td>Dead zone, 1990 load</td><td>32,600 km²</td><td>~40,000 km²</td></tr>
-      <tr><td>Start of anoxia</td><td>7,450–7,500 years ago</td><td>7,500–7,800</td></tr>
+      <tr><td>Start of anoxia</td><td>7,500–7,550 years ago</td><td>7,500–7,800</td></tr>
       </tbody></table></div>
     <h3>How it works</h3>
     <p>Three linked water columns: the deep basin (0–2,200 m), the northwestern shelf (0–80 m) and the Bulgarian coast (0–44 m), plus boxes for Varna Lake and the Kamchia river. Each carries temperature, salinity, oxygen, hydrogen sulfide, nitrate, ammonium, phosphate, manganese, iron, sulfur, methane, silicate, zooplankton, inorganic carbon and alkalinity, in steps of two days.</p>
@@ -677,9 +677,9 @@
     <h3>Known limits</h3>
     <ul>
       <li>A column model, not a circulation model: currents and eddies are prescribed.</li>
-      <li>The chemocline wanders between about 135 and 165 m over a thousand years, because the deep sulfide store adjusts slowly. The suboxic layer thins to about 17 m in that time.</li>
+      <li>The chemocline wanders between about 125 and 160 m over a thousand years, because the deep sulfide store adjusts slowly. The suboxic layer thins to about 11 m in that time.</li>
       <li>Oxygen at 60–80 m is a little low, bottom sulfide a little high and sulfide at 150–200 m too low.</li>
-      <li>The 10,000-year run loses too much phosphate, so its present-day chemocline ends near 200 m, too deep.</li>
+      <li>The 10,000-year run ends with its chemocline near 175 m, slightly too deep, and with about half the phosphate observed in the deep water.</li>
       <li>Deep sulfide changes over centuries, so a run of 60 or 150 years shows its direction, not where it ends.</li>
       <li>Parameter ranges and future paths are judgement, not a forecast.</li>
     </ul>

@@ -22,7 +22,7 @@ pub struct Column {
     pub ch4: Vec<f64>,  // methane, umol/kg
     pub si: Vec<f64>,   // dissolved silica, umol/kg
     pub zoo: Vec<f64>,  // zooplankton biomass, mmol C/m3
-    // Reactive sediment pools (mol/m2): organic carbon, phosphorus,
+    // Reactive sediment pools (mol/m2): organic carbon, iron-bound P,
     // iron sulfide (pyrite precursor). Diagenesis in biogeochem.
     pub sed_c: f64,
     pub sed_p: f64,
@@ -164,7 +164,11 @@ impl Column {
             c.si[i] = 15.0 + 20.0 * logistic(z, 300.0, 200.0);
             c.zoo[i] = if z < 60.0 { 0.6 } else { 0.0 };
         }
-        c.sed_c = 12.0; c.sed_p = 0.12; c.sed_fes = 0.5;
+        // Iron-bound phosphate of the glacial lake mud, mol/m2: about a
+        // metre of sediment holding ~10 umol/g (total P ~18 umol/g,
+        // Dijkstra et al. 2014). It feeds the deep store once the bed
+        // turns sulfidic; rivers alone supply only a third of it.
+        c.sed_c = 12.0; c.sed_p = 8.0; c.sed_fes = 0.5;
         c
     }
 

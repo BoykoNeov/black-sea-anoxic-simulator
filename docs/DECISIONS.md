@@ -991,3 +991,20 @@ longer differ in the sharpness of the carbon rise, only in its peak.
 ## D82 — Checks on GitHub (v0.48.0)
 Every push runs the tests, the paleo run, `validate`, the WebAssembly and
 Windows builds, and a check that the generated page matches web/src.
+
+## D83 — Deep stores that last 10,000 years (v0.49.0)
+The paleo run ended with the chemocline at 201 m and a mean PO4 near 1
+umol/kg. A budget showed two causes. Restoring PO4 alone moved the
+chemocline by only 14 m, so both needed fixing.
+- Carbon: the stronger pycnocline layer of D80 was normalised over the
+  whole column and halved the flux to deep water, so sulfide and ammonium
+  drained over millennia. It now takes its carbon from above 250 m only.
+- Phosphate: supply was too small and burial too large. Oxides return
+  97% (85%), the sulfidic bed 73% (about 25%), and iron-bound phosphate
+  in the old lake mud (8 mol/m2) is released when sulfide reaches it.
+The run now ends at 175 m with a mean PO4 of 3.6. The ignored paleo test
+checks both. The modern state is retuned to keep the oxycline (particle
+layer 106 m, eddy width 15 m); the cost is a thinner suboxic layer after
+1,000 constant modern years (11 m instead of 17).
+Making the plume sink sooner, to salt the deep water faster, was tried
+and dropped: it put the chemocline at 220 m.

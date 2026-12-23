@@ -62,12 +62,12 @@ impl Shape {
             plume_deep: at(z, &|z| ((z - 300.0) / 500.0).clamp(0.0, 1.0) / 1650.0),
             plume_dilute: at(z, &|z| (1.0 - ((z - 300.0) / 1900.0).clamp(0.0, 1.0)).powi(2)),
             entrain: at(z, &|z| gauss(z, 44.0, 14.0)),
-            peripheral: at(z, &|z| gauss(z, 68.0, 16.0)),
+            peripheral: at(z, &|z| gauss(z, 68.0, 15.0)),
             lateral: at(z, &|z| (-z / 32.0).exp()),
             light_basin: at(z, &|z| (-0.075 * z).exp()),
             light_shelf: at(z, &|z| (-0.16 * z).exp()),
             ln_z50: at(z, &|z| (z / 50.0).ln()),
-            pycnocline: at(z, &|z| gauss(z, 98.0, 30.0)),
+            pycnocline: at(z, &|z| gauss(z, 106.0, 30.0)),
             shelf_remin: at(z, &|z| gauss(z, 68.0, 30.0)),
         }
     }
