@@ -15,6 +15,9 @@ const P_PER_C: f64 = 1.0 / 106.0;
 /// Molar N:P of river and atmospheric input (Danube DIN:DIP is well
 /// above Redfield since phosphate-free detergents).
 const RIVER_N_PER_P: f64 = 20.0;
+/// Sinking speed of MnO2 aggregates and Fe oxides, m/yr.
+const MNO2_SINKING: f64 = 550.0;
+const FEOX_SINKING: f64 = 500.0;
 
 /// P:C uptake ratio of plankton: P-frugal in poor water, P-rich where
 /// phosphate is plentiful (Galbraith & Martiny 2015).
@@ -92,7 +95,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     let grazing = zoo_surf / (zoo_surf + 1.5);
     let diatom_frac = (col.si[0] / (col.si[0] + 2.5))
         * (0.35 + 0.65 * f.bloom);
-    let export_frac = ((if shelf { 0.45 } else { 0.60 })
+    let export_frac = ((if shelf { 0.45 } else { 0.52 })
         + 0.22 * p.mnemiopsis.clamp(0.0, 1.0)
         - 0.18 * grazing
         + 0.14 * diatom_frac).clamp(0.08, 0.9);
@@ -119,7 +122,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     // The pycnocline bump redistributes the Martin flux; it must not
     // create carbon. Scale it so the column remineralises exactly the
     // flux lost between 50 m and the bed.
-    let bump = 1.6;
+    let bump = 4.2;
     let martin = |i: usize| p.martin_b / col.grid.z[i]
         * (-p.martin_b * col.grid.shape.ln_z50[i]).exp();
     let bed_reach = (col.grid.depth_max / 50.0).max(1.0).powf(-p.martin_b);
@@ -197,7 +200,9 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
             // Partition along the redox ladder by oxidant availability.
             let f_aerobic = col.o2[i] / (col.o2[i] + 3.0);
             let rest = 1.0 - f_aerobic;
-            let f_denit = rest * (col.no3[i] / (col.no3[i] + 1.5)) * 0.75;
+            // Nitrate goes first: sulfate reduction waits until it is
+            // nearly gone (free-energy order of the oxidants).
+            let f_denit = rest * (col.no3[i] / (col.no3[i] + 0.35));
             // Sulfate reduction needs sulfate: seawater ~28 mmol/kg
             // at S=35, a freshwater lake has almost none. Scale by
             // salinity so the lake phase cannot go euxinic.
@@ -248,7 +253,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.o2[i] -= 1.025 * ox_o2 * dt;
         col.alk[i] -= 0.7 * ox_o2 * dt;
         col.s0[i] += 0.65 * ox_o2 * dt; // partial oxidation to S0/S2O3 pool
-        let ox_no3 = 5.5 * col.h2s[i] * (col.no3[i] / (col.no3[i] + 2.0)) * eo6;
+        let ox_no3 = 20.0 * col.h2s[i] * (col.no3[i] / (col.no3[i] + 2.0)) * eo6;
         let ox_no3 = ox_no3.min(col.h2s[i] / dt).min(col.no3[i] / (0.64 * dt));
         // 80% to S0 (0.4 NO3, +0.4 TA), 20% to sulfate (1.6 NO3, -0.4 TA).
         col.h2s[i] -= ox_no3 * dt;
@@ -273,7 +278,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.mn2[i] -= r * dt; col.mno2[i] += r * dt;
         col.no3[i] -= 0.4 * r * dt; col.alk[i] -= 1.6 * r * dt;
         // H2S + MnO2 -> S0 + Mn2+ + 2OH- (S0 fate implicit)
-        let r = (13.0 * col.mno2[i] * (col.h2s[i] / (col.h2s[i] + 2.0)))
+        let r = (29.0 * col.mno2[i] * (col.h2s[i] / (col.h2s[i] + 2.0)))
             .min(col.mno2[i] / dt).min(col.h2s[i] / dt);
         col.mno2[i] -= r * dt; col.mn2[i] += r * dt;
         col.h2s[i] -= r * dt; col.alk[i] += 2.0 * r * dt;
@@ -300,14 +305,14 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.fe2[i] -= r * dt; col.h2s[i] -= r * dt;
         col.alk[i] -= 2.0 * r * dt; // Fe2+ + H2S -> FeS + 2H+
         // --- Sulfur speciation: S0 pool fate ---
-        // S0 oxidation by O2 (slow), S0 reduction back to H2S in
+        // S0 oxidation by O2, S0 reduction back to H2S in
         // anoxic water (cryptic sulfur cycling), disproportionation.
-        let r = (0.8 * col.s0[i] * (col.o2[i] / (col.o2[i] + 5.0)))
+        let r = (2.7 * col.s0[i] * (col.o2[i] / (col.o2[i] + 5.0)))
             .min(col.s0[i] / dt).min(col.o2[i] / (1.5 * dt));
         // S0 + 3/2 O2 + H2O -> SO4 + 2H+
         col.s0[i] -= r * dt; col.alk[i] -= 2.0 * r * dt;
         col.o2[i] -= 1.5 * r * dt;
-        let r = (0.35 * col.s0[i] * eo3
+        let r = (2.3 * col.s0[i] * eo3
                  * (col.sal[i] / 12.0).min(1.0))
             .min(col.s0[i] / dt);
         col.s0[i] -= r * dt; col.h2s[i] += r * dt;
@@ -339,8 +344,8 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         }
     }
     // Particulate oxides sink (fine-particle layer speeds).
-    sink(&mut col.mno2, &col.grid.dz, 150.0, dt);
-    sink(&mut col.feox, &col.grid.dz, 500.0, dt);
+    sink(&mut col.mno2, &col.grid.dz, MNO2_SINKING, dt);
+    sink(&mut col.feox, &col.grid.dz, FEOX_SINKING, dt);
 
     // --- Sediment diagenesis ---
     // Reactive pools: organic C deposited from export, decayed
@@ -420,6 +425,8 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.dic[last] += dt * 3.0 * p.sediment_scale;
         col.alk[last] += dt * 6.0 * p.sediment_scale;
     }
+    let sulfidic = (0..n).find(|&i| col.h2s[i] > 3.0);
+    let top = sulfidic.unwrap_or(n);
     let mut scavenged = 0.0; // phosphate taken up by oxides, umol/kg * m
     for i in 0..n {
         // CaCO3 precipitation in supersaturated surface water: the
@@ -446,8 +453,10 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // Phosphate adsorption onto Mn/Fe oxide particles — now tied
         // to the actual oxide fields (the phosphate dipole at the
         // redoxcline) instead of an oxygen threshold.
+        // Below the sulfide onset the oxides dissolve instead.
+        if i >= top { continue; }
         let oxides = col.mno2[i] + col.feox[i];
-        let scav = dt * 0.10 * (oxides / (oxides + 0.03)) * col.po4[i];
+        let scav = dt * 0.15 * (oxides / (oxides + 0.002)) * col.po4[i];
         col.po4[i] -= scav;
         scavenged += scav * col.grid.dz[i];
     }
@@ -455,10 +464,10 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     // phosphate back, fading out below the sulfide onset; the rest is
     // buried as Fe/Ca phosphate. Without a sulfidic layer the particles
     // reach the bed and all of it stays there.
-    if let Some(top) = (0..n).find(|&i| col.h2s[i] > 3.0) {
-        let fade = |i: usize| (-(col.grid.z[i] - col.grid.z[top]) / 100.0).exp();
+    if sulfidic.is_some() {
+        let fade = |i: usize| (-(col.grid.z[i] - col.grid.z[top]) / 70.0).exp();
         let total: f64 = (top..n).map(|i| fade(i) * col.grid.dz[i]).sum();
-        for i in top..n { col.po4[i] += 0.75 * scavenged * fade(i) / total; }
+        for i in top..n { col.po4[i] += 0.85 * scavenged * fade(i) / total; }
     }
     clamp_nonnegative(col);
     export_flux

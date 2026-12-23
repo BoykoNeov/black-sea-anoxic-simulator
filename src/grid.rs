@@ -28,13 +28,14 @@ pub struct Shape {
     // At cell centres (len n).
     pub plume_upper: Vec<f64>,   // upper-limb detrainment density, 1/m
     pub plume_deep: Vec<f64>,    // deep-limb detrainment density, 1/m
+    pub plume_dilute: Vec<f64>,  // extra dilution of the deep limb, 1 at 300 m to 0 at the bed
     pub entrain: Vec<f64>,       // CIL entrainment weight, 44 +/- 14 m
-    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 80 +/- 34 m
+    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 68 +/- 16 m
     pub lateral: Vec<f64>,       // shelf-basin exchange, exp(-z/32)
     pub light_basin: Vec<f64>,   // exp(-0.075 z)
     pub light_shelf: Vec<f64>,   // exp(-0.16 z)
     pub ln_z50: Vec<f64>,        // ln(z/50) for the Martin curve
-    pub pycnocline: Vec<f64>,    // particle accumulation, 125 +/- 48 m
+    pub pycnocline: Vec<f64>,    // particle accumulation, 98 +/- 30 m
     pub shelf_remin: Vec<f64>,   // near-bottom shelf remin, 68 +/- 30 m
 }
 
@@ -47,22 +48,26 @@ impl Shape {
         let at = |v: &[f64], f: &dyn Fn(f64) -> f64| -> Vec<f64> {
             v.iter().map(|&x| f(x)).collect()
         };
-        let lu = 110.0; // e-folding depth of the upper plume limb, m
+        // Upper plume limb: starts below the oxycline, e-folding depth lu.
+        let (top, lu) = (135.0, 60.0);
         Shape {
             cil_kz: at(zf, &|z| (-z / 70.0).exp()),
             rim_kz: at(zf, &|z| gauss(z, 175.0, 85.0)),
             shelf_kz: at(zf, &|z| (-z / 40.0).exp()),
             thermocline: at(zf, &|z| gauss(z, 22.0, 16.0)),
-            plume_upper: at(z, &|z| if z < 90.0 { 0.0 } else {
-                (-(z - 90.0) / lu).exp() / lu }),
-            plume_deep: at(z, &|z| if z < 500.0 { 0.0 } else { 1.0 / 1700.0 }),
+            plume_upper: at(z, &|z| if z < top { 0.0 } else {
+                (-(z - top) / lu).exp() / lu }),
+            // Fades in over 300-800 m: a sharp upper edge drives
+            // convection there and leaves a false uniform layer.
+            plume_deep: at(z, &|z| ((z - 300.0) / 500.0).clamp(0.0, 1.0) / 1650.0),
+            plume_dilute: at(z, &|z| (1.0 - ((z - 300.0) / 1900.0).clamp(0.0, 1.0)).powi(2)),
             entrain: at(z, &|z| gauss(z, 44.0, 14.0)),
-            peripheral: at(z, &|z| gauss(z, 80.0, 34.0)),
+            peripheral: at(z, &|z| gauss(z, 68.0, 16.0)),
             lateral: at(z, &|z| (-z / 32.0).exp()),
             light_basin: at(z, &|z| (-0.075 * z).exp()),
             light_shelf: at(z, &|z| (-0.16 * z).exp()),
             ln_z50: at(z, &|z| (z / 50.0).ln()),
-            pycnocline: at(z, &|z| gauss(z, 125.0, 48.0)),
+            pycnocline: at(z, &|z| gauss(z, 98.0, 30.0)),
             shelf_remin: at(z, &|z| gauss(z, 68.0, 30.0)),
         }
     }

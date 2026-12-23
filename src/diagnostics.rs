@@ -167,6 +167,19 @@ pub fn suboxic_thickness(grid: &crate::grid::Grid, o2: &[f64], h2s: &[f64]) -> f
     (crossing(h2s, 5.0, false) - crossing(o2, 10.0, true)).max(0.0)
 }
 
+/// Thickness (m) of the thickest stretch between two depths where the
+/// density of neighbouring cells is the same, as convection leaves it.
+pub fn largest_uniform_layer(col: &crate::state::Column, from_m: f64, to_m: f64) -> f64 {
+    let (z, sigma) = (&col.grid.z, col.sigma());
+    let (mut run, mut largest) = (0.0, 0.0f64);
+    for i in 1..z.len() {
+        if z[i - 1] < from_m || z[i] > to_m { continue; }
+        run = if sigma[i] - sigma[i - 1] < 1e-5 { run + z[i] - z[i - 1] } else { 0.0 };
+        largest = largest.max(run);
+    }
+    largest
+}
+
 /// Shipwreck preservation under the model's current conditions:
 /// shipworm and aerobic microbes need oxygen, so wooden-hull decay
 /// scales with O2 at wreck depth and nearly stops in anoxic water.

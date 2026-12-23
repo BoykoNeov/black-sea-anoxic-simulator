@@ -30,6 +30,24 @@ fn modern_anchors_after_spinup() {
     assert!(d.o2_at_150m < 20.0, "O2@150 {}", d.o2_at_150m);
     assert!((280.0..=470.0).contains(&d.bottom_h2s), "H2S {}", d.bottom_h2s);
     assert!(d.anoxic_volume_fraction > 0.78);
+    assert!((14.0..=40.0).contains(&d.suboxic_thickness_m), "suboxic {}", d.suboxic_thickness_m);
+    assert!(d.mno2_peak < 0.15, "MnO2 peak {}", d.mno2_peak);
+}
+
+/// The oxycline must have its observed shape: well ventilated at
+/// 70-80 m, steep at 80-110 m, almost nothing left at 130 m.
+#[test]
+fn oxycline_matches_the_composite() {
+    let mut m = Model::new(Params::default());
+    m.dt = 5.0 / 365.25;
+    m.run_years(300.7);
+    for row in black_sea::observed::OBSERVED.iter().filter(|r| (60.0..=140.0).contains(&r.0)) {
+        let z = row.0;
+        let o2 = m.basin.grid.interp(&m.basin.o2, z);
+        assert!((o2 - row.3).abs() < 15.0 + 0.2 * row.3, "O2 at {z} m: {o2} vs {}", row.3);
+    }
+    let uniform = black_sea::diagnostics::largest_uniform_layer(&m.basin, 300.0, 1500.0);
+    assert!(uniform < 60.0, "uniform layer of {uniform} m");
 }
 
 #[test]

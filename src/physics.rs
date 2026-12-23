@@ -56,7 +56,7 @@ pub fn kz_interfaces(col: &Column, f: &Forcing, p: &Params, kind: ColumnKind) ->
             // Geothermal heating keeps the bottom ~450 m well mixed
             // (Murray et al. 1991).
             if z > 1750.0 { k = k.max(1.0e-4); }
-            k += p.rim * 0.3e-6 * shape.rim_kz[i];
+            k += p.rim * 0.2e-6 * shape.rim_kz[i];
         }
         kz[i] = k * SECONDS_PER_YEAR; // m2/s -> m2/yr
     }
@@ -216,14 +216,24 @@ pub fn hydraulic_factor(p: &Params) -> f64 {
 const MED_INFLOW_M_YR: f64 = 0.71;
 /// Share of the inflow that gets through the permanent halocline; the
 /// rest mixes away in the upper layer. (Calibrated.)
-const BELOW_HALOCLINE: f64 = 0.49;
+const BELOW_HALOCLINE: f64 = 0.53;
 /// Dilution of the densest, deepest-reaching plume water today.
 /// (Calibrated; it fixes the deep salinity near 22.3.)
-const MIN_DILUTION: f64 = 5.2;
-/// Share of the plume volume in the deep limb, below 500 m.
-const DEEP_SHARE: f64 = 0.42;
-/// Oxygen the plume keeps on its way down the slope.
-const O2_KEPT: f64 = 0.9;
+const MIN_DILUTION: f64 = 4.75;
+/// Share of the plume volume in the deep limb, below 300 m. (Calibrated;
+/// a larger share shoals the chemocline over centuries.)
+const DEEP_SHARE: f64 = 0.28;
+/// The least diluted water runs deepest: the Mediterranean share of the
+/// deep limb is lower by this fraction at its top than at the bed. Water
+/// detrained higher up is then never denser than the water below it.
+const DEEP_LIMB_SPREAD: f64 = 0.04;
+/// Oxygen left in the deep limb after its descent through sulfidic water.
+/// (Calibrated; more would burn off the sulfide at 400-800 m that holds
+/// the chemocline up over millennia.)
+const DEEP_O2_KEPT: f64 = 0.2;
+/// Peak rate at which Rim-Current eddies renew oxygen below the Cold
+/// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline.)
+const PERIPHERAL_RATE: f64 = 1.75;
 /// Properties of the inflow at the strait, in `Column::fields_mut`
 /// order (T, S, O2, H2S, NO3, NH4, PO4, Mn2, MnO2, Fe2, FeOx, DIC, TA,
 /// S0, CH4, Si).
@@ -241,7 +251,7 @@ const MED_WATER: [f64; 16] = [14.0, 36.0, 200.0, 0.0, 5.0, 0.0, 0.25, 0.0,
 ///
 /// Two limbs: an upper one that detrains where it is neutrally buoyant
 /// (its Mediterranean share is set by the ambient salinity), and a deep
-/// one at minimum dilution that reaches the abyss and sets deep S.
+/// one close to minimum dilution that reaches the abyss and sets deep S.
 pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
     let strength = p.bosphorus * hydraulic_factor(p);
     if strength <= 0.0 { return; }
@@ -269,27 +279,30 @@ pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
     let total = strength * below * MED_INFLOW_M_YR * dilution;
     // Detrainment (m/yr) and Mediterranean share per cell.
     let mut inj = vec![(0.0, 0.0); n];
+    let mut o2_kept = vec![1.0; n];
     let mut entrained = 0.0;
     for i in 0..n {
         let upper = total * (1.0 - deep_share) * shape.plume_upper[i] * dz[i];
         let deep = total * deep_share * shape.plume_deep[i] * dz[i];
+        let m_deep = m_max * (1.0 - DEEP_LIMB_SPREAD * (1.0 - sinking) * shape.plume_dilute[i]);
         let neutral = ((col.sal[i] - s_cil) / (s_med - s_cil)).clamp(0.0, m_max);
         let q = upper + deep;
         if q > 0.0 {
-            inj[i] = (q, (upper * neutral + deep * m_max) / q);
+            inj[i] = (q, (upper * neutral + deep * m_deep) / q);
+            o2_kept[i] = (upper + deep * DEEP_O2_KEPT) / q;
             entrained += q * (1.0 - inj[i].1);
         }
     }
-    for (j, field) in col.fields_mut().into_iter().enumerate() {
+    for (j, (&c_med, field)) in MED_WATER.iter().zip(col.fields_mut()).enumerate() {
         let c_cil: f64 = (0..n).map(|i| entrain[i] * field[i]).sum();
-        let kept = if j == 2 { O2_KEPT } else { 1.0 };
         // Implicit upwind upwelling from the bed; w is the volume flux
         // through the lower face. Entrainment takes water at the
         // cell's own concentration, so it only changes w.
         let (mut w, mut below) = (0.0, 0.0);
         for i in (0..n).rev() {
             let (q, m) = inj[i];
-            let c_in = kept * (m * MED_WATER[j] + (1.0 - m) * c_cil);
+            let kept = if j == 2 { o2_kept[i] } else { 1.0 };
+            let c_in = kept * (m * c_med + (1.0 - m) * c_cil);
             field[i] = (field[i] * dz[i] + dt * (w * below + q * c_in))
                 / (dz[i] + dt * (w + q));
             w = (w + q - entrained * entrain[i]).max(0.0);
@@ -305,11 +318,11 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
     exchange_columns(shelf, basin, p, dt, 0.18, 1.0);
     // Peripheral ventilation: Rim-Current eddies and anticyclones
     // inject oxygenated CIL/shelf water laterally into the basin
-    // interior at 60-150 m (observed O2 intrusions in the suboxic
+    // interior just below the CIL, 50-90 m (observed O2 intrusions in the suboxic
     // zone, Glazer et al. 2006). Without a lateral O2 source, a
     // correctly sharp halocline starves the oxycline.
     for i in 0..basin.grid.n() {
-        let rate = p.rim * 0.160 * basin.grid.shape.peripheral[i];
+        let rate = p.rim * PERIPHERAL_RATE * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }
         let k = 1.0 - (-dt * rate).exp();
         basin.o2[i] += k * (245.0 - basin.o2[i]);

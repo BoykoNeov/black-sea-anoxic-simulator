@@ -395,6 +395,7 @@ fn cmd_history_match(args: &Args) -> Result<(), String> {
 }
 
 fn cmd_validate() -> Result<(), String> {
+    use black_sea::diagnostics::largest_uniform_layer;
     println!("Validation against observed anchors (300-year modern spin-up)...");
     let mut m = Model::new(Params::default());
     m.run_years(300.0);
@@ -404,6 +405,7 @@ fn cmd_validate() -> Result<(), String> {
     println!("  shelf bottom O2 (Sep) {sep:.0} umol/kg");
     let checks = [
         ("chemocline 120-210 m", (120.0..=210.0).contains(&d.chemocline_m)),
+        ("suboxic layer 14-40 m", (14.0..=40.0).contains(&d.suboxic_thickness_m)),
         ("O2 at 150 m < 15 umol/kg", d.o2_at_150m < 15.0),
         ("bottom H2S 300-450 umol/kg", (300.0..=450.0).contains(&d.bottom_h2s)),
         ("deep T 8.5-9.5 C", (8.5..=9.5).contains(&d.deep_temp)),
@@ -417,6 +419,8 @@ fn cmd_validate() -> Result<(), String> {
         ("deep Mn2+ 2-14 umol/kg", (2.0..=14.0).contains(&d.deep_mn2)),
         ("MnO2 peak at redoxcline 50-220 m",
          (50.0..=220.0).contains(&d.mno2_peak_depth) && d.mno2_peak > 0.005),
+        ("MnO2 peak < 0.15 umol/kg", d.mno2_peak < 0.15),
+        ("no uniform layer at 300-1500 m", largest_uniform_layer(&m.basin, 300.0, 1500.0) < 60.0),
     ];
     let mut ok = true;
     for (name, pass) in checks {

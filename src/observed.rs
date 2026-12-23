@@ -50,6 +50,17 @@ pub fn field(row: &(f64, f64, f64, f64, f64, f64, f64, f64, f64),
     }
 }
 
+/// Observed value of one field at a depth, linear between rows.
+pub fn at(depth: f64, idx: usize) -> f64 {
+    let first = field(&OBSERVED[0], idx);
+    OBSERVED.windows(2).find(|w| depth <= w[1].0).map_or(
+        field(&OBSERVED[OBSERVED.len() - 1], idx), |w| {
+            if depth <= w[0].0 { return first; }
+            let t = (depth - w[0].0) / (w[1].0 - w[0].0);
+            field(&w[0], idx) + t * (field(&w[1], idx) - field(&w[0], idx))
+        })
+}
+
 /// RMSE of a model profile against the observed composite for one
 /// field, over observed depths (model interpolated).
 pub fn rmse(model_z: &[f64], model_v: &[f64], field_idx: usize) -> f64 {

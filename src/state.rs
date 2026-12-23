@@ -67,13 +67,17 @@ impl Column {
             let z = c.grid.z[i];
             c.temp[i] = 9.0 - 2.2 * (-((z - 70.0) / 55.0).powi(2)).exp()
                 - 1.2 * (-z / 25.0).exp();
-            c.sal[i] = 18.0 + 4.3 * logistic(z, 115.0, 38.0);
+            // The abyss is slightly saltier than the water above it; a
+            // uniform start would convect for centuries.
+            c.sal[i] = 18.0 + 4.24 * logistic(z, 115.0, 38.0) + 0.06 * (z / 2000.0).min(1.0);
             c.o2[i] = 300.0 * (1.0 - logistic(z, 88.0, 17.0));
             c.h2s[i] = if z < 130.0 { 0.0 } else { 390.0 * (1.0 - (-(z - 130.0) / 620.0).exp()) };
-            c.no3[i] = 1.5 + 6.5 * (-((z - 95.0) / 45.0).powi(2)).exp()
-                + 1.0 * logistic(z, 300.0, 200.0);
-            c.nh4[i] = 0.3 + 88.0 * logistic(z, 260.0, 130.0);
-            c.po4[i] = 0.15 + 6.8 * logistic(z, 240.0, 120.0);
+            // Nutrients start on the observed composite. Excess surface
+            // phosphate would feed a bloom that disturbs the redoxcline
+            // for a century.
+            c.no3[i] = crate::observed::at(z, 5);
+            c.nh4[i] = crate::observed::at(z, 6);
+            c.po4[i] = crate::observed::at(z, 7);
             // Mn/Fe shuttle: dissolved Mn(II) onset at the chemocline
             // rising to ~7 umol/kg deep; particulate MnO2 peak at the
             // redoxcline (~50 nmol/kg observed); Fe(II) smaller and
