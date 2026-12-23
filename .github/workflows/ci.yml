@@ -1,0 +1,67 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_NET_OFFLINE: "true" # the project has no dependencies to fetch
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: unit and validation tests
+            run: cargo test --release --locked
+          - name: 10,000-year paleo run
+            run: cargo test --release --locked --test validation -- --ignored
+          - name: observed anchors
+            run: cargo run --release --locked --bin black-sea -- validate
+    steps:
+      - uses: actions/checkout@v4
+      - run: ${{ matrix.run }}
+
+  page:
+    name: web page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core compiles to WebAssembly
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --locked --target wasm32-unknown-unknown --lib
+      - name: Generated page matches web/src
+        run: |
+          python3 web/src/build.py
+          git diff --exit-code --stat -- index.html web/index.html
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+      - name: The local GUI starts and serves the page
+        shell: pwsh
+        run: |
+          $gui = Start-Process target/release/black-sea.exe -ArgumentList 'gui','--port','8099','--no-open' -PassThru
+          try {
+            $page = Invoke-WebRequest http://127.0.0.1:8099/ -UseBasicParsing -MaximumRetryCount 10 -RetryIntervalSec 1
+            if ($page.Content -notmatch 'Black Sea') { throw 'unexpected page' }
+          } finally { Stop-Process $gui }

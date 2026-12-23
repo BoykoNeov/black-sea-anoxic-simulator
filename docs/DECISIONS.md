@@ -382,7 +382,7 @@ throttled VM — member counts in UIs are labelled accordingly).
 - No 3-D circulation, coastal upwelling, or isopycnal ventilation
   pathways (D1); no zooplankton/fish (D10); Mn(III), S0 speciation
   and surface CaCO3 precipitation not explicit (D22).
-- Bottom H2S biased low vs observations (308 vs 350–400); deep
+- Current misfits are listed in PHYSICS.md. The deep H2S
   inventory equilibrates on millennial timescales, so timeline
   runs show direction, not equilibrium.
 - Timeline forcing stylised (D13); ensemble ranges judgement-based
@@ -965,3 +965,29 @@ The GUI had its own older copy of eleven panels with stale text and
 different forcing. It now serves web/index.html, and /tools holds the
 four native-only tools (D18 still holds: history matching is opt-in).
 The /api endpoints behind the removed panels are gone.
+
+## D80 — Suboxic layer of observed thickness (v0.48.0)
+Four causes made it 7 m: eddies added oxygen down to 140 m, a quarter of
+anaerobic decay made sulfide even with nitrate present, MnO2 sank too
+slowly, and elemental sulfur piled up and consumed oxygen. Fixing them
+gives 22 m after 300 years, an oxycline within 15 umol/kg + 20% of the
+composite, and an MnO2 peak of 40 instead of 300 nmol/kg. Oxides took up
+phosphate below the sulfide onset, which pumped it upward; that is gone.
+Nutrients start on the observed composite. The settings were chosen on
+runs of 60 to 1,000 modern years and 5,000 preindustrial years, since a
+fit to 300 years alone let the chemocline sink to 200 m later.
+
+## D81 — No false uniform layer at 460-600 m (v0.48.0)
+The deep plume limb began at 500 m at full strength and salinity, which
+drove convection there. It now fades in over 300-800 m and is slightly
+more diluted higher up. `validate` has three new checks: suboxic layer
+14-40 m, MnO2 peak under 0.15 umol/kg, no uniform layer at 300-1500 m.
+Timelines start from the modern structure with 5% less sulfide; the old
+1950 profile left a trend that lasted past 2100. The paleo onset moves to
+7,499 BP (observed 7,500-7,800), but the run ends with the chemocline at
+201 m instead of 145 m. Gradual and catastrophic reconnection (D57) no
+longer differ in the sharpness of the carbon rise, only in its peak.
+
+## D82 — Checks on GitHub (v0.48.0)
+Every push runs the tests, the paleo run, `validate`, the WebAssembly and
+Windows builds, and a check that the generated page matches web/src.

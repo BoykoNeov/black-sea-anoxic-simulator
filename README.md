@@ -97,7 +97,12 @@ web/, index.html      generated page, JS wrapper, base64 module
 
 ```bat
 cargo test --release
+cargo test --release --test validation -- --ignored
 ```
+
+The second line is the 10,000-year paleo run (about a minute). GitHub
+runs both on every push, plus `validate`, the WebAssembly and Windows
+builds, and a check that the generated page matches `web/src`.
 
 ## Using it as a library
 
@@ -123,9 +128,9 @@ bands for timeline mode. Same seed + member count = same ensemble, on
 any machine. Ranges and caveats: `docs/PHYSICS.md`.
 
 Example (Middle road, 64 members, seed 42): September 2099 shelf-bottom
-O2 median 19 umol/kg, p10-p90 1-130, with 67% of members hypoxic;
-chemocline median 139 m (127-150). Shelf O2 is most sensitive to
-sediment fluxes; chemocline depth to the Rim Current, then Kz.
+O2 median 22 umol/kg, p10-p90 1-130, with 61% of members hypoxic;
+chemocline median 165 m (159-171). Shelf O2 is most sensitive to
+sediment fluxes; chemocline depth to the Martin exponent, then Kz.
 
 ## GUI
 
