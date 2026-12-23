@@ -4,22 +4,28 @@
 //! on 127.0.0.1 with the interface embedded in the binary and opens
 //! it in the default browser. No installation, no network beyond
 //! localhost, no external crates — the same offline guarantee as the
-//! CLI. All computation happens in this process, in Rust; the page
-//! is only sliders, canvases and tables.
+//! CLI. `/` is the complete page of `web/`, which runs this core as
+//! WebAssembly in the browser. `/tools` holds what only the native
+//! build does, on all cores: large ensembles, history matching,
+//! nudging and the ensemble Kalman filter.
 //!
 //! Why not a native Win32 window? This way the exact same GUI is
 //! testable and identical on Windows/Linux/macOS, and the deliverable
 //! stays one self-contained .exe. The server binds localhost only.
 
-use crate::config::{Params, TimelinePath};
-use crate::diagnostics::{wreck_integrity, Diagnostics};
+use crate::config::TimelinePath;
 use crate::ensemble::{band, run_ensemble, sensitivities, EnsembleMode, MemberResult};
 use crate::history;
-use crate::model::Model;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 
-const PAGE: &str = include_str!("gui.html");
+/// The complete simulator page (WebAssembly build of this same core).
+const PAGE: &str = include_str!("../web/index.html");
+/// Tools that need many cores: large ensembles and observation methods.
+const TOOLS: &str = include_str!("gui.html");
+const STYLE: &str = include_str!("../web/src/style.css");
+const CHARTS: &str = include_str!("../web/src/charts.js");
+const HTML: &str = "text/html; charset=utf-8";
 
 pub fn serve(port: u16, open_browser: bool) -> Result<(), String> {
     let listener = TcpListener::bind(("127.0.0.1", port))
@@ -82,20 +88,16 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
     let (method, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
 
     let (status, content_type, payload) = match (method, path) {
-        ("GET", "/") => ("200 OK", "text/html; charset=utf-8", PAGE.to_string()),
+        ("GET", "/") => ("200 OK", HTML, PAGE.to_string()),
+        ("GET", "/tools") => ("200 OK", HTML, TOOLS.to_string()),
+        ("GET", "/style.css") => ("200 OK", "text/css; charset=utf-8", STYLE.to_string()),
+        ("GET", "/charts.js") => ("200 OK", "text/javascript; charset=utf-8", CHARTS.to_string()),
         ("GET", "/api/health") => ("200 OK", "application/json",
                                    "{\"ok\":true}".to_string()),
-        ("POST", "/api/run") => json(api_run(&body)),
-        ("POST", "/api/compare") => json(api_compare(&body)),
         ("POST", "/api/ensemble") => json(api_ensemble(&body)),
         ("POST", "/api/history") => json(api_history(&body)),
-        ("POST", "/api/paleo") => json(api_paleo(&body)),
-        ("POST", "/api/section") => json(api_section(&body)),
-        ("POST", "/api/grid2d") => json(api_grid2d(&body)),
-        ("POST", "/api/ring") => json(api_ring(&body)),
         ("POST", "/api/assimilate") => json(api_assimilate(&body)),
         ("POST", "/api/enkf") => json(api_enkf(&body)),
-        ("POST", "/api/wrecks") => json(api_wrecks(&body)),
         _ => ("404 Not Found", "text/plain", "not found".to_string()),
     };
     write!(stream,
@@ -145,85 +147,6 @@ fn arr(values: &[f64], prec: usize) -> String {
     format!("[{}]", parts.join(","))
 }
 
-fn diag_json(d: &Diagnostics) -> String {
-    format!(
-        "{{\"year\":{:.1},\"chemocline\":{:.1},\"suboxic\":{:.1},\"fish\":{:.1},\
-         \"anoxic_pct\":{:.1},\"bottom_h2s\":{:.1},\"o2_100\":{:.1},\"o2_150\":{:.2},\
-         \"h2s_200\":{:.1},\"cil_temp\":{:.2},\"cil_depth\":{:.0},\
-         \"shelf_o2\":{:.1},\"surface_temp\":{:.1},\"deep_temp\":{:.2},\"deep_sal\":{:.2},\"surface_ph\":{:.2},\"deep_ph\":{:.2},\"surface_pco2\":{:.0},\"omega_arag\":{:.2},\"deep_dic\":{:.0},\"deep_alk\":{:.0},\"deep_mn2\":{:.1},\"mno2_peak\":{:.3},\"mno2_depth\":{:.0},\"deep_fe2\":{:.2},\"coast_o2\":{:.1},\"anchovy\":{:.2}}}",
-        d.calendar_year, d.chemocline_m, d.suboxic_thickness_m, d.fish_habitat_m,
-        100.0 * d.anoxic_volume_fraction, d.bottom_h2s, d.o2_at_100m, d.o2_at_150m,
-        d.h2s_at_200m, d.cil_core_temp, d.cil_core_depth_m, d.shelf_bottom_o2,
-        d.surface_temp, d.deep_temp, d.deep_sal, d.surface_ph, d.deep_ph,
-        d.surface_pco2, d.omega_arag_surface, d.deep_dic, d.deep_alk,
-        d.deep_mn2, d.mno2_peak, d.mno2_peak_depth, d.deep_fe2,
-        d.coast_bottom_o2, d.anchovy_index)
-}
-
-fn api_run(body: &str) -> Result<String, String> {
-    let params = Params {
-        nutrient: num(body, "nutrient", 1.0).clamp(0.0, 4.0),
-        mixing: num(body, "mixing", 1.0).clamp(0.1, 3.0),
-        bosphorus: num(body, "bosphorus", 1.0).clamp(0.0, 4.0),
-        warming: num(body, "warming", 0.0).clamp(-2.0, 6.0),
-        rim: num(body, "rim", 1.0).clamp(0.0, 4.0),
-        ..Params::default()
-    };
-    let years = num(body, "years", 60.0).clamp(1.0, 400.0);
-    let mut m = Model::new(params);
-    m.run_years(years);
-    let frac = m.year.rem_euclid(1.0);
-    let delta = if frac < 0.70 { 0.70 - frac } else { 1.70 - frac };
-    m.run_years(delta); // September diagnostics
-    let d = Diagnostics::of(&m);
-    let b = &m.basin;
-    Ok(format!(
-        "{{\"diag\":{},\"roman_wreck\":{:.1},\"greek_wreck\":{:.1},\
-         \"profile\":{{\"z\":{},\"temp\":{},\"sal\":{},\"o2\":{},\"h2s\":{},\"no3\":{},\"nh4\":{}}},\
-         \"shelf\":{{\"z\":{},\"o2\":{},\"temp\":{}}},\"observed\":{{\"z\":{},\"o2\":{},\"h2s\":{}}}}}",
-        diag_json(&d),
-        100.0 * wreck_integrity(&m, 210.0, 1925.0, false),
-        100.0 * wreck_integrity(&m, 2000.0, 2425.0, false),
-        arr(&b.grid.z, 1), arr(&b.temp, 2), arr(&b.sal, 2),
-        arr(&b.o2, 1), arr(&b.h2s, 1), arr(&b.no3, 2), arr(&b.nh4, 1),
-        arr(&m.shelf.grid.z, 0), arr(&m.shelf.o2, 1), arr(&m.shelf.temp, 2),
-        arr(&crate::observed::OBSERVED.iter().map(|r| r.0).collect::<Vec<_>>(), 0),
-        arr(&crate::observed::OBSERVED.iter().map(|r| r.3).collect::<Vec<_>>(), 0),
-        arr(&crate::observed::OBSERVED.iter().map(|r| r.4).collect::<Vec<_>>(), 0)))
-}
-
-fn timeline_series(path: TimelinePath, rim: f64) -> (Vec<(f64, f64, f64, f64)>, Model) {
-    let mut m = Model::timeline(path, rim);
-    let mut rows = Vec::new();
-    for yr in 1950..=2099 {
-        m.run_until(yr as f64 + 0.70);
-        let d = Diagnostics::of(&m);
-        rows.push((yr as f64, d.chemocline_m, d.shelf_bottom_o2, d.bottom_h2s));
-    }
-    (rows, m)
-}
-
-fn api_compare(body: &str) -> Result<String, String> {
-    let rim = num(body, "rim", 1.0).clamp(0.0, 4.0);
-    let mut out = String::from("{\"paths\":[");
-    for (i, path) in TimelinePath::ALL.iter().enumerate() {
-        let (rows, m) = timeline_series(*path, rim);
-        let d = Diagnostics::of(&m);
-        if i > 0 { out.push(','); }
-        out.push_str(&format!(
-            "{{\"name\":{:?},\"diag\":{},\"roman_wreck\":{:.1},\
-             \"years\":{},\"chemocline\":{},\"shelf_o2\":{},\"bottom_h2s\":{}}}",
-            path.name(), diag_json(&d),
-            100.0 * wreck_integrity(&m, 210.0, 1925.0, false),
-            arr(&rows.iter().map(|r| r.0).collect::<Vec<_>>(), 0),
-            arr(&rows.iter().map(|r| r.1).collect::<Vec<_>>(), 1),
-            arr(&rows.iter().map(|r| r.2).collect::<Vec<_>>(), 1),
-            arr(&rows.iter().map(|r| r.3).collect::<Vec<_>>(), 1)));
-    }
-    out.push_str("]}");
-    Ok(out)
-}
-
 fn bands_json(results: &[MemberResult]) -> String {
     // Yearly p10/p50/p90 for shelf O2 and chemocline.
     let mut years = Vec::new();
@@ -254,12 +177,12 @@ fn table_json(results: &[MemberResult], retained: Option<&[usize]>) -> String {
         format!("{{\"label\":{:?},\"p10\":{p10:.1},\"p50\":{p50:.1},\"p90\":{p90:.1}}}", label)
     };
     let rows = [
-        row("Shelf bottom O2 Sep 2099 (umol/kg)", pick(&|m| m.diag.shelf_bottom_o2)),
-        row("Chemocline 2099 (m)", pick(&|m| m.diag.chemocline_m)),
-        row("Fish habitat depth (m)", pick(&|m| m.diag.fish_habitat_m)),
-        row("Bottom H2S (umol/kg)", pick(&|m| m.diag.bottom_h2s)),
-        row("Anoxic volume (%)", pick(&|m| 100.0 * m.diag.anoxic_volume_fraction)),
-        row("Roman wreck integrity (%)", pick(&|m| 100.0 * m.roman_wreck)),
+        row("Shelf bottom O₂, µmol/kg", pick(&|m| m.diag.shelf_bottom_o2)),
+        row("Chemocline, m", pick(&|m| m.diag.chemocline_m)),
+        row("Fish habitat down to, m", pick(&|m| m.diag.fish_habitat_m)),
+        row("Bottom H₂S, µmol/kg", pick(&|m| m.diag.bottom_h2s)),
+        row("Water without oxygen, %", pick(&|m| 100.0 * m.diag.anoxic_volume_fraction)),
+        row("Roman wreck at 210 m, wood left, %", pick(&|m| 100.0 * m.roman_wreck)),
     ];
     let shelf = pick(&|m| m.diag.shelf_bottom_o2);
     let hypoxic = 100.0 * shelf.iter().filter(|&&o| o < 60.0).count() as f64
@@ -324,95 +247,6 @@ fn api_history(body: &str) -> Result<String, String> {
         path_json.join(",")))
 }
 
-
-fn api_paleo(body: &str) -> Result<String, String> {
-    let catastrophic = num(body, "catastrophic", 0.0) > 0.5;
-    let inflow = num(body, "inflow", 1.0).clamp(0.2, 3.0);
-    let (samples, m, onset) = crate::paleo::run_paleo(catastrophic, inflow);
-    let col = |f: fn(&crate::paleo::PaleoSample) -> f64| {
-        arr(&samples.iter().map(f).collect::<Vec<_>>(), 2)
-    };
-    Ok(format!(
-        "{{\"onset_bp\":{},\"diag\":{},\"bp\":{},\"surface_sal\":{},\
-         \"deep_sal\":{},\"chemocline\":{},\"bottom_h2s\":{},\
-         \"anoxic_pct\":{},\"burial\":{},\"surface_ph\":{}}}",
-        onset.map(|v| format!("{v:.0}")).unwrap_or_else(|| "null".into()),
-        diag_json(&Diagnostics::of(&m)),
-        col(|s| s.bp), col(|s| s.surface_sal), col(|s| s.deep_sal),
-        col(|s| s.chemocline_m), col(|s| s.bottom_h2s),
-        col(|s| s.anoxic_pct), col(|s| s.burial_index),
-        col(|s| s.surface_ph)))
-}
-
-
-fn api_section(body: &str) -> Result<String, String> {
-    let params = Params {
-        nutrient: num(body, "nutrient", 1.0).clamp(0.0, 4.0),
-        rim: num(body, "rim", 1.0).clamp(0.0, 4.0),
-        warming: num(body, "warming", 0.0).clamp(-2.0, 6.0),
-        ..Params::default()
-    };
-    let years = num(body, "years", 60.0).clamp(1.0, 300.0);
-    let mut sec = crate::section::Section::new(params);
-    sec.run_years(years);
-    let frac = sec.year.rem_euclid(1.0);
-    sec.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
-    let diag = sec.node_diag();
-    let nodes: Vec<String> = sec.nodes.iter().zip(&diag).map(|(node, d)| {
-        format!("{{\"name\":{:?},\"depth\":{:.0},\"width\":{:.0},\
-                 \"chemocline\":{:.0},\"bottom_o2\":{:.0},\"bottom_h2s\":{:.0},\
-                 \"z\":{},\"o2\":{},\"h2s\":{}}}",
-                node.name, node.depth_m, node.width_km, d.0, d.1, d.2,
-                arr(&node.col.grid.z, 0), arr(&node.col.o2, 0),
-                arr(&node.col.h2s, 0))
-    }).collect();
-    Ok(format!("{{\"nodes\":[{}]}}", nodes.join(",")))
-}
-
-
-fn api_grid2d(body: &str) -> Result<String, String> {
-    use crate::grid2d::{Grid2d, DEPTHS, NX, NY};
-    let params = Params {
-        nutrient: num(body, "nutrient", 1.0).clamp(0.0, 4.0),
-        rim: num(body, "rim", 1.0).clamp(0.0, 4.0),
-        ..Params::default()
-    };
-    let years = num(body, "years", 40.0).clamp(1.0, 200.0);
-    let mut g = Grid2d::new(params);
-    g.run_years(years);
-    let frac = g.year.rem_euclid(1.0);
-    g.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
-    let diag = g.cell_diag();
-    let cells: Vec<String> = diag.iter().enumerate().map(|(k, d)| {
-        let (x, y) = (k % NX, k / NX);
-        format!("{{\"depth\":{:.0},\"chemocline\":{:.0},\"o2\":{:.0},\"h2s\":{:.0}}}",
-                DEPTHS[y][x],
-                if d.0.is_nan() { -1.0 } else { d.0 },
-                if d.1.is_nan() { -1.0 } else { d.1 },
-                if d.2.is_nan() { -1.0 } else { d.2 })
-    }).collect();
-    let _ = NY;
-    Ok(format!("{{\"nx\":{NX},\"ny\":{NY},\"hypoxic_km2\":{:.0},\"cells\":[{}]}}",
-               g.hypoxic_area_km2(), cells.join(",")))
-}
-
-fn api_ring(body: &str) -> Result<String, String> {
-    let params = Params {
-        nutrient: num(body, "nutrient", 1.0).clamp(0.0, 4.0),
-        rim: num(body, "rim", 1.0).clamp(0.0, 4.0),
-        ..Params::default()
-    };
-    let years = num(body, "years", 60.0).clamp(1.0, 300.0);
-    let mut ring = crate::ring::Ring::new(params);
-    ring.run_years(years);
-    let frac = ring.year.rem_euclid(1.0);
-    ring.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
-    let nodes: Vec<String> = ring.diag().iter().map(|(name, o2, h2s)| {
-        format!("{{\"name\":{name:?},\"o2\":{o2:.0},\"h2s\":{h2s:.0}}}")
-    }).collect();
-    Ok(format!("{{\"nodes\":[{}]}}", nodes.join(",")))
-}
-
 fn api_assimilate(body: &str) -> Result<String, String> {
     let years = num(body, "years", 60.0).clamp(1.0, 300.0);
     let tau = num(body, "tau_days", 30.0).clamp(1.0, 3650.0);
@@ -424,7 +258,6 @@ fn api_assimilate(body: &str) -> Result<String, String> {
     Ok(format!("{{\"rows\":[{}],\"increment\":{:.1}}}",
                rows.join(","), r.mean_o2_increment))
 }
-
 
 fn api_enkf(body: &str) -> Result<String, String> {
     let members = num(body, "members", 24.0).clamp(8.0, 48.0) as usize;
@@ -438,26 +271,3 @@ fn api_enkf(body: &str) -> Result<String, String> {
                r.spread_o2_before, r.spread_o2_after))
 }
 
-fn api_wrecks(body: &str) -> Result<String, String> {
-    let years = num(body, "years", 60.0).clamp(1.0, 300.0);
-    let mut m = crate::model::Model::new(crate::config::Params {
-        nutrient: num(body, "nutrient", 1.0),
-        mixing: num(body, "mixing", 1.0),
-        bosphorus: num(body, "bosphorus", 1.0),
-        warming: num(body, "warming", 0.0),
-        rim: num(body, "rim", 1.0),
-        ..Default::default()
-    });
-    m.run_years(years);
-    let rows: Vec<String> = crate::wrecks::evaluate(&m.basin).iter()
-        .map(|w| format!(
-            "{{\"name\":\"{}\",\"depth\":{:.0},\"age\":{:.0},\"era\":\"{}\",\"o2\":{:.0},\"h2s\":{:.0},\"wood\":{:.3},\"iron\":{:.3},\"verdict\":\"{}\"}}",
-            w.name, w.depth_m, w.age_years, w.era, w.o2, w.h2s,
-            w.wood, w.iron, w.verdict))
-        .collect();
-    let prof: Vec<String> = crate::wrecks::wood_profile(&m.basin, 1500.0)
-        .iter().filter(|(z, _)| *z <= 400.0)
-        .map(|(z, f)| format!("[{z:.0},{f:.3}]")).collect();
-    Ok(format!("{{\"wrecks\":[{}],\"profile\":[{}]}}",
-               rows.join(","), prof.join(",")))
-}

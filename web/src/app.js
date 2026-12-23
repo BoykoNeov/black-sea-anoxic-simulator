@@ -988,3 +988,7 @@ REDRAW.forEach(f=>f()); syncInputs();
 const fromHash=applyHash();
 showPanel(!fromHash&&location.hash.slice(1)||'sec-cross',true);
 doRun();
+
+/* Served by the desktop program: it has tools this page does not. */
+if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname))
+  fetch('/api/health').then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.ok) $('toolsLink').hidden=false; }).catch(()=>{});

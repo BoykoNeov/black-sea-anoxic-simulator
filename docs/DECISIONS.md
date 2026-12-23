@@ -916,3 +916,52 @@ delta -1.45 mol/m2/yr, pH 8.29). D70 Varna Lake detailed
 installer packaging; native Win32 GUI deliberately not a
 separate implementation (drift risk), Inno Setup script in
 installer/.
+
+## D72 — Faster core (v0.47.0, 2026-12-23)
+Depth shapes are tabulated once per grid and the carbonate solver uses
+Newton steps.
+
+## D73 — Bosphorus plume and mixing that conserve tracers (v0.47.0)
+The old plume relaxed layers toward fixed values, which created and
+destroyed salt, oxygen and carbon. It is now an entraining plume with
+upwelling of the same volume. Convection merges unstable layers in one
+pass. Hypsometry is tabulated. Paleo years are 12 whole months; they
+used to add up to 10,678 years.
+
+## D74 — Consistent redox bookkeeping (v0.47.0)
+Oxygen, nitrogen, sulfur and alkalinity follow one stoichiometry, and P
+quota varies with supply. Recalibrated against the same anchors: 13 of
+13 pass. Known misfits are listed in PHYSICS.md; the
+main one is a suboxic layer of 7 m against 20-40 m observed.
+
+## D75 — Side models redone (v0.47.0)
+Oxygen and carbon budgets sum every process and close to rounding
+(D61, D69 used proxies). Particles follow a divergence-free gyre with
+beaching (D64: Varna numbers there are obsolete). Sea level now raises
+the inflow, 311 to 360 km3/yr at +50 cm; D63 had the sign wrong. The
+plume year follows the calendar, so the dead zone peaks in August (D58
+gave May). CFC/SF6 use real atmospheric histories (D55).
+
+## D76 — Mnemiopsis, zooplankton, anchovy (v0.47.0)
+Mnemiopsis mortality of 2.2 emptied the sea of zooplankton at any
+level; it is 0.5 now, and zooplankton survives low production. The
+anchovy index is normalised to the new values. Cold-event score counts
+6 points per metre.
+
+## D77 — Timelines settle first (v0.47.0)
+Runs from 1950 began with a 175 m chemocline that fell to 145 m in a
+few years, an artefact of the starting profile. They now settle for 30
+years under 1950 forcing.
+
+## D78 — Page rebuilt (v0.47.0)
+Source split into web/src and assembled by build.py. Panels are grouped
+in tabs, one at a time. The core runs in workers, so the page stays
+responsive and every long run can be cancelled. All charts share one
+toolkit: one unit per axis, legend, hover and keyboard values, data
+table, light and dark theme.
+
+## D79 — Local GUI serves the page (v0.47.0)
+The GUI had its own older copy of eleven panels with stale text and
+different forcing. It now serves web/index.html, and /tools holds the
+four native-only tools (D18 still holds: history matching is opt-in).
+The /api endpoints behind the removed panels are gone.

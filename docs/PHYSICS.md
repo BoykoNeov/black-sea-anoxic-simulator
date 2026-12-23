@@ -8,11 +8,13 @@ eddies, coast-to-interior exchange) are parameterised.
 
 ## State and grids
 
-Basin column 0–2,200 m (5 m cells to 300 m, stretching to 100 m in
-the abyss) and NW-shelf column 0–80 m (2 m cells). Tracers per
+Three columns: basin 0–2,200 m (5 m cells to 300 m, stretching to
+100 m in the abyss), NW shelf 0–80 m and Bulgarian coast 0–44 m
+(2 m cells). Tracers per
 column: temperature, salinity, O2, H2S, NO3, NH4, PO4, dissolved
 Mn(II), particulate MnO2, dissolved Fe(II), particulate Fe(III)
-oxyhydroxide, DIC and total alkalinity (umol/kg).
+oxyhydroxide, DIC, total alkalinity, S0, CH4, silicate and
+zooplankton (umol/kg).
 Time step 2 days, operator-split: surface forcing → Bosphorus plume
 → Rim exchange → implicit vertical diffusion → convective adjustment
 → biogeochemistry.
@@ -26,15 +28,18 @@ Time step 2 days, operator-split: surface forcing → Bosphorus plume
   the Cold Intermediate Layer, 1–4×10^-6 m2/s below it, suppressed
   where N2 is large:
 
-      Kz = (0.8e-6 + 1.3e-5 exp(-z/70)) / (1 + N2/6e-5)   [m2/s]
+      Kz = (0.8e-6 + 3.9e-5 cil(z)) / (1 + N2/3e-5)   [m2/s]
 
   plus a large Kz inside the seasonal mixed layer and a small
-  Rim-eddy term across the chemocline.
+  Rim-eddy term across the chemocline; `cil(z)` is a tabulated decay
+  with depth (`src/grid.rs`). Geothermal heat keeps the bottom ~450 m
+  mixed.
 - Diffusion is implicit (backward Euler, Thomas algorithm):
   unconditionally stable and conservative.
-- Convective adjustment mixes statically unstable pairs; with winter
-  surface cooling this forms the Cold Intermediate Layer
-  (core ~7.4 °C at ~68 m in the modern run; observed 7–8 °C, 50–100 m).
+- Convective adjustment merges unstable layers in one pass (pool
+  adjacent violators), which conserves every tracer. With winter
+  cooling it forms the Cold Intermediate Layer (core 7.6 °C at ~52 m
+  in the modern run; observed 7–8 °C, 50–100 m).
 
 ## Surface forcing
 
@@ -46,12 +51,13 @@ Time step 2 days, operator-split: surface forcing → Bosphorus plume
 
 ## Bosphorus plume
 
-Lower-layer inflow ~310 km3/yr, S≈38.5, T≈14.5 °C (Ünlüata et al.
-1990; upper outflow ~610 km3/yr, S≈18). The inflow entrains ambient
-water descending the slope; the model relaxes interior layers toward
-diluted-plume properties (T 9.3 °C, S 23.05, low O2) with a
-depth-dependent rate peaking in the deep intrusion and a weaker
-upper intrusion, giving deep renewal on a several-century timescale.
+Lower-layer inflow ~310 km3/yr, S≈36 at the shelf edge, T≈14 °C
+(Ünlüata et al. 1990; outflow ~590 km3/yr). The plume entrains water
+from the Cold Intermediate Layer and above (dilution of at least 5,
+larger for a weaker inflow), then settles where its density matches or
+sinks to the bed. The basin water is pushed up by the same volume, so
+salt and every other tracer are conserved. While the deep basin is much
+fresher than the plume, as after the reconnection, all of it sinks.
 
 ## Biogeochemistry
 
@@ -87,10 +93,10 @@ This catalytic cycle (Oguz et al. 2001; Yakushev et al. 2007) is
 what keeps O2 and H2S from touching. Fe(II) is capped by FeS
 precipitation, deep Mn(II) by MnCO3 precipitation above
 9 umol/kg; shelf sediments release Mn/Fe under hypoxia, rivers
-supply a surface source. Modern steady state: deep Mn2+ ~9.4
-umol/kg, MnO2 peak ~29 nmol/kg at ~132 m (observed ~50 nmol/kg in
-the upper redoxcline), deep Fe2+ ~0.08 umol/kg. Elemental sulfur
-(S0) fate is implicit.
+supply a surface source. Modern steady state: deep Mn2+ ~9.7
+umol/kg, MnO2 peak ~300 nmol/kg at ~132 m (observed ~50 nmol/kg in
+the upper redoxcline, so the model holds too much), deep Fe2+ ~0.4
+umol/kg.
 
 ## Carbonate system (DIC / alkalinity / pH)
 
@@ -106,11 +112,11 @@ timeline 310 ppm in 1950 to 430/600/850 ppm in 2100 by path).
 pH/pCO2/aragonite saturation are solved from DIC+TA including
 sulfide and ammonium alkalinity (Hiscock & Millero 2006), with
 Mehrbach/Dickson-Millero K1/K2, Dickson KB, Millero Kw, Weiss K0.
-Modern steady state: surface pH 8.19 (observed ~8.2), surface
-pCO2 ~490 uatm (supersaturated, as observed), deep DIC 4029 /
-TA 4399 umol/kg (observed ~4100 / ~4400), deep in-situ pH ~7.95
+After 300 modern years: surface pH 8.18 (observed ~8.2), surface
+pCO2 ~495 uatm (supersaturated, as observed), deep DIC 4097 /
+TA 4524 umol/kg (observed ~4100 / ~4400), deep in-situ pH 7.81
 (literature ~7.45 is at 25 C on the seawater scale). Surface pH
-in 2100: Recovery 8.30, Middle 8.17, Fossil 8.02.
+in 2099: Recovery 8.17, Middle 8.08, Fossil 7.97.
 
 ## Rim Current / eddies
 
@@ -123,21 +129,24 @@ them offshore and spreads Cold Intermediate Layer water basin-wide.
 
 | Quantity | Model | Observed |
 |---|---|---|
-| Chemocline depth | ~132 m | ~130–170 m interior |
+| Chemocline depth | 133 m | ~130–170 m interior |
+| Suboxic layer | 7 m | ~20–40 m |
 | O2 at 150 m | ~0 umol/kg | ~0 |
-| Bottom H2S | ~308 umol/kg | ~350–400 |
-| Deep T / S | 9.0 °C / 22.38 | 8.9–9.1 °C / 22–22.5 |
-| Anoxic volume | ~88% | ~90% |
-| CIL core | 7.4 °C at 68 m | 7–8 °C, 50–100 m |
-| Shelf bottom O2 (Sep) | ~129 umol/kg | hypoxic in bad years, esp. NW shelf |
-| Surface pH | 8.19 | ~8.2 |
-| Deep DIC / alkalinity | 4029 / 4399 umol/kg | ~4100 / ~4400 |
-| Deep Mn2+ | 9.4 umol/kg | ~6-10 |
-| MnO2 peak | 29 nmol/kg at 132 m | ~50 nmol/kg, upper redoxcline |
+| Bottom H2S | 399 umol/kg | ~350–400 |
+| Deep T / S | 9.0 °C / 22.24 | 8.9–9.1 °C / 22–22.5 |
+| Anoxic volume | 91% | ~90% |
+| CIL core | 7.6 °C at 52 m | 7–8 °C, 50–100 m |
+| Shelf bottom O2 (Sep) | 97 umol/kg | hypoxic in bad years, esp. NW shelf |
+| Coast bottom O2 (Sep) | 201 umol/kg | rarely hypoxic |
+| Surface / deep pH | 8.18 / 7.81 | ~8.2 / 7.6–7.8 |
+| Deep DIC / alkalinity | 4097 / 4524 umol/kg | ~4100 / ~4400 |
+| Deep Mn2+ | 9.7 umol/kg | ~8–10 |
+| MnO2 peak | ~300 nmol/kg at 132 m | ~50 nmol/kg, upper redoxcline |
 
-Scenario sanity: 1970s eutrophication drives September shelf-bottom
-O2 to ~0; pre-industrial keeps it >200; warming +3 °C shoals the
-chemocline and suffocates the shelf.
+Scenario sanity (60 years): 1970s eutrophication takes September
+shelf-bottom O2 to 3 and the coast to 60; pre-industrial keeps the
+shelf at 208; warming +3 °C suffocates the shelf (4) and moves the
+chemocline from 135 to 132 m.
 
 ## Parameter ensembles / uncertainty
 
@@ -203,11 +212,17 @@ remains the default everywhere; history matching is opt-in.
 - No 3-D circulation: Rim Current, eddies, coastal upwelling and
   isopycnal ventilation pathways are parameterised, so spatial
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
-- Timeline forcing is stylised from the known shape of Danube loads
+- Timelines settle for 30 years under 1950 forcing before they start.
+  Forcing is stylised from the known shape of Danube loads
   and warming, not a data-assimilated hindcast.
-- No explicit zooplankton or fish; production is a bulk rate law.
-  Mn(III) intermediates, S0/thiosulfate speciation and CaCO3
-  precipitation in surface water are not explicit.
+- Production is a bulk rate law; fish are an index. Mn(III),
+  thiosulfate and CaCO3 precipitation in surface water are not
+  explicit.
+- The suboxic layer is 7–8 m thick against 20–40 m observed; O2 at
+  60–80 m and PO4 just below the chemocline are low; the MnO2 peak is
+  too large.
+- Weak overturning leaves a uniform layer near 460–600 m that
+  measured profiles do not show.
 - Deep H2S inventory responds on millennial timescales; 150-year
   timeline runs show its direction, not its equilibrium.
 
@@ -226,15 +241,15 @@ with salinity squared — a freshwater lake has almost no sulfate and
 cannot go euxinic. The catastrophic variant seals the lake until a
 7.6 ka flood pulse (Ryan hypothesis).
 
-Results (gradual): deep salinity 3.5 -> 22.7, chemocline shoals to
-~92 m in the sapropel era then deepens to ~182 m at present
-(pre-industrial-like; modern eutrophication shoals it to 132 m),
-bottom H2S builds to ~270 umol/kg, sapropel burial proxy peaks
-~1.2 at 7 ka vs ~0.94 present, and sustained anoxia onset is
-~7.3 ka BP against the observed ~7.5-7.8 ka (Arthur & Dean 1998).
-The catastrophic variant onsets later (~6.8 ka in earlier tuning)
-because the flood pulse ventilates before anoxia rebuilds. Forcing
-shapes are stylised; treat onset agreement as encouraging, not proof.
+Results (gradual): deep salinity 3.5 -> 21.1, chemocline ~100 m at
+6 ka and 145 m at the end, bottom H2S peaks near 330 umol/kg around
+6.4 ka and ends at 214, sapropel burial proxy peaks at ~2.0 near 6.7 ka
+against 0.96 at present. Sustained anoxia starts at ~7,350 BP (gradual)
+or ~7,450 BP (flood), against ~7.5-7.8 ka observed (Arthur & Dean
+1998). In the synthetic core Unit II starts at ~7,600 BP, but Unit I
+at ~4,600 BP, earlier than the ~3 ka of real cores. Deep pH ends too
+high (~8.6) because deep DIC is still catching up. Forcing shapes are
+stylised; treat onset agreement as encouraging, not proof.
 
 Long-run numerics: dt = 30 days with biogeochemistry subcycled at
 <=5 days (its nutrient caps are dt-sensitive; implicit diffusion is
@@ -250,9 +265,9 @@ Third column (Varna/Burgas, 0-44 m) between the Danube shelf and
 the basin, with its own nutrient input (Kamchia + municipal
 wastewater, ~45% of the Danube-shelf load per area) and weaker
 exchange with the basin (Rim strength 0.55, volume ratio 0.05).
-Modern September bottom O2 ~184 umol/kg (healthy); under 1970s
-eutrophication it goes hypoxic (~33) while the NW shelf collapses
-to ~2. Coast O2 is in diagnostics, GUI, CLI and WASM (diag slot 27,
+Modern September bottom O2 ~201 umol/kg (healthy); under 1970s
+eutrophication it falls to the hypoxic limit (~60) while the NW
+shelf collapses to ~3. Coast O2 is in diagnostics, GUI, CLI and WASM (diag slot 27,
 profile appended in bs_run layout).
 
 ## Interannual variability
@@ -271,11 +286,12 @@ independent weather seeds and report `hypoxic_year_frac`
 
 Comb-jelly abundance 0-1 (`--mnemiopsis X`; timeline forcing:
 invasion 1982, outbreak peak 1990, Beroe control after ~1997,
-0.35 thereafter). Grazing release raises the export fraction
+0.35 thereafter). It eats zooplankton (loss rate 0.35 to 0.85 per
+unit at the outbreak). Grazing release raises the export fraction
 (+0.22 at outbreak) — less surface recycling, more sinking carbon —
 and an anchovy relative index combines Mnemiopsis pressure with
 shelf hypoxia. Trophic parameters are deliberately simple and
 documented as mushy; the module exists to reproduce the sign and
 rough magnitude of the 1980s crash and its biogeochemical feedback,
-not to forecast fish stocks. Timeline compare barely moves
-(Sep-2099 shelf O2 169/15/1).
+not to forecast fish stocks. Sep-2099 shelf O2 is 165 / 17 / 1 on
+the three paths; the anchovy index is 0.87 / 0.39 / 0.34.

@@ -1,8 +1,8 @@
 # Black Sea Anoxic Simulator — Rust physics core
 
 A structured, dependency-free Rust implementation of the Black Sea
-anoxic-sea simulator: two coupled 1-D columns (NW shelf + 2,200 m deep
-basin) with seasonal forcing, density-dependent mixing, an explicit
+anoxic-sea simulator: three coupled 1-D columns (NW shelf, Bulgarian
+coast, 2,200 m deep basin) with seasonal forcing, density-dependent mixing, an explicit
 nutrient cycle, redox chemistry, a Bosphorus inflow plume, sediment
 fluxes, and Rim-Current exchange. See `docs/PHYSICS.md` for equations,
 parameters, sources, and known limitations, and `docs/DECISIONS.md`
@@ -82,14 +82,15 @@ src/
   ensemble.rs     Latin-hypercube parameter ensembles, percentile
                   bands, Spearman sensitivities (parallel, seeded)
   history.rs      optional history matching vs observed anchors
-  gui.rs/gui.html local GUI server + embedded interface
+  gui.rs/gui.html local server for the page + observation tools
   bin/black-sea-gui.rs  double-clickable GUI executable
   io.rs           CSV output
 tests/validation.rs   EOS/solubility check values + model anchors
 docs/PHYSICS.md       equations, parameters, sources, limitations
 docs/DECISIONS.md     project history + decision log (read before changing things)
 docs/WASM.md          WebAssembly build: same Rust core in the browser
-web/                  black_sea.wasm + JS wrapper (+ base64 embed)
+web/src/              page source: markup, style, charts, logic, build.py
+web/, index.html      generated page, JS wrapper, base64 module
 ```
 
 ## Tests
@@ -122,18 +123,19 @@ bands for timeline mode. Same seed + member count = same ensemble, on
 any machine. Ranges and caveats: `docs/PHYSICS.md`.
 
 Example (Middle road, 64 members, seed 42): September 2099 shelf-bottom
-O2 median 23 umol/kg, p10-p90 1-127, with 69% of members hypoxic;
-chemocline median 118 m (98-148). Shelf O2 is most sensitive to
-sediment fluxes and Kz; chemocline depth overwhelmingly to Kz.
+O2 median 19 umol/kg, p10-p90 1-130, with 67% of members hypoxic;
+chemocline median 139 m (127-150). Shelf O2 is most sensitive to
+sediment fluxes; chemocline depth to the Rim Current, then Kz.
 
 ## GUI
 
 `black-sea-gui.exe` (or `black-sea gui`) starts a tiny server on
-127.0.0.1 with the interface embedded in the binary and opens it in
-your default browser: sliders + presets + profile chart, the three
-futures, the uncertainty ensemble with sensitivity bars, and optional
-history matching. All computation runs in Rust inside the exe; closing
-the console window stops it. Localhost only, fully offline.
+127.0.0.1 and opens the same page as the live version in your default
+browser. "Observation tools" at the top leads to four tools only the
+native program has, run on all processor cores: large ensembles,
+optional history matching, nudging toward the observed profile, and an
+ensemble Kalman filter. Closing the console window stops it. Localhost
+only, fully offline.
 
 ## History matching (optional)
 

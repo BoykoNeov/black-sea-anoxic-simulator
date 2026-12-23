@@ -13,10 +13,23 @@ D16). Numbers in the browser are the Rust numbers, bit for bit.
 This adds the `wasm32-unknown-unknown` target, builds the library
 as a `cdylib`, and refreshes `web/`:
 
-- `web/black_sea.wasm` — the module (~190 KB, zero imports)
+- `web/black_sea.wasm` — the module (zero imports; not in git)
 - `web/black-sea.js` — dependency-free JS wrapper (typed results)
 - `web/black-sea-base64.js` — generated base64 embed for
   single-file pages (no separate .wasm fetch needed)
+
+- `web/index.html` and `index.html` — the finished single-file page,
+  assembled by `web/src/build.py`
+
+Page source is in `web/src/`: `index.html` (markup and text),
+`style.css`, `charts.js` (chart toolkit) and `app.js` (page logic).
+Edit those, never the assembled pages, then run
+`python3 web/src/build.py`; the full script is needed only when the
+Rust core changes. The core is embedded once and runs in background
+workers, with separate workers for the game and the 10,000-year runs
+because those keep state. Without worker support the page computes on
+the main thread. The local GUI embeds the same page, so rebuild the
+page before the executables.
 
 No wasm-bindgen, no external crates: exports are plain
 `extern "C"` functions that fill a static f64 buffer in linear
@@ -59,13 +72,11 @@ can show progress and offer Cancel; `bs.ensemble(...)` and
 `bs.history(...)` block until done and suit small member counts
 or workers.
 
-## Parity check (verified 2026-12-14, Node)
+## Parity check (v0.47.0)
 
-`bs.validate()`: chemocline 132.5 m, Sep shelf O2 129.4, bottom
-H2S 307, surface pH 8.19, deep DIC 4029, deep Mn2+ 9.4 — identical
-to `black-sea validate`. `bs.compare(1)`: Sep-2099 shelf O2
-170 / 15 / 1, as the CLI.
-
+`bs.validate()` gives the numbers of `black-sea validate`: chemocline
+133 m, Sep shelf O2 97, bottom H2S 399, surface pH 8.18, deep DIC 4097,
+deep Mn2+ 9.7. `bs.compare(1)`: Sep-2099 shelf O2 165 / 17 / 1.
 
 ## v0.23.0 additions
 - `bs_argo(lon,lat,years,seed,park,profile_depth,noise,o2_drift)`:

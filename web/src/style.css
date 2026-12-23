@@ -30,7 +30,7 @@ a{color:var(--accent)}
 .subnav a:hover{background:var(--soft)} .subnav a.on{background:var(--accent);color:var(--on-accent)}
 
 button,select,input[type=text],input[type=number]{font:inherit;font-size:14px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 12px;min-height:36px}
-button{cursor:pointer;white-space:nowrap} button:hover:not(:disabled){border-color:var(--accent)} button:disabled{opacity:.5;cursor:default}
+a.btn{font-size:14px;border:1px solid var(--border);border-radius:6px;padding:6px 12px;text-decoration:none;color:var(--text);white-space:nowrap} button{cursor:pointer;white-space:nowrap} button:hover:not(:disabled){border-color:var(--accent)} button:disabled{opacity:.5;cursor:default}
 button.on{background:var(--soft);border-color:var(--accent);font-weight:600}
 button.run{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 button.run.busy{background:var(--surface);color:var(--text)}

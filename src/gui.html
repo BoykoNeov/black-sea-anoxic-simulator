@@ -1,486 +1,157 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Black Sea Anoxic Simulator</title>
-<style>
-:root{--bg:#0b1622;--panel:#122334;--panel2:#0f1e2e;--text:#e8f1f8;--muted:#9db4c6;
---accent:#3fa7d6;--o2:#4cc9f0;--h2s:#f4a259;--good:#7bd88f;--bad:#ef6f6c;--line:#23405a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);
-font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
-header{padding:20px 28px 8px}h1{margin:0;font-size:26px}h1 span{color:var(--accent)}
-.sub{color:var(--muted);margin-top:4px;max-width:900px}
-nav{display:flex;gap:8px;padding:14px 28px 0;flex-wrap:wrap}
-nav button{background:var(--panel);color:var(--muted);border:1px solid var(--line);
-border-radius:999px;padding:8px 18px;font-size:15px;cursor:pointer}
-nav button.on{background:var(--accent);color:#06222f;font-weight:600;border-color:var(--accent)}
-main{padding:18px 28px 40px;max-width:1240px}
-section{display:none}section.on{display:block}
-.grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
-@media(max-width:860px){.grid{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
-.card h2{margin:0 0 12px;font-size:17px}
-label{display:block;margin:14px 0 4px;color:var(--muted);font-size:13px}
-label b{color:var(--text);float:right;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:var(--accent)}
-select,input[type=number]{background:var(--panel2);color:var(--text);
-border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:15px}
-button.run{background:var(--accent);color:#06222f;border:0;border-radius:10px;
-padding:11px 22px;font-size:16px;font-weight:600;cursor:pointer;margin-top:18px}
-button.run:disabled{opacity:.45;cursor:wait}
-button.preset{background:var(--panel2);color:var(--text);border:1px solid var(--line);
-border-radius:999px;padding:6px 13px;margin:0 6px 8px 0;cursor:pointer;font-size:13px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
-.stat .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
-.stat .k{color:var(--muted);font-size:12.5px;margin-top:2px}
-canvas{width:100%;height:460px;display:block}
-canvas.short{height:320px}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
-td:first-child,th:first-child{text-align:left}
-th{color:var(--muted);font-weight:600;font-size:13px}
-.note{color:var(--muted);font-size:13.5px;margin-top:14px;max-width:900px}
-.status{min-height:24px;color:var(--muted);margin-top:12px}
-.bar{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin:5px 0}
-.bar .track{height:14px;background:var(--panel2);border-radius:7px;position:relative}
-.bar .fill{position:absolute;top:0;height:14px;border-radius:7px}
-.bar .name{color:var(--muted);font-size:13.5px;text-align:right}
-.bar .rho{font-variant-numeric:tabular-nums;font-size:13.5px}
-.legend{color:var(--muted);font-size:13px;margin-top:8px}
-.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin:0 6px 2px 14px}
-</style></head><body>
-<header>
-<h1>Black Sea <span>Anoxic Simulator</span></h1>
-<div class="sub">Two coupled columns — Danube shelf + 2,200 m basin — running in the
-Rust core inside this executable. Fully offline; this page is served from localhost.</div>
+<title>Observation tools · Black Sea anoxic simulator</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/">Black Sea <span>anoxic simulator</span></a>
+    <nav class="tabs" id="tabs" aria-label="Tools"></nav>
+    <div class="top-act"><button id="backBtn">Back to the simulator</button></div>
+  </div>
 </header>
-<nav>
-<button data-tab="drive" class="on">Drive it yourself</button>
-<button data-tab="futures">Three futures</button>
-<button data-tab="ensemble">Uncertainty ensemble</button>
-<button data-tab="history">History matching (optional)</button>
-<button data-tab="paleo">Paleo: Holocene reconnection</button>
-<button data-tab="section">x–z section to Bosphorus</button>
-<button data-tab="grid2d">Lat–lon grid map</button>
-<button data-tab="ring">Ring of coastal columns</button>
-<button data-tab="assimilate">Data assimilation</button>
-<button data-tab="enkf">EnKF</button>
-<button data-tab="wrecks">Shipwreck explorer</button>
-</nav>
-<main>
+<main class="page">
 
-<section id="drive" class="on">
-<div class="grid">
-<div class="card"><h2>Forcing</h2>
-<div id="presets"></div>
-<label>Danube nutrient load <b id="v-nutrient"></b></label>
-<input type="range" id="s-nutrient" min="0.2" max="3" step="0.05" value="1">
-<label>Winter mixing <b id="v-mixing"></b></label>
-<input type="range" id="s-mixing" min="0.3" max="2" step="0.05" value="1">
-<label>Bosphorus inflow <b id="v-bosphorus"></b></label>
-<input type="range" id="s-bosphorus" min="0" max="3" step="0.05" value="1">
-<label>Surface warming (°C) <b id="v-warming"></b></label>
-<input type="range" id="s-warming" min="-1" max="5" step="0.1" value="0">
-<label>Rim Current &amp; eddies <b id="v-rim"></b></label>
-<input type="range" id="s-rim" min="0" max="3" step="0.05" value="1">
-<label>Run length (years) <b id="v-years"></b></label>
-<input type="range" id="s-years" min="10" max="300" step="10" value="60">
-<button class="run" id="run-drive">Run simulation</button>
-<div class="status" id="status-drive"></div>
-</div>
-<div>
-<div class="stats" id="stats-drive"></div>
-<div class="card"><h2>Basin profile (September)</h2>
-<canvas id="chart-profile"></canvas>
-<div class="legend">Depth vs concentration:<i style="background:var(--o2)"></i>O₂
-<i style="background:var(--h2s)"></i>H₂S (µmol/kg), top 400 m</div></div>
-</div></div>
-<p class="note">Diagnostics are September values after the run length. Chemocline =
-first depth with O₂ &lt; 5 and H₂S &gt; 5 µmol/kg. Wreck integrity uses the
-oxygen-dependent decay model (Roman wreck 210 m, Greek merchant ~2,000 m).</p>
+<section class="pane" id="ensemble" data-nav="Ensemble">
+  <h2 tabindex="-1">Large ensembles</h2>
+  <p class="intro">Nine uncertain parameters are drawn from their plausible ranges and the years 1950 to 2099 are run for
+  each draw, on all processor cores. The bands show parameter uncertainty only. They are not confidence intervals.</p>
+  <div class="panel">
+    <div class="bar">
+      <label class="num">Path <select id="ensPath"><option value="recovery">Recovery</option><option value="middle" selected>Middle road</option><option value="fossil">Fossil and fertiliser</option></select></label>
+      <label class="num">Members <select id="ensMembers"><option>12</option><option selected>24</option><option>48</option><option>64</option></select></label>
+      <label class="num">Seed <input type="number" id="ensSeed" value="42" min="1" max="999999"></label>
+      <button class="run" id="ensRun">Run ensemble</button>
+    </div>
+    <div class="status" id="ensStatus" aria-live="polite">Not run yet.</div>
+    <canvas id="ensChart" width="1000" height="160" role="img" aria-label="Shelf oxygen and chemocline depth, median and 10 to 90 percent band"></canvas>
+    <div id="ensTable" class="scroll"></div>
+    <div class="two" id="ensSens" hidden>
+      <div><h3>What sets shelf oxygen in 2099</h3><div id="sensShelf"></div></div>
+      <div><h3>What sets the chemocline in 2099</h3><div id="sensChem"></div></div>
+    </div>
+    <p class="hint" id="sensNote" hidden>Spearman rank correlation, −1 to +1.</p>
+  </div>
 </section>
 
-<section id="futures">
-<div class="card"><h2>1950–2100: Recovery vs Middle road vs Fossil &amp; fertiliser</h2>
-<label>Rim Current <b id="v-rim2"></b></label>
-<input type="range" id="s-rim2" min="0" max="3" step="0.05" value="1" style="max-width:320px">
-<br><button class="run" id="run-compare">Run all three futures</button>
-<div class="status" id="status-compare"></div>
-<canvas id="chart-futures" class="short"></canvas>
-<div class="legend">September shelf-bottom O₂ (µmol/kg):
-<i style="background:#7bd88f"></i>Recovery<i style="background:#f4d35e"></i>Middle road
-<i style="background:#ef6f6c"></i>Fossil &amp; fertiliser</div>
-<div id="table-compare" style="margin-top:16px"></div></div>
-<p class="note">Shared history: nutrient load peaks at 2.4× in 1988, collapses after
-1989; warming −0.9 °C (1950) to +0.6 °C (2025), then the paths diverge. Stylised
-forcing, not a data-assimilated hindcast.</p>
+<section class="pane" id="history" data-nav="History matching" hidden>
+  <h2 tabindex="-1">Which runs agree with observations?</h2>
+  <p class="intro">Optional: other results never use this step. Each member is compared with observed values for 1988 and 2025, allowing
+  for measurement and model error. Members whose worst misfit is above the limit are ruled out. The rest are not proved
+  right, only not ruled out.</p>
+  <div class="panel">
+    <div class="bar">
+      <label class="num">Members <select id="hisMembers"><option>24</option><option selected>48</option><option>64</option></select></label>
+      <label class="num">Misfit limit <select id="hisCutoff"><option>2</option><option>2.5</option><option selected>3</option><option>3.5</option></select></label>
+      <button class="run" id="hisRun">Run history matching</button>
+    </div>
+    <div class="status" id="hisStatus" aria-live="polite">Not run yet. Three paths are run for every member, so this takes a while.</div>
+    <div id="hisOut" class="scroll"></div>
+  </div>
 </section>
 
-<section id="ensemble">
-<div class="card"><h2>Parameter-uncertainty ensemble</h2>
-<label>Future path</label>
-<select id="ens-path"><option value="recovery">Recovery</option>
-<option value="middle" selected>Middle road</option>
-<option value="fossil">Fossil &amp; fertiliser</option></select>
-<label>Members (Latin hypercube, seed 42)</label>
-<select id="ens-members"><option>12</option><option selected>24</option>
-<option>48</option><option>64</option></select>
-<br><button class="run" id="run-ensemble">Run ensemble</button>
-<div class="status" id="status-ensemble"></div>
-<canvas id="chart-ensemble" class="short"></canvas>
-<div class="legend">September shelf-bottom O₂: p10–p90 band, median line</div>
-<div id="table-ensemble" style="margin-top:16px"></div>
-<div class="grid" style="margin-top:20px">
-<div><h2 style="font-size:16px">Sensitivity: shelf O₂ 2099</h2><div id="sens-shelf"></div></div>
-<div><h2 style="font-size:16px">Sensitivity: chemocline 2099</h2><div id="sens-chem"></div></div>
-</div></div>
-<p class="note">Nine uncertain parameters (nutrient, mixing, Bosphorus, Rim, warming
-offset, interior Kz, production, Martin b, sediment fluxes) sampled over plausible
-ranges. Bands are parameter uncertainty only — judgement-based ranges, not
-confidence intervals. Spearman ρ shows which uncertainty actually matters.</p>
+<section class="pane" id="assimilate" data-nav="Nudging" hidden>
+  <h2 tabindex="-1">Nudging toward the observed profile</h2>
+  <p class="intro">Temperature, salinity, oxygen and sulfide are pulled gently toward the observed profile. The size of the pull
+  the model needs shows where it is biased.</p>
+  <div class="panel">
+    <div class="bar">
+      <label class="num">Years <input type="number" id="asYears" value="60" min="1" max="300"></label>
+      <label class="num">Time scale, days <input type="number" id="asTau" value="30" min="1" max="3650"></label>
+      <button class="run" id="asRun">Run nudging</button>
+    </div>
+    <div class="status" id="asStatus" aria-live="polite">Not run yet.</div>
+    <div id="asOut" class="scroll"></div>
+  </div>
 </section>
 
-<section id="history">
-<div class="card"><h2>History matching — constrain against observations (optional)</h2>
-<p class="note" style="margin-top:0">The ensemble above is unconstrained by default.
-This optional step scores each member against observed anchors (Sep 1988/2025:
-chemocline, bottom H₂S, anoxic volume, CIL, deep T/S, O₂ at 150 m, shelf O₂) with an
-implausibility metric that includes a structural-discrepancy allowance, and keeps
-members that are <i>not ruled out yet</i> (worst I &lt; cutoff). Compare the retained
-bands with the full ensemble to see what observations actually teach.</p>
-<label>Members per path</label>
-<select id="hist-members"><option>24</option><option selected>48</option><option>64</option></select>
-<label>Implausibility cutoff</label>
-<select id="hist-cutoff"><option>2</option><option>2.5</option><option selected>3</option><option>3.5</option></select>
-<br><button class="run" id="run-history">Run history matching</button>
-<div class="status" id="status-history"></div>
-<div id="out-history"></div></div>
-</section>
-
-<section id="paleo">
-<div class="card"><h2>10,000 BP → present: lake to anoxic sea</h2>
-<p class="note" style="margin-top:0">Starts as a freshwater lake; Mediterranean water
-spills through the Bosphorus from ~9.0 ka BP, salinising the deep basin until anoxia
-and sapropel deposition begin (~7.5 ka observed). Gradual spillover vs the catastrophic
-flood hypothesis. A full run takes a few seconds in the Rust core.</p>
-<label>Reconnection style</label>
-<select id="paleo-style"><option value="0">Gradual spillover</option>
-<option value="1">Catastrophic flood (7.6 ka)</option></select>
-<br><button class="run" id="run-paleo">Run 10,000 years</button>
-<div class="status" id="status-paleo"></div>
-<div class="stats" id="stats-paleo"></div>
-<canvas id="chart-paleo"></canvas>
-<p class="note">Orange: bottom H₂S (µmol/kg). Blue: deep salinity ×10. Green: sapropel
-burial index ×100. X axis: years BP.</p></div>
-</section>
-
-<section id="section">
-<div class="card"><h2>2-D section: NW shelf → Varna → basin centre → Bosphorus</h2>
-<p class="note" style="margin-top:0">Nine coupled columns with real bathymetry,
-lateral exchange and Bosphorus plume spreading. Colour: O₂ (blue) / H₂S (orange)
-by depth along the transect.</p>
-<label>Nutrient load <b id="v-nutrient2">1.00×</b></label>
-<input type="range" id="s-nutrient2" min="0.2" max="3" step="0.05" value="1">
-<br><button class="run" id="run-section">Run section (60 yr)</button>
-<div class="status" id="status-section"></div>
-<canvas id="chart-section" style="height:420px"></canvas>
-<div id="table-section" style="margin-top:12px"></div></div>
-</section>
-
-<section id="grid2d">
-<div class="card"><h2>Lat–lon column grid (10×7)</h2>
-<p class="note" style="margin-top:0">Top-down bottom-O₂ map. Hypoxic NW-shelf
-area vs observed dead zone 3,500 km² (1973) → 30,000 km² (1978) → ~40,000 km² peak (1990). Slow run.</p>
-<label>Nutrient load <b id="v-nutrient3">1.00×</b></label>
-<input type="range" id="s-nutrient3" min="0.2" max="3" step="0.05" value="1">
-<br><button class="run" id="run-grid2d">Run grid (40 yr)</button>
-<div class="status" id="status-grid2d"></div>
-<canvas id="chart-grid2d" style="height:380px"></canvas>
-<div id="table-grid2d" style="margin-top:12px"></div></div>
-</section>
-
-<section id="ring">
-<div class="card"><h2>Ring of coastal columns + basin centre</h2>
-<label>Nutrient load <b id="v-nutrient4">1.00×</b></label>
-<input type="range" id="s-nutrient4" min="0.2" max="3" step="0.05" value="1">
-<br><button class="run" id="run-ring">Run ring (60 yr)</button>
-<div class="status" id="status-ring"></div>
-<div id="table-ring" style="margin-top:12px"></div></div>
-</section>
-
-<section id="assimilate">
-<div class="card"><h2>Data assimilation (nudging to observed profile)</h2>
-<p class="note" style="margin-top:0">Newtonian relaxation of basin T/S/O₂/H₂S
-toward the composite observed profile. Increment size = model-bias diagnostic.</p>
-<br><button class="run" id="run-assimilate">Run assimilation (60 yr, τ=30 d)</button>
-<div class="status" id="status-assimilate"></div>
-<div id="table-assimilate" style="margin-top:12px"></div></div>
-</section>
-
-<section id="wrecks">
-<div class="card"><h2>Shipwreck preservation explorer</h2>
-<p class="note" style="margin-top:0">Wood decay needs oxygen (shipworm + microbes);
-H₂S inhibits borers but iron corrodes fastest in the suboxic zone. Below the
-chemocline (~130 m) wooden wrecks survive millennia — Sinop D still stands
-with mast and rudders. Uses the Drive-it-yourself forcing sliders.</p>
-<br><button class="run" id="run-wrecks">Evaluate wrecks</button>
-<div class="status" id="status-wrecks"></div>
-<div id="table-wrecks" style="margin-top:12px"></div>
-<canvas id="chart-wrecks" width="640" height="260" style="max-width:100%"></canvas>
-<p class="note">Wood survival of a 1,500-year wreck vs depth — the preservation
-cliff at the chemocline.</p></div>
-</section>
-
-<section id="enkf">
-<div class="card"><h2>Ensemble Kalman filter</h2>
-<p class="note" style="margin-top:0">24 perturbed-parameter members, yearly
-stochastic EnKF updates against the observed composite profile.</p>
-<br><button class="run" id="run-enkf">Run EnKF (24 members, 20 yr)</button>
-<div class="status" id="status-enkf"></div>
-<div id="table-enkf" style="margin-top:12px"></div></div>
+<section class="pane" id="enkf" data-nav="Kalman filter" hidden>
+  <h2 tabindex="-1">Ensemble Kalman filter</h2>
+  <p class="intro">Members with different parameters are corrected once a year with the observed profile, each weighted by how
+  much the members disagree.</p>
+  <div class="panel">
+    <div class="bar">
+      <label class="num">Members <input type="number" id="ekMembers" value="24" min="8" max="48"></label>
+      <label class="num">Years <input type="number" id="ekYears" value="20" min="1" max="60"></label>
+      <button class="run" id="ekRun">Run filter</button>
+    </div>
+    <div class="status" id="ekStatus" aria-live="polite">Not run yet.</div>
+    <div id="ekOut" class="scroll"></div>
+  </div>
 </section>
 
 </main>
+<script src="/charts.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
- document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.tab));});
-const sliders=['nutrient','mixing','bosphorus','warming','rim','years','rim2','nutrient2','nutrient3','nutrient4'];
-function syncLabels(){for(const k of sliders){const s=$('s-'+k);if(!s)continue;
- $('v-'+k).textContent=(k==='warming'?(+s.value).toFixed(1)+' °C':
-  k==='years'?s.value+' yr':(+s.value).toFixed(2)+'×');}}
-sliders.forEach(k=>{const s=$('s-'+k);if(s)s.oninput=syncLabels});syncLabels();
-const presets={Modern:{nutrient:1,mixing:1,bosphorus:1,warming:0,rim:1},
- '1970s eutrophication':{nutrient:2.3,mixing:1,bosphorus:1,warming:0,rim:1},
- 'Pre-industrial':{nutrient:.45,mixing:1.1,bosphorus:1,warming:-.5,rim:1},
- 'Warming +3°C':{nutrient:1.2,mixing:.65,bosphorus:1,warming:3,rim:1},
- 'Open strait':{nutrient:1,mixing:1.5,bosphorus:2.4,warming:0,rim:1},
- 'Closed strait':{nutrient:1,mixing:.9,bosphorus:.05,warming:0,rim:1}};
-for(const[name,p]of Object.entries(presets)){const b=document.createElement('button');
- b.className='preset';b.textContent=name;b.onclick=()=>{for(const k in p)$('s-'+k).value=p[k];
- syncLabels();runDrive()};$('presets').appendChild(b)}
-async function post(path,body,statusEl,btn){
- btn.disabled=true;const t0=performance.now();
- statusEl.textContent='Running in the Rust core…';
- try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(body)});const j=await r.json();
-  if(j.error)throw new Error(j.error);
-  statusEl.textContent='Done in '+((performance.now()-t0)/1000).toFixed(1)+' s.';
-  return j}catch(e){statusEl.textContent='Error: '+e.message;throw e}
- finally{btn.disabled=false}}
-function stat(v,k){return `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`}
-function axes(ctx,W,H,x0,x1,y0,y1,xlab,ylab){
- ctx.strokeStyle='#23405a';ctx.fillStyle='#9db4c6';ctx.font='12px system-ui';
- ctx.strokeRect(56,14,W-76,H-56);
- for(let i=0;i<=4;i++){const x=56+(W-76)*i/4,v=x0+(x1-x0)*i/4;
-  ctx.fillText(v.toFixed(0),x-8,H-24);
-  const y=14+(H-56)*i/4,w=y0+(y1-y0)*i/4;ctx.fillText(w.toFixed(0),8,y+4)}
- ctx.fillText(xlab,W/2-40,H-6);ctx.save();ctx.translate(14,H/2);
- ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(ylab,0,0);ctx.restore();
- return{x:v=>56+(W-76)*(v-x0)/(x1-x0),y:v=>14+(H-56)*(v-y0)/(y1-y0)}}
-function setupCanvas(c){const dpr=devicePixelRatio||1,r=c.getBoundingClientRect();
- c.width=r.width*dpr;c.height=r.height*dpr;const ctx=c.getContext('2d');
- ctx.scale(dpr,dpr);return[ctx,r.width,r.height]}
-async function runDrive(){
- const body={};for(const k of['nutrient','mixing','bosphorus','warming','rim','years'])
-  body[k]=+$('s-'+k).value;
- const j=await post('/api/run',body,$('status-drive'),$('run-drive'));
- const d=j.diag;
- $('stats-drive').innerHTML=
-  stat(d.chemocline.toFixed(0)+' m','chemocline')+
-  stat(d.shelf_o2.toFixed(0),'NW shelf bottom O₂ Sep')+
-  stat(d.coast_o2.toFixed(0),'Bulgarian coast O₂ Sep')+
-  stat('0–'+d.fish.toFixed(0)+' m','fish habitat (O₂>60)')+
-  stat(d.bottom_h2s.toFixed(0),'bottom H₂S (µmol/kg)')+
-  stat(d.anoxic_pct.toFixed(0)+'%','anoxic volume')+
-  stat(d.cil_temp.toFixed(1)+' °C','CIL core at '+d.cil_depth.toFixed(0)+' m')+
-  stat(j.roman_wreck.toFixed(0)+'%','Roman wreck integrity (210 m)')+
-  stat(j.greek_wreck.toFixed(0)+'%','Greek wreck integrity (2,000 m)')+
-  stat(d.surface_ph.toFixed(2),'surface pH (deep '+d.deep_ph.toFixed(2)+')')+
-  stat(d.surface_pco2.toFixed(0)+' µatm','surface pCO₂, Ω_arag '+d.omega_arag.toFixed(1))+
-  stat(d.deep_mn2.toFixed(1),'deep Mn²⁺ (µmol/kg), MnO₂ peak at '+d.mno2_depth.toFixed(0)+' m')+
-  stat(d.deep_dic.toFixed(0),'deep DIC (µmol/kg), alkalinity '+d.deep_alk.toFixed(0));
- const[ctx,W,H]=setupCanvas($('chart-profile'));
- const p=j.profile,maxC=Math.max(320,...p.h2s.slice(0,80));
- const a=axes(ctx,W,H,0,maxC,0,400,'µmol/kg','depth (m)');
- const line=(vals,color)=>{ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.beginPath();
-  let started=false;for(let i=0;i<p.z.length;i++){if(p.z[i]>400)break;
-   const x=a.x(vals[i]),y=a.y(p.z[i]);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}
-  ctx.stroke()};
- line(p.o2,'#4cc9f0');line(p.h2s,'#f4a259');
- // Observed composite (Knorr/Yakushev): dots vs model lines.
- const dots=(vals,color)=>{ctx.fillStyle=color;
-  j.observed.z.forEach((z,i)=>{if(z>400)return;
-   ctx.beginPath();ctx.arc(a.x(vals[i]),a.y(z),3,0,7);ctx.fill()})};
- dots(j.observed.o2,'#bdeaff');dots(j.observed.h2s,'#ffd9b3');
- ctx.fillStyle='#9db4c6';
- ctx.fillText('dots: observed composite (Knorr 1988/2001, Yakushev)',62,28);
- ctx.strokeStyle='#9db4c6';ctx.setLineDash([5,5]);ctx.beginPath();
- ctx.moveTo(56,a.y(d.chemocline));ctx.lineTo(W-20,a.y(d.chemocline));ctx.stroke();
- ctx.setLineDash([]);ctx.fillStyle='#9db4c6';
- ctx.fillText('chemocline '+d.chemocline.toFixed(0)+' m',62,a.y(d.chemocline)-6);}
-$('run-drive').onclick=()=>runDrive().catch(()=>{});
-$('run-compare').onclick=async()=>{
- const j=await post('/api/compare',{rim:+$('s-rim2').value},
-  $('status-compare'),$('run-compare')).catch(()=>null);if(!j)return;
- const colors=['#7bd88f','#f4d35e','#ef6f6c'];
- const[ctx,W,H]=setupCanvas($('chart-futures'));
- const maxY=Math.max(160,...j.paths.flatMap(p=>p.shelf_o2));
- const a=axes(ctx,W,H,1950,2100,0,maxY,'year','shelf O₂');
- ctx.strokeStyle='#ef6f6c';ctx.setLineDash([4,4]);ctx.beginPath();
- ctx.moveTo(56,a.y(60));ctx.lineTo(W-20,a.y(60));ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle='#ef6f6c';ctx.fillText('hypoxia 60',W-110,a.y(60)-6);
- j.paths.forEach((p,i)=>{ctx.strokeStyle=colors[i];ctx.lineWidth=2.4;ctx.beginPath();
-  p.years.forEach((yr,k)=>{const x=a.x(yr),y=a.y(p.shelf_o2[k]);
-   k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()});
- const row=(label,f)=>`<tr><td>${label}</td>${j.paths.map(p=>`<td>${f(p)}</td>`).join('')}</tr>`;
- $('table-compare').innerHTML=`<table><tr><th>September 2099</th>
-  ${j.paths.map(p=>`<th>${p.name}</th>`).join('')}</tr>
-  ${row('Shelf bottom O₂ (µmol/kg)',p=>p.shelf_o2.at(-1).toFixed(0))}
-  ${row('Chemocline (m)',p=>p.chemocline.at(-1).toFixed(0))}
-  ${row('Fish habitat (m)',p=>'0–'+p.diag.fish.toFixed(0))}
-  ${row('Bottom H₂S (µmol/kg)',p=>p.bottom_h2s.at(-1).toFixed(0))}
-  ${row('Roman wreck integrity',p=>p.roman_wreck.toFixed(0)+'%')}</table>`};
-function sensBars(el,items){el.innerHTML=items.map(s=>{
- const w=Math.abs(s.rho)*50,left=s.rho<0?50-w:50;
- return `<div class="bar"><div class="name">${s.name}</div>
- <div class="track"><div class="fill" style="left:${left}%;width:${w}%;
- background:${s.rho<0?'#ef6f6c':'#4cc9f0'}"></div></div>
- <div class="rho">${s.rho>=0?'+':''}${s.rho.toFixed(2)}</div></div>`}).join('')}
-function bandTable(t,title){return `<h3 style="margin:14px 0 6px;font-size:15px">${title}
- — hypoxic members ${t.hypoxic_pct}%</h3><table><tr><th>Sep 2099</th><th>p10</th>
- <th>median</th><th>p90</th></tr>${t.rows.map(r=>
- `<tr><td>${r.label}</td><td>${r.p10}</td><td><b>${r.p50}</b></td><td>${r.p90}</td></tr>`).join('')}</table>`}
-$('run-ensemble').onclick=async()=>{
- const j=await post('/api/ensemble',{path:$('ens-path').value,
-  members:+$('ens-members').value,seed:42},
-  $('status-ensemble'),$('run-ensemble')).catch(()=>null);if(!j)return;
- const b=j.bands,[ctx,W,H]=setupCanvas($('chart-ensemble'));
- const maxY=Math.max(160,...b.shelf_o2.p90);
- const a=axes(ctx,W,H,1950,2100,0,maxY,'year','shelf O₂');
- ctx.fillStyle='rgba(76,201,240,.25)';ctx.beginPath();
- b.years.forEach((yr,k)=>{const x=a.x(yr),y=a.y(b.shelf_o2.p90[k]);
-  k?ctx.lineTo(x,y):ctx.moveTo(x,y)});
- [...b.years].reverse().forEach((yr,i)=>{const k=b.years.length-1-i;
-  ctx.lineTo(a.x(yr),a.y(b.shelf_o2.p10[k]))});
- ctx.closePath();ctx.fill();
- ctx.strokeStyle='#4cc9f0';ctx.lineWidth=2.4;ctx.beginPath();
- b.years.forEach((yr,k)=>{const x=a.x(yr),y=a.y(b.shelf_o2.p50[k]);
-  k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
- $('table-ensemble').innerHTML=bandTable(j.table,j.path+' — '+j.members+' members');
- sensBars($('sens-shelf'),j.sens_shelf);sensBars($('sens-chem'),j.sens_chemocline)};
-$('run-history').onclick=async()=>{
- const j=await post('/api/history',{members:+$('hist-members').value,
-  cutoff:+$('hist-cutoff').value,seed:42},
-  $('status-history'),$('run-history')).catch(()=>null);if(!j)return;
- $('out-history').innerHTML=
- `<p><b>Retained ${j.retained} of ${j.members} members</b> (worst implausibility &lt; ${j.cutoff}).</p>
-  <h3 style="font-size:15px">Anchors</h3><table><tr><th>anchor</th><th>observed</th>
-  <th>σ total</th><th>members rejected</th></tr>
-  ${j.anchors.map(a=>`<tr><td>${a.name}</td><td>${a.observed}</td><td>${a.sigma}</td>
-  <td>${a.rejected}</td></tr>`).join('')}</table>
-  <h3 style="font-size:15px">What observations teach</h3>
-  <table><tr><th>parameter</th><th>prior</th><th>retained</th><th>median</th></tr>
-  ${j.constraints.map(c=>`<tr><td>${c.name}</td><td>[${c.prior.join(', ')}]</td>
-  <td>[${c.retained.join(', ')}]</td><td>${c.median}</td></tr>`).join('')}</table>
-  ${j.paths.map(p=>bandTable(p.all,p.name+' — all members')+
-                    bandTable(p.retained,p.name+' — history-matched')).join('')}`};
-runDrive().catch(()=>{});
-$('run-paleo').onclick=async()=>{
- const j=await post('/api/paleo',{catastrophic:+$('paleo-style').value,inflow:1},
-  $('status-paleo'),$('run-paleo')).catch(()=>null);if(!j)return;
- const d=j.diag;
- $('stats-paleo').innerHTML=
-  stat(j.onset_bp?Math.round(j.onset_bp).toLocaleString()+' BP':'never','anoxia onset (observed ~7,500 BP)')+
-  stat(d.chemocline.toFixed(0)+' m','present chemocline')+
-  stat(d.bottom_h2s.toFixed(0),'present bottom H₂S (µmol/kg)')+
-  stat(d.deep_sal.toFixed(1),'present deep salinity')+
-  stat(d.surface_ph.toFixed(2),'present surface pH');
- const[ctx,W,H]=setupCanvas($('chart-paleo'));
- const a=axes(ctx,W,H,10000,0,0,400,'years BP','');
- const line=(vals,color,scale=1)=>{ctx.strokeStyle=color;ctx.lineWidth=2.4;
-  ctx.beginPath();j.bp.forEach((bp,i)=>{const x=a.x(bp),y=a.y(Math.min(400,vals[i]*scale));
-  i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()};
- line(j.bottom_h2s,'#f4a259');line(j.deep_sal,'#4cc9f0',10);line(j.burial,'#7bd88f',100);};
-$('run-section').onclick=async()=>{
- const j=await post('/api/section',{nutrient:+$('s-nutrient2').value,years:60},
-  $('status-section'),$('run-section')).catch(()=>null);if(!j)return;
- const[ctx,W,H]=setupCanvas($('chart-section'));
- const totalW=j.nodes.reduce((s,n)=>s+n.width,0);
- const maxD=600;let x=56;
- const yOf=z=>14+(H-56)*Math.min(z,maxD)/maxD;
- for(const n of j.nodes){
-  const w=(W-76)*n.width/totalW;
-  for(let i=0;i<n.z.length;i++){
-   if(n.z[i]>maxD)break;
-   const o2=n.o2[i],h2s=n.h2s[i];
-   ctx.fillStyle=h2s>5?`rgba(244,162,89,${Math.min(1,h2s/300)})`
-     :`rgba(76,201,240,${Math.min(1,o2/300)})`;
-   const y1=yOf(n.z[i]),y2=yOf(i+1<n.z.length?n.z[i+1]:n.depth);
-   ctx.fillRect(x,y1,Math.max(1,w-1),Math.max(1,y2-y1));}
-  ctx.fillStyle='#9db4c6';ctx.font='10px system-ui';
-  ctx.save();ctx.translate(x+w/2,H-40);ctx.rotate(-0.5);
-  ctx.textAlign='right';ctx.fillText(n.name,0,0);ctx.restore();
-  x+=w;}
- ctx.fillStyle='#9db4c6';ctx.fillText('0 m',8,20);
- ctx.fillText(maxD+' m',8,H-48);
- $('table-section').innerHTML='<table><tr><th>Node</th><th>Depth</th>'+
-  '<th>Chemocline</th><th>Bottom O₂</th><th>Bottom H₂S</th></tr>'+
-  j.nodes.map(n=>`<tr><td>${n.name}</td><td>${n.depth} m</td>`+
-   `<td>${n.chemocline} m</td><td>${n.bottom_o2}</td>`+
-   `<td>${n.bottom_h2s}</td></tr>`).join('')+'</table>';};
-$('run-grid2d').onclick=async()=>{
- const j=await post('/api/grid2d',{nutrient:+$('s-nutrient3').value,years:40},
-  $('status-grid2d'),$('run-grid2d')).catch(()=>null);if(!j)return;
- const[ctx,W,H]=setupCanvas($('chart-grid2d'));
- const cw=(W-40)/j.nx,ch=(H-40)/j.ny;
- j.cells.forEach((c,k)=>{const x=20+(k%j.nx)*cw,y=20+Math.floor(k/j.nx)*ch;
-  if(c.depth<=0){ctx.fillStyle='#2a2f36';}
-  else if(c.h2s>5){ctx.fillStyle=`rgba(244,162,89,${Math.min(1,c.h2s/300)})`;}
-  else{ctx.fillStyle=`rgba(76,201,240,${Math.min(1,c.o2/300)})`;}
-  ctx.fillRect(x,y,cw-2,ch-2);
-  if(c.depth>0){ctx.fillStyle='#0b1220';ctx.font='11px system-ui';
-   ctx.fillText(Math.round(c.o2),x+6,y+18);}});
- $('table-grid2d').innerHTML='<p>Hypoxic NW-shelf area: <b>'+
-  Math.round(j.hypoxic_km2).toLocaleString()+' km²</b> '+
-  '(observed dead zone 3,500 km² in 1973, 30,000 km² in 1978, ~40,000 km² peak in 1990; '+
-  'grid cells are coarse, ~6,400 km² each, coastal cells counted fractionally)</p>';};
-$('run-ring').onclick=async()=>{
- const j=await post('/api/ring',{nutrient:+$('s-nutrient4').value,years:60},
-  $('status-ring'),$('run-ring')).catch(()=>null);if(!j)return;
- $('table-ring').innerHTML='<table><tr><th>Node</th><th>Bottom O₂</th>'+
-  '<th>Bottom H₂S</th></tr>'+j.nodes.map(n=>
-  `<tr><td>${n.name}</td><td>${n.o2}</td><td>${n.h2s}</td></tr>`).join('')+
-  '</table>';};
-$('run-assimilate').onclick=async()=>{
- const j=await post('/api/assimilate',{years:60,tau_days:30},
-  $('status-assimilate'),$('run-assimilate')).catch(()=>null);if(!j)return;
- $('table-assimilate').innerHTML='<table><tr><th>Field</th><th>Free RMSE</th>'+
-  '<th>Assimilated RMSE</th></tr>'+j.rows.map(r=>
-  `<tr><td>${r.field}</td><td>${r.free}</td><td>${r.assim}</td></tr>`).join('')+
-  '</table><p>Mean |O₂ nudging increment|: '+j.increment+
-  ' µmol/kg/yr</p>';};
-$('run-wrecks').onclick=async()=>{
- const j=await post('/api/wrecks',{years:60,nutrient:+$('s-nutrient').value,
-  mixing:+$('s-mixing').value,bosphorus:+$('s-bosphorus').value,
-  warming:+$('s-warming').value,rim:+$('s-rim').value},
-  $('status-wrecks'),$('run-wrecks')).catch(()=>null);if(!j)return;
- let h='<table><tr><th>Wreck</th><th>Depth</th><th>Age</th><th>O₂</th><th>H₂S</th><th>Wood</th><th>Iron</th><th>Verdict</th></tr>';
- for(const w of j.wrecks)h+='<tr><td>'+w.name+' ('+w.era+')</td><td>'+w.depth+' m</td><td>'+w.age+' y</td><td>'+w.o2+'</td><td>'+w.h2s+'</td><td>'+Math.round(w.wood*100)+'%</td><td>'+Math.round(w.iron*100)+'%</td><td>'+w.verdict+'</td></tr>';
- $('table-wrecks').innerHTML=h+'</table>';
- const c=$('chart-wrecks'),x=c.getContext('2d');x.clearRect(0,0,640,260);
- x.strokeStyle='#888';x.beginPath();x.moveTo(50,10);x.lineTo(50,230);x.lineTo(620,230);x.stroke();
- x.strokeStyle='#0a7';x.lineWidth=2;x.beginPath();
- j.profile.forEach((p,i)=>{const px=50+p[1]*560,py=10+p[0]/400*220;i?x.lineTo(px,py):x.moveTo(px,py);});
- x.stroke();x.fillStyle='#888';x.fillText('0%',50,248);x.fillText('wood survival',300,248);x.fillText('100%',580,248);
- x.fillText('0 m',8,20);x.fillText('400 m',8,232);
+const UM='µmol/kg';
+const NAMES={nutrient_scale:'Nutrient load',mixing_scale:'Winter mixing',bosphorus_scale:'Bosphorus inflow',rim_scale:'Rim Current',warming_offset:'Warming offset, °C',
+  kz_scale:'Interior mixing',production_scale:'Production',martin_b:'Sinking depth (Martin b)',sediment_scale:'Sediment fluxes',
+  temp:'Temperature, °C',sal:'Salinity',o2:'Oxygen, '+UM,h2s:'Sulfide, '+UM};
+const nm=k=>NAMES[k]||k.replace('umol','µmol').replace('O2','O₂').replace('H2S','H₂S');
+$('backBtn').onclick=()=>{ location.href='/'; };
+const panes=[...document.querySelectorAll('.pane')];
+function show(){ const id=location.hash.slice(1), on=panes.find(p=>p.id===id)||panes[0];
+  panes.forEach(p=>{ p.hidden=p!==on; }); [...$('tabs').children].forEach(a=>a.classList.toggle('on',a.hash==='#'+on.id));
+  scrollTo(0,0); repaint(on); }
+panes.forEach(p=>{ const a=document.createElement('a'); a.href='#'+p.id; a.textContent=p.dataset.nav; $('tabs').appendChild(a); });
+addEventListener('hashchange',show);
+themeQuery.addEventListener('change',()=>repaint());
+
+/* One request at a time per button; elapsed time while it runs. */
+async function post(name,path,body){
+  const btn=$(name+'Run'), out=$(name+'Status'), t0=performance.now(), s=()=>Math.round((performance.now()-t0)/1000)+' s';
+  btn.disabled=true; out.textContent='Computing…';
+  const tick=setInterval(()=>{ out.textContent='Computing… '+s(); },1000);
+  try{
+    const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}), j=await r.json();
+    if(j.error) throw new Error(j.error);
+    out.textContent='Took '+s()+'.'; return j;
+  }catch(e){ out.textContent='Could not finish: '+e.message; return null; }
+  finally{ clearInterval(tick); btn.disabled=false; }
+}
+function table(head,rows){ const t=document.createElement('table'), h=t.createTHead().insertRow(), b=t.createTBody();
+  head.forEach(x=>{ const c=document.createElement('th'); c.textContent=x; h.appendChild(c); });
+  rows.forEach(r=>{ const q=b.insertRow(); r.forEach(x=>{ q.insertCell().textContent=x; }); }); return t; }
+function heading(text){ const h=document.createElement('h3'); h.textContent=text; return h; }
+const bands=(t)=>table(['September 2099','Low (10 %)','Median','High (90 %)'],t.rows.map(r=>[r.label,r.p10,r.p50,r.p90]));
+
+lineChart('ensChart',{empty:'Press “Run ensemble”.'});
+$('ensRun').onclick=async()=>{
+  const j=await post('ens','/api/ensemble',{path:$('ensPath').value,members:+$('ensMembers').value,seed:+$('ensSeed').value||42});
+  if(!j) return;
+  const b=j.bands, row=(label,q,o)=>Object.assign({label:label,unit:label.includes(UM)?UM:'m',dec:0,h:180,
+    series:[{name:'Median',color:hue('blue'),y:q.p50}],band:{lo:q.p10,hi:q.p90,name:'10 to 90 % of members',color:hue('blue')}},o);
+  lineChart('ensChart',{x:b.years,xFmt:v=>String(v),marks:[{x:2025,name:'today'}],rows:[
+    row('Shelf bottom O₂ in September, '+UM,b.shelf_o2,{zero:true,refs:[{v:60,name:'hypoxic below 60'}]}),
+    row('Chemocline depth, m (deeper is lower)',b.chemocline,{invert:true,minSpan:30})]});
+  $('ensStatus').textContent+=' '+j.path+', '+j.members+' members; '+j.table.hypoxic_pct+' % end with a hypoxic shelf.';
+  $('ensTable').replaceChildren(bands(j.table));
+  const sens=a=>divergingBars(a.map(s=>[nm(s.name),s.rho]),2);
+  $('sensShelf').innerHTML=sens(j.sens_shelf); $('sensChem').innerHTML=sens(j.sens_chemocline);
+  $('ensSens').hidden=$('sensNote').hidden=false;
 };
-$('run-enkf').onclick=async()=>{
- const j=await post('/api/enkf',{members:24,years:20},
-  $('status-enkf'),$('run-enkf')).catch(()=>null);if(!j)return;
- $('table-enkf').innerHTML='<p>O₂ RMSE: free '+j.free_o2+' → EnKF mean '+
-  j.enkf_o2+' µmol/kg<br>Salinity RMSE: free '+j.free_sal+' → '+j.enkf_sal+
-  '<br>Ensemble O₂ spread: '+j.spread_before+' → '+j.spread_after+
-  ' µmol/kg</p>';};
+$('hisRun').onclick=async()=>{
+  const j=await post('his','/api/history',{members:+$('hisMembers').value,cutoff:+$('hisCutoff').value,seed:42});
+  if(!j) return;
+  $('hisStatus').textContent+=' '+j.retained+' of '+j.members+' members are not ruled out.';
+  const out=[heading('Observed values used'),table(['Quantity','Observed','Allowed error (1σ)','Members ruled out'],j.anchors.map(a=>[nm(a.name),a.observed,a.sigma,a.rejected])),
+    heading('What this says about the parameters'),table(['Parameter','Range before','Range after','Median after'],j.constraints.map(c=>[nm(c.name),c.prior.join(' to '),c.retained.join(' to '),c.median]))];
+  j.paths.forEach(p=>out.push(heading(p.name+', all members'),bands(p.all),heading(p.name+', not ruled out'),bands(p.retained)));
+  $('hisOut').replaceChildren(...out);
+};
+$('asRun').onclick=async()=>{
+  const j=await post('as','/api/assimilate',{years:+$('asYears').value||60,tau_days:+$('asTau').value||30});
+  if(!j) return;
+  $('asStatus').textContent+=' Mean oxygen correction: '+j.increment+' '+UM+' a year.';
+  $('asOut').replaceChildren(table(['Error against the observed profile (RMSE)','Free run','Nudged run'],j.rows.map(r=>[nm(r.field),r.free,r.assim])));
+};
+$('ekRun').onclick=async()=>{
+  const j=await post('ek','/api/enkf',{members:+$('ekMembers').value||24,years:+$('ekYears').value||20});
+  if(!j) return;
+  $('ekOut').replaceChildren(table(['','Without filter','With filter'],[['Oxygen error, '+UM,j.free_o2,j.enkf_o2],['Salinity error',j.free_sal,j.enkf_sal],
+    ['Spread of oxygen between members, '+UM,j.spread_before,j.spread_after]]));
+};
+show();
 </script></body></html>

@@ -49,7 +49,7 @@ a{color:var(--accent)}
 .subnav a:hover{background:var(--soft)} .subnav a.on{background:var(--accent);color:var(--on-accent)}
 
 button,select,input[type=text],input[type=number]{font:inherit;font-size:14px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 12px;min-height:36px}
-button{cursor:pointer;white-space:nowrap} button:hover:not(:disabled){border-color:var(--accent)} button:disabled{opacity:.5;cursor:default}
+a.btn{font-size:14px;border:1px solid var(--border);border-radius:6px;padding:6px 12px;text-decoration:none;color:var(--text);white-space:nowrap} button{cursor:pointer;white-space:nowrap} button:hover:not(:disabled){border-color:var(--accent)} button:disabled{opacity:.5;cursor:default}
 button.on{background:var(--soft);border-color:var(--accent);font-weight:600}
 button.run{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 button.run.busy{background:var(--surface);color:var(--text)}
@@ -139,6 +139,7 @@ summary{cursor:pointer;font-size:14px;color:var(--accent);padding:4px 0} .about{
     <a class="brand" href="#sec-cross">Black Sea <span>anoxic simulator</span></a>
     <nav id="tabs" class="tabs" aria-label="Sections"></nav>
     <div class="top-act">
+      <a id="toolsLink" class="btn" href="/tools" hidden title="Large ensembles, history matching and data assimilation, run by the program on your computer">Observation tools</a>
       <button id="storyStart" title="Seven chapters from the ice-age lake to 2100">Story</button>
       <button id="tourStart" title="A walk through the main panels">Tour</button>
       <button id="themeBtn" title="Switch between light and dark" >Theme</button>
@@ -8402,6 +8403,10 @@ REDRAW.forEach(f=>f()); syncInputs();
 const fromHash=applyHash();
 showPanel(!fromHash&&location.hash.slice(1)||'sec-cross',true);
 doRun();
+
+/* Served by the desktop program: it has tools this page does not. */
+if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname))
+  fetch('/api/health').then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.ok) $('toolsLink').hidden=false; }).catch(()=>{});
 
 })();
 </script>

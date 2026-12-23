@@ -20,6 +20,7 @@ pub mod ensemble;
 pub mod eos;
 pub mod grid;
 pub mod grid2d;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod gui;
 pub mod history;
 pub mod io;
