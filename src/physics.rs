@@ -37,22 +37,23 @@ pub fn kz_interfaces(col: &Column, f: &Forcing, p: &Params, kind: ColumnKind) ->
     let n2 = eos::n2_interfaces(&col.grid.z, &sigma);
     let mld = mixed_layer_depth(f, p, kind);
     let n = col.grid.n();
+    let shape = &col.grid.shape;
     let mut kz = vec![0.0; n + 1];
     for i in 0..=n {
         let z = col.grid.z_face[i];
         let mut k = if shelf {
             // Shelf: weaker background, strong summer thermocline cap.
-            let cap = 1.0 - 0.96 * f.summer * (-((z - 22.0) / 16.0).powi(2)).exp();
-            (1.2e-6 + 7.0e-6 * (-z / 40.0).exp()) * cap
+            let cap = 1.0 - 0.96 * f.summer * shape.thermocline[i];
+            (1.2e-6 + 7.0e-6 * shape.shelf_kz[i]) * cap
         } else {
-            (0.8e-6 + 2.4e-5 * (-z / 70.0).exp()) / (1.0 + n2[i].max(0.0) / 3.0e-5)
+            (0.8e-6 + 2.4e-5 * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / 3.0e-5)
         };
         k *= p.kz_scale; // ensemble uncertainty on interior mixing
         if z < mld {
             k = k.max(2.5e-4 * p.mixing);
         }
         if !shelf {
-            k += p.rim * 0.8e-6 * (-((z - 175.0) / 85.0).powi(2)).exp();
+            k += p.rim * 0.8e-6 * shape.rim_kz[i];
         }
         kz[i] = k * SECONDS_PER_YEAR; // m2/s -> m2/yr
     }
@@ -105,7 +106,7 @@ fn thomas_solve(grid: &crate::grid::Grid, kz: &[f64], dt: f64,
 
 pub fn diffuse_all(col: &mut Column, kz: &[f64], dt: f64) {
     let (cp, denom) = thomas_factor(&col.grid, kz, dt);
-    let grid = col.grid.clone();
+    let grid = &col.grid;
     let mut dp = vec![0.0; grid.n()];
     for field in [&mut col.temp, &mut col.sal, &mut col.o2, &mut col.h2s,
                   &mut col.no3, &mut col.nh4, &mut col.po4, &mut col.mn2,
@@ -113,7 +114,7 @@ pub fn diffuse_all(col: &mut Column, kz: &[f64], dt: f64) {
                   &mut col.dic, &mut col.alk,
                   &mut col.s0, &mut col.ch4,
                   &mut col.si] { // zoo swims: not diffused
-        thomas_solve(&grid, kz, dt, &cp, &denom, field, &mut dp);
+        thomas_solve(grid, kz, dt, &cp, &denom, field, &mut dp);
     }
 }
 
@@ -226,11 +227,10 @@ pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
     // lower-alkalinity than Black Sea deep water.
     let target = [9.3, 23.05, 35.0, 4.0, 20.0, 3.0, 0.0,
                   0.2, 0.0, 0.0, 0.0, 3200.0, 3400.0, 0.0, 0.0, 30.0, 0.0];
+    let strength = p.bosphorus * hydraulic_factor(p);
+    if strength <= 0.0 { return; }
     for i in 0..col.grid.n() {
-        let z = col.grid.z[i];
-        let rate = p.bosphorus * hydraulic_factor(p) * (0.0016 * (-((z - 650.0) / 420.0).powi(2)).exp()
-             + 0.0030 * (-((z - 140.0) / 65.0).powi(2)).exp());
-        if rate <= 0.0 { continue; }
+        let rate = strength * col.grid.shape.plume[i];
         // Salt/heat are conservative along the plume path; oxygen and
         // reduced species are consumed/produced en route, so the
         // chemical relaxation is weaker than the physical one. This
@@ -262,8 +262,7 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
     // zone, Glazer et al. 2006). Without a lateral O2 source, a
     // correctly sharp halocline starves the oxycline.
     for i in 0..basin.grid.n() {
-        let z = basin.grid.z[i];
-        let rate = p.rim * 0.030 * (-((z - 90.0) / 38.0).powi(2)).exp();
+        let rate = p.rim * 0.030 * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }
         let k = 1.0 - (-dt * rate).exp();
         basin.o2[i] += k * (245.0 - basin.o2[i]);
@@ -277,7 +276,7 @@ pub fn exchange_columns(shelf: &mut Column, basin: &mut Column, p: &Params,
                         dt: f64, vol_ratio: f64, strength: f64) {
     for i in 0..shelf.grid.n() {
         let z = shelf.grid.z[i];
-        let k = strength * ((0.10 + 0.75 * p.rim) * (-z / 32.0).exp() + 0.02 + 0.03 * p.rim);
+        let k = strength * ((0.10 + 0.75 * p.rim) * shelf.grid.shape.lateral[i] + 0.02 + 0.03 * p.rim);
         let frac = 1.0 - (-dt * k).exp();
         let j = basin.grid.index_at(z);
         macro_rules! exchange {

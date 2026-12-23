@@ -11,6 +11,56 @@ pub struct Grid {
     /// Interface depths (len = n+1).
     pub z_face: Vec<f64>,
     pub depth_max: f64,
+    /// Precomputed depth-shape functions (pure functions of z, used
+    /// every step by physics/biogeochem; caching them avoids several
+    /// hundred `exp` calls per step).
+    pub shape: Shape,
+}
+
+/// Static depth-dependent shape functions of a grid.
+#[derive(Debug, Clone, Default)]
+pub struct Shape {
+    // At interfaces (len n+1).
+    pub cil_kz: Vec<f64>,        // exp(-z/70)
+    pub rim_kz: Vec<f64>,        // Rim-eddy mixing across the chemocline
+    pub shelf_kz: Vec<f64>,      // exp(-z/40)
+    pub thermocline: Vec<f64>,   // summer thermocline cap, 22 +/- 16 m
+    // At cell centres (len n).
+    pub plume: Vec<f64>,         // Bosphorus intrusion rate, 1/yr
+    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 90 +/- 38 m
+    pub lateral: Vec<f64>,       // shelf-basin exchange, exp(-z/32)
+    pub light_basin: Vec<f64>,   // exp(-0.075 z)
+    pub light_shelf: Vec<f64>,   // exp(-0.16 z)
+    pub ln_z50: Vec<f64>,        // ln(z/50) for the Martin curve
+    pub pycnocline: Vec<f64>,    // particle accumulation, 125 +/- 48 m
+    pub shelf_remin: Vec<f64>,   // near-bottom shelf remin, 68 +/- 30 m
+}
+
+fn gauss(z: f64, centre: f64, width: f64) -> f64 {
+    (-((z - centre) / width).powi(2)).exp()
+}
+
+impl Shape {
+    fn new(z: &[f64], zf: &[f64]) -> Self {
+        let at = |v: &[f64], f: &dyn Fn(f64) -> f64| -> Vec<f64> {
+            v.iter().map(|&x| f(x)).collect()
+        };
+        Shape {
+            cil_kz: at(zf, &|z| (-z / 70.0).exp()),
+            rim_kz: at(zf, &|z| gauss(z, 175.0, 85.0)),
+            shelf_kz: at(zf, &|z| (-z / 40.0).exp()),
+            thermocline: at(zf, &|z| gauss(z, 22.0, 16.0)),
+            plume: at(z, &|z| 0.0016 * gauss(z, 650.0, 420.0)
+                              + 0.0030 * gauss(z, 140.0, 65.0)),
+            peripheral: at(z, &|z| gauss(z, 90.0, 38.0)),
+            lateral: at(z, &|z| (-z / 32.0).exp()),
+            light_basin: at(z, &|z| (-0.075 * z).exp()),
+            light_shelf: at(z, &|z| (-0.16 * z).exp()),
+            ln_z50: at(z, &|z| (z / 50.0).ln()),
+            pycnocline: at(z, &|z| gauss(z, 125.0, 48.0)),
+            shelf_remin: at(z, &|z| gauss(z, 68.0, 30.0)),
+        }
+    }
 }
 
 impl Grid {
@@ -23,7 +73,8 @@ impl Grid {
             acc += h;
             z_face.push(acc);
         }
-        Grid { z, dz, z_face, depth_max: acc }
+        let shape = Shape::new(&z, &z_face);
+        Grid { z, dz, z_face, depth_max: acc, shape }
     }
 
     pub fn basin() -> Self {

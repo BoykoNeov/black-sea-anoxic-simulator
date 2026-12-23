@@ -69,7 +69,8 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     }
 
     // --- Primary production (carbon, umol/kg/yr) ---
-    let kd = if shelf { 0.16 } else { 0.075 }; // light attenuation 1/m
+    // Light attenuation 0.16 /m (turbid shelf), 0.075 /m (basin).
+    let light = if shelf { &col.grid.shape.light_shelf } else { &col.grid.shape.light_basin };
     let pmax = if shelf { 3400.0 } else { 3200.0 } * p.production_scale;
     let mut prod = vec![0.0; n];
     let mut export_flux = 0.0; // umol C /m2/yr leaving the euphotic zone
@@ -95,7 +96,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         let lim_p = col.po4[i] / (col.po4[i] + 0.02);
         let temp_fac = 2.0f64.powf((col.temp[i] - 15.0) / 10.0).clamp(0.35, 2.2);
         let bloom_boost = 1.0 + 1.3 * f.bloom;
-        prod[i] = pmax * f.light * bloom_boost * (-kd * z).exp()
+        prod[i] = pmax * f.light * bloom_boost * light[i]
             * lim_n.min(lim_p) * temp_fac;
         // Cannot consume more nutrient than present this step.
         let max_by_n = din / (N_PER_C * dt) * 0.9;
@@ -147,12 +148,12 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // is -dF/dz. On the shelf the flux instead hits the sediment.
         let remin_c = if z > 50.0 && !shelf {
             let b = p.martin_b;
-            export_flux * b / z * (z / 50.0).powf(-b) * (0.8 + 0.9 * f.decay)
-                * (1.0 + 1.9 * (-((z - 125.0) / 48.0).powi(2)).exp()) // particle accumulation at pycnocline
+            export_flux * b / z * (-b * col.grid.shape.ln_z50[i]).exp() * (0.8 + 0.9 * f.decay)
+                * (1.0 + 1.9 * col.grid.shape.pycnocline[i]) // particle accumulation at pycnocline
         } else if shelf && z > 30.0 {
             // Shelf: sinking material remineralises through the lower
             // water column, peaking near the bottom in summer.
-            export_flux / 45.0 * (-((z - 68.0) / 30.0).powi(2)).exp() * (0.4 + 1.1 * f.decay)
+            export_flux / 45.0 * col.grid.shape.shelf_remin[i] * (0.4 + 1.1 * f.decay)
         } else { 0.0 };
         if remin_c > 0.0 {
             // Partition along the redox ladder by oxidant availability.

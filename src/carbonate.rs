@@ -38,36 +38,56 @@ fn consts(t: f64, s: f64) -> Consts {
     let ln_k0 = -60.2409 + 93.4517 * (100.0 / tk) + 23.3585 * (tk / 100.0).ln()
         + s * (0.023517 - 0.023656 * (tk / 100.0) + 0.0047036 * (tk / 100.0).powi(2));
     Consts {
-        k1: 10f64.powf(-pk1),
-        k2: 10f64.powf(-pk2),
+        k1: exp10(-pk1),
+        k2: exp10(-pk2),
         kb: ln_kb.exp(),
         kw: ln_kw.exp(),
         k0: ln_k0.exp(),
-        kh2s: 10f64.powf(-(7.05 - 0.02 * (t - 25.0))),
-        knh4: 10f64.powf(-(9.25 - 0.03 * (t - 25.0))),
+        kh2s: exp10(-(7.05 - 0.02 * (t - 25.0))),
+        knh4: exp10(-(9.25 - 0.03 * (t - 25.0))),
     }
 }
+
+fn exp10(x: f64) -> f64 { (x * std::f64::consts::LN_10).exp() }
 
 /// Solve the carbonate system. DIC/TA/H2S/NH4 in umol/kg, T degC, S PSU.
 pub fn solve(dic: f64, ta: f64, t: f64, s: f64, h2s: f64, nh4: f64) -> Carbonate {
     let (dic, ta, h2s, nh4) = (dic * 1e-6, ta * 1e-6, h2s * 1e-6, nh4 * 1e-6);
     let c = consts(t, s);
     let bt = 0.0004326 * s / 35.0; // total boron, mol/kg
-    let alk = |h: f64| -> f64 {
-        let denom = h * h + c.k1 * h + c.k1 * c.k2;
-        dic * (c.k1 * h + 2.0 * c.k1 * c.k2) / denom
-            + bt * c.kb / (c.kb + h)
-            + h2s * c.kh2s / (c.kh2s + h)
-            + nh4 * c.knh4 / (c.knh4 + h)
-            + c.kw / h - h
+    // Alkalinity residual and its derivative d(alk)/d(ln h).
+    let k12 = c.k1 * c.k2;
+    let f = |h: f64| -> (f64, f64) {
+        let d = 1.0 / (h * h + c.k1 * h + k12);
+        let (hco3, co3) = (dic * c.k1 * h * d, dic * k12 * d);
+        let co2 = dic * h * h * d;
+        let weak = |total: f64, k: f64| {
+            let base = total * k / (k + h);
+            (base, -base * h / (k + h))
+        };
+        let (b, db) = weak(bt, c.kb);
+        let (hs, dhs) = weak(h2s, c.kh2s);
+        let (nh3, dnh3) = weak(nh4, c.knh4);
+        let oh = c.kw / h;
+        (hco3 + 2.0 * co3 + b + hs + nh3 + oh - h - ta,
+         -(hco3 * co2 + hco3 * co3 + 4.0 * co2 * co3) / dic.max(1e-12)
+             + db + dhs + dnh3 - oh - h)
     };
-    // Bisection in log10[H+]: alkalinity decreases as H increases.
-    let (mut lo, mut hi) = (1e-10_f64, 1e-5_f64);
-    for _ in 0..28 { // 5 decades / 2^28: pH precision ~1e-7
-        let mid = (lo * hi).sqrt();
-        if alk(mid) > ta { lo = mid; } else { hi = mid; }
+    // Newton in ln[H+], safeguarded by a pH 5-10 bracket (the residual
+    // decreases monotonically with H+): ~4 iterations instead of 28
+    // bisections, converged to 1e-9 in ln h.
+    let (mut lo, mut hi) = (1e-10f64.ln(), 1e-5f64.ln());
+    let mut x = 1e-8f64.ln();
+    for _ in 0..40 {
+        let (r, dr) = f(x.exp());
+        if r > 0.0 { lo = x; } else { hi = x; }
+        let mut next = x - r / dr;
+        if !(next > lo && next < hi) { next = 0.5 * (lo + hi); }
+        let step = (next - x).abs();
+        x = next;
+        if step < 1e-9 { break; }
     }
-    let h = (lo * hi).sqrt();
+    let h = x.exp();
     let denom = h * h + c.k1 * h + c.k1 * c.k2;
     let co2 = dic * h * h / denom;
     let co3 = dic * c.k1 * c.k2 / denom;
@@ -81,7 +101,7 @@ pub fn solve(dic: f64, ta: f64, t: f64, s: f64, h2s: f64, nh4: f64) -> Carbonate
     Carbonate {
         ph: -h.log10(),
         pco2_uatm: co2 / c.k0 * 1e6,
-        omega_aragonite: ca * co3 / 10f64.powf(log_ksp),
+        omega_aragonite: ca * co3 / exp10(log_ksp),
         co3_umol_kg: co3 * 1e6,
     }
 }
