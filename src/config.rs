@@ -170,9 +170,9 @@ impl Scenario {
         let d = Params::default();
         match self {
             Scenario::Modern => d,
-            Scenario::Eutrophication1970s => Params { nutrient: 2.3, ..d },
-            Scenario::PreIndustrial => Params { nutrient: 0.45, mixing: 1.1, warming: -0.5, ..d },
-            Scenario::Warming3 => Params { nutrient: 1.2, mixing: 0.65, warming: 3.0, ..d },
+            Scenario::Eutrophication1970s => Params { nutrient: 2.3, co2_ppm: 335.0, ..d },
+            Scenario::PreIndustrial => Params { nutrient: 0.45, mixing: 1.1, warming: -0.5, co2_ppm: 280.0, ..d },
+            Scenario::Warming3 => Params { nutrient: 1.2, mixing: 0.65, warming: 3.0, co2_ppm: 650.0, ..d },
             Scenario::OpenStrait => Params { mixing: 1.5, sill_depth_m: 60.0, strait_width_m: 1400.0, ..d },
             Scenario::ClosedStrait => Params { mixing: 0.9, sill_depth_m: 8.0, strait_width_m: 300.0, ..d },
         }

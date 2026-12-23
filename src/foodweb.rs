@@ -31,6 +31,9 @@ pub struct FoodwebParams {
     pub nutrient_scale: f64,
     /// Warming offset, degC (Mnemiopsis overwinter survival).
     pub warming: f64,
+    /// Policy from a given year on: (year, fishing multiplier,
+    /// Mnemiopsis removal rate 1/yr). Earlier years stay historical.
+    pub policy: Option<(f64, f64, f64)>,
 }
 
 impl Default for FoodwebParams {
@@ -38,7 +41,7 @@ impl Default for FoodwebParams {
         FoodwebParams {
             start_year: 1950.0, end_year: 2025.0, fishing: 1.0,
             invasion_year: 1982.0, beroe_year: 1997.0,
-            nutrient_scale: 1.0, warming: 0.0,
+            nutrient_scale: 1.0, warming: 0.0, policy: None,
         }
     }
 }
@@ -115,9 +118,13 @@ pub fn run(p: &FoodwebParams) -> FoodwebRun {
             else if year < 1989.0 { 0.22 + 0.02 * (year - 1970.0) }
             else if year < 2000.0 { 0.60 }
             else { 0.34 };
+        let (fishing, removal) = match p.policy {
+            Some((from, fishing, removal)) if year >= from => (fishing, removal),
+            _ => (p.fishing, 0.0),
+        };
         years.push(YearState {
             year, zoo: s[0], anchovy: s[1], mnemiopsis: s[2],
-            beroe: s[3], food, catch: fish_hist * p.fishing * s[1],
+            beroe: s[3], food, catch: fish_hist * fishing * s[1],
         });
         for month in 0..12 {
             let t = year + month as f64 / 12.0;
@@ -136,10 +143,14 @@ pub fn run(p: &FoodwebParams) -> FoodwebRun {
                 - 0.35 * (-((frac - 0.02) / 0.14).powi(2)).exp();
             let winter = (-((frac - 0.02) / 0.13).powi(2)).exp()
                 * (1.0 - 0.16 * (tp.warming + p.warming)).clamp(0.35, 1.3);
-            let fish = fish_hist * p.fishing;
+            let fish = fish_hist * fishing;
             let invaded = seeded_m;
             let beroe_in = seeded_b;
-            let f = |x: [f64; 4]| deriv(x, food * bloom, fish, winter, invaded, beroe_in);
+            let f = |x: [f64; 4]| {
+                let mut d = deriv(x, food * bloom, fish, winter, invaded, beroe_in);
+                d[2] -= removal * x[2];
+                d
+            };
             let k1 = f(s);
             let s2: [f64; 4] = std::array::from_fn(|i| (s[i] + 0.5 * dt * k1[i]).max(0.0));
             let k2 = f(s2);

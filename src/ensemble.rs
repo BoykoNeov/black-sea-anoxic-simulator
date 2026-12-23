@@ -81,7 +81,7 @@ pub struct MemberResult {
 fn run_member(mode: EnsembleMode, uncertain: Uncertain, member_seed: u64) -> MemberResult {
     let mut series = Vec::new();
     let (mut diag_1988, mut diag_2025) = (None, None);
-    let mut m = match mode {
+    let m = match mode {
         EnsembleMode::Scenario { scenario, years } => {
             let mut m = Model::new(scenario.params());
             m.uncertain = uncertain;
@@ -111,7 +111,6 @@ fn run_member(mode: EnsembleMode, uncertain: Uncertain, member_seed: u64) -> Mem
     };
     let diag = Diagnostics::of(&m);
     let roman_wreck = wreck_integrity(&m, 210.0, 1925.0, false);
-    let _ = &mut m;
     let late: Vec<f64> = series.iter()
         .filter(|r| r.0 >= 2070.0).map(|r| r.2).collect();
     let hypoxic_year_frac = if late.is_empty() { 0.0 } else {

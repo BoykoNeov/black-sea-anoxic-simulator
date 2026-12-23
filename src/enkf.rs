@@ -39,6 +39,7 @@ pub fn run_enkf(members: usize, years: f64, seed: u64) -> EnkfResult {
     let mut ens: Vec<Model> = samples.into_iter().map(|u| {
         let mut m = Model::new(Params::default());
         m.uncertain = Uncertain::from_unit(u);
+        m.parallel_columns = false; // members already run in parallel
         m
     }).collect();
     let mut free = Model::new(Params::default());
@@ -50,9 +51,14 @@ pub fn run_enkf(members: usize, years: f64, seed: u64) -> EnkfResult {
 
     let cycles = years.round() as usize;
     for _cycle in 0..cycles {
-        for m in ens.iter_mut() { m.run_years(1.0); }
-        free.run_years(1.0);
-        // Assimilate once per year.
+        // Assimilate once per year, in September: the composite is a
+        // late-summer profile.
+        crate::par::par_for_each_mut(&mut ens, |m| {
+            m.run_years(0.5);
+            m.advance_to_september();
+        });
+        free.run_years(0.5);
+        free.advance_to_september();
         spread_before = o2_spread(&ens);
         for &(field_idx, sigma) in &obs_fields {
             for obs in OBSERVED {
@@ -71,6 +77,10 @@ pub fn run_enkf(members: usize, years: f64, seed: u64) -> EnkfResult {
                 let var_hx = hx.iter().map(|v| (v - mean_hx).powi(2)).sum::<f64>()
                     / (members - 1) as f64;
                 if var_hx < 1e-12 { continue; }
+                // One perturbed observation per member, shared by all
+                // levels it updates (Burgers et al. 1998).
+                let innov: Vec<f64> = hx.iter()
+                    .map(|h| y_obs + sigma * gauss(&mut rng) - h).collect();
                 // Update every level of the same field with
                 // depth localisation (150 m scale).
                 let n = ens[0].basin.grid.n();
@@ -92,8 +102,7 @@ pub fn run_enkf(members: usize, years: f64, seed: u64) -> EnkfResult {
                     let gain = loc * cov / (var_hx + sigma * sigma);
                     if gain.abs() < 1e-9 { continue; }
                     for (k, m) in ens.iter_mut().enumerate() {
-                        let y_pert = y_obs + sigma * gauss(&mut rng);
-                        let innov = y_pert - hx[k];
+                        let innov = innov[k];
                         let col = &mut m.basin;
                         match field_idx {
                             1 => col.temp[level] += gain * innov,

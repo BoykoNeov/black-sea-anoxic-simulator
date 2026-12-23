@@ -338,3 +338,22 @@ fn report_contains_diag_and_scenario() {
     assert!(md.contains("| Chemocline depth |"));
     assert!(md.contains("history matching is opt-in only"));
 }
+
+/// The deep column must keep its observed vertical gradient instead of
+/// drifting to a homogeneous state on century scales.
+#[test]
+fn deep_sea_stays_stratified_and_steady() {
+    let mut m = Model::new(Params::default());
+    m.dt = 5.0 / 365.25;
+    m.run_years(100.7);
+    let at = |m: &Model, f: &[f64], z: f64| m.basin.grid.interp(f, z);
+    let h1 = at(&m, &m.basin.h2s, 1000.0);
+    let s1 = *m.basin.sal.last().unwrap();
+    m.run_years(200.0);
+    let (h300, h2, hb) = (at(&m, &m.basin.h2s, 300.0),
+        at(&m, &m.basin.h2s, 1000.0), *m.basin.h2s.last().unwrap());
+    assert!(hb > h2 && h2 > h300, "H2S {h300} {h2} {hb}");
+    assert!((h2 - h1).abs() < 40.0, "H2S at 1000 m drifts {h1} -> {h2}");
+    assert!((m.basin.sal.last().unwrap() - s1).abs() < 0.15);
+    assert!((22.0..22.6).contains(m.basin.sal.last().unwrap()));
+}

@@ -15,7 +15,10 @@ pub struct ColdYear{pub year:f64,pub chemocline_m:f64,pub shelf_o2:f64,pub cil_t
 pub struct ColdRun{pub years:Vec<ColdYear>,pub baseline_chemocline:f64,pub final_chemocline:f64,pub min_cil_temp:f64,pub score:f64}
 fn leg(p:&ColdParams,with_events:bool)->Vec<ColdYear>{
  let mut params=Params::default();
+ // More river water brings nutrients and freshens the surface, which
+ // makes the halocline harder to mix through.
  params.nutrient*=p.freshwater;
+ params.surface_sal-=0.9*(p.freshwater-1.0);
  let mut m=Model::new(params);
  let spin=(40.0/m.dt).round() as usize;
  for _ in 0..spin{m.step();}
@@ -33,7 +36,8 @@ fn leg(p:&ColdParams,with_events:bool)->Vec<ColdYear>{
  out
 }
 pub fn run(p:&ColdParams)->ColdRun{
- let base=leg(p,false);let ev=leg(p,true);
+ let mut legs=crate::par::par_map(2,|i|leg(p,i==1));
+ let ev=legs.pop().unwrap();let base=legs.pop().unwrap();
  let base_chem=base.last().map(|y|y.chemocline_m).unwrap_or(0.0);
  let fin=ev.last().map(|y|y.chemocline_m).unwrap_or(0.0);
  let min_cil=ev.iter().map(|y|y.cil_temp).fold(f64::INFINITY,f64::min);

@@ -235,6 +235,20 @@ impl Column {
         c
     }
 
+    /// Every tracer carried by the water, in a fixed order (T, S, O2,
+    /// H2S, NO3, NH4, PO4, Mn2, MnO2, Fe2, FeOx, DIC, TA, S0, CH4, Si).
+    /// Zooplankton swims, so mixing and advection leave it alone.
+    pub fn fields_mut(&mut self) -> [&mut Vec<f64>; 16] { self.split_mut().1 }
+
+    /// The grid together with `fields_mut`, for loops that need both.
+    pub fn split_mut(&mut self) -> (&Grid, [&mut Vec<f64>; 16]) {
+        (&self.grid,
+         [&mut self.temp, &mut self.sal, &mut self.o2, &mut self.h2s,
+          &mut self.no3, &mut self.nh4, &mut self.po4, &mut self.mn2,
+          &mut self.mno2, &mut self.fe2, &mut self.feox, &mut self.dic,
+          &mut self.alk, &mut self.s0, &mut self.ch4, &mut self.si])
+    }
+
     pub fn sigma(&self) -> Vec<f64> {
         self.temp.iter().zip(&self.sal)
             .map(|(&t, &s)| crate::eos::sigma_theta(t, s)).collect()

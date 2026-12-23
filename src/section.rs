@@ -50,7 +50,6 @@ fn init_column(depth: f64, kind: ColumnKind) -> Column {
     let shelf = Column::shelf();
     let src = if kind.is_shelf_like() && depth <= 130.0 { &shelf } else { &basin };
     let grid = Grid::to_depth(depth);
-    let n = grid.n();
     let pick = |f: &[f64]| -> Vec<f64> {
         grid.z.iter().map(|&z| src.grid.interp(f, z.min(src.grid.depth_max - 1.0))).collect()
     };
@@ -152,53 +151,6 @@ impl Section {
         }
     }
 
-    /// Continuity-satisfying Rim advection: velocity profile per
-    /// node u_i(z) = U0*(exp(-z/90) - c_i) with c_i chosen so the
-    /// depth integral over each node's own depth is zero (surface
-    /// southward flow balanced by deep return within every node,
-    /// whatever its bathymetry). Interface flux uses the mean of
-    /// the two node profiles; donor-cell upwind, volume-weighted.
-    fn advect_streamfunction(&mut self, dt: f64) {
-        let u0 = 55.0 * self.params.rim; // km/yr section-mean surface
-        let c_of = |depth: f64| -> f64 {
-            // integral_0^D exp(-z/90) dz = 90*(1-exp(-D/90)); c = that/D
-            90.0 * (1.0 - (-depth / 90.0).exp()) / depth
-        };
-        for i in 0..self.nodes.len() - 1 {
-            let (left, right) = self.nodes.split_at_mut(i + 1);
-            let a = &mut left[i];
-            let b = &mut right[0];
-            let (ca, cb) = (c_of(a.depth_m), c_of(b.depth_m));
-            for ia in 0..a.col.grid.n() {
-                let z = a.col.grid.z[ia];
-                if z > b.depth_m { break; }
-                let ib = b.col.grid.index_at(z);
-                let u = u0 * ((-z / 90.0).exp() - 0.5 * (ca + cb));
-                let dz = a.col.grid.dz[ia].min(b.col.grid.dz[ib]);
-                let dv = u * dt * dz;
-                let va = a.width_km * a.col.grid.dz[ia];
-                let vb = b.width_km * b.col.grid.dz[ib];
-                macro_rules! adv {
-                    ($field:ident) => {{
-                        if dv >= 0.0 {
-                            let mass = dv * a.col.$field[ia];
-                            a.col.$field[ia] -= mass / va;
-                            b.col.$field[ib] += mass / vb;
-                        } else {
-                            let mass = -dv * b.col.$field[ib];
-                            b.col.$field[ib] -= mass / vb;
-                            a.col.$field[ia] += mass / va;
-                        }
-                    }};
-                }
-                adv!(temp); adv!(sal); adv!(o2); adv!(h2s);
-                adv!(no3); adv!(nh4); adv!(po4); adv!(mn2);
-                adv!(fe2); adv!(dic); adv!(alk); adv!(s0); adv!(ch4);
-                adv!(si);
-            }
-        }
-    }
-
     pub fn run_years(&mut self, years: f64) {
         let target = self.year + years;
         while self.year < target - 1e-12 {
@@ -212,13 +164,7 @@ impl Section {
     pub fn node_diag(&self) -> Vec<(f64, f64, f64, f64)> {
         self.nodes.iter().map(|node| {
             let c = &node.col;
-            let mut chemo = node.depth_m;
-            for i in 0..c.grid.n() {
-                if c.o2[i] < 5.0 && c.h2s[i] > 5.0 {
-                    chemo = c.grid.z[i];
-                    break;
-                }
-            }
+            let chemo = crate::diagnostics::chemocline(&c.grid, &c.o2, &c.h2s);
             (chemo, *c.o2.last().unwrap(), *c.h2s.last().unwrap(), c.sal[0])
         }).collect()
     }

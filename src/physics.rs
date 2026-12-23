@@ -19,7 +19,7 @@ pub fn mixed_layer_depth(f: &Forcing, p: &Params, kind: ColumnKind) -> f64 {
         // (the ventilation that keeps a deep lake oxygenated).
         // Vanishes as surface salinity approaches modern.
         let lake = (8.0 - p.surface_sal).max(0.0) * 95.0 * f.winter;
-        12.0 + 50.0 * p.mixing * f.winter.powf(0.7) + lake
+        12.0 + 35.0 * p.mixing * f.winter.powf(0.7) + lake
     }
 }
 
@@ -46,14 +46,17 @@ pub fn kz_interfaces(col: &Column, f: &Forcing, p: &Params, kind: ColumnKind) ->
             let cap = 1.0 - 0.96 * f.summer * shape.thermocline[i];
             (1.2e-6 + 7.0e-6 * shape.shelf_kz[i]) * cap
         } else {
-            (0.8e-6 + 2.4e-5 * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / 3.0e-5)
+            (0.8e-6 + 3.9e-5 * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / 3.0e-5)
         };
         k *= p.kz_scale; // ensemble uncertainty on interior mixing
         if z < mld {
             k = k.max(2.5e-4 * p.mixing);
         }
         if !shelf {
-            k += p.rim * 0.8e-6 * shape.rim_kz[i];
+            // Geothermal heating keeps the bottom ~450 m well mixed
+            // (Murray et al. 1991).
+            if z > 1750.0 { k = k.max(1.0e-4); }
+            k += p.rim * 0.3e-6 * shape.rim_kz[i];
         }
         kz[i] = k * SECONDS_PER_YEAR; // m2/s -> m2/yr
     }
@@ -106,14 +109,9 @@ fn thomas_solve(grid: &crate::grid::Grid, kz: &[f64], dt: f64,
 
 pub fn diffuse_all(col: &mut Column, kz: &[f64], dt: f64) {
     let (cp, denom) = thomas_factor(&col.grid, kz, dt);
-    let grid = &col.grid;
-    let mut dp = vec![0.0; grid.n()];
-    for field in [&mut col.temp, &mut col.sal, &mut col.o2, &mut col.h2s,
-                  &mut col.no3, &mut col.nh4, &mut col.po4, &mut col.mn2,
-                  &mut col.mno2, &mut col.fe2, &mut col.feox,
-                  &mut col.dic, &mut col.alk,
-                  &mut col.s0, &mut col.ch4,
-                  &mut col.si] { // zoo swims: not diffused
+    let mut dp = vec![0.0; col.grid.n()];
+    let (grid, fields) = col.split_mut();
+    for field in fields {
         thomas_solve(grid, kz, dt, &cp, &denom, field, &mut dp);
     }
 }
@@ -121,40 +119,38 @@ pub fn diffuse_all(col: &mut Column, kz: &[f64], dt: f64) {
 /// Convective adjustment: wherever denser water sits above lighter
 /// water, mix the pair (volume-weighted) until stable. This is what
 /// forms the Cold Intermediate Layer in winter.
+///
+/// Unstable neighbours are merged into blocks that keep growing until
+/// the profile is stable (pool-adjacent-violators), so one pass gives
+/// the fully adjusted column and conserves every tracer.
 pub fn convective_adjustment(col: &mut Column) {
+    struct Block { lo: usize, vol: f64, t: f64, s: f64, sigma: f64 }
     let n = col.grid.n();
-    // Decisions within a sweep use the density snapshot from the sweep
-    // start (as before); only cells mixed in a sweep need their
-    // density refreshed for the next sweep. Identical results, far
-    // fewer EOS evaluations in winter.
-    let mut sigma = col.sigma();
-    let mut changed = vec![false; n];
-    for _ in 0..40 {
-        let mut any = false;
-        for i in 0..n - 1 {
-            if sigma[i] > sigma[i + 1] + 1e-5 {
-                any = true;
-                changed[i] = true;
-                changed[i + 1] = true;
-                let (w0, w1) = (col.grid.dz[i], col.grid.dz[i + 1]);
-                for field in [&mut col.temp, &mut col.sal, &mut col.o2, &mut col.h2s,
-                              &mut col.no3, &mut col.nh4, &mut col.po4,
-                              &mut col.mn2, &mut col.mno2, &mut col.fe2,
-                              &mut col.feox, &mut col.dic, &mut col.alk,
-                  &mut col.s0, &mut col.ch4,
-                  &mut col.si] { // zoo swims: not diffused
-                    let m = (field[i] * w0 + field[i + 1] * w1) / (w0 + w1);
-                    field[i] = m;
-                    field[i + 1] = m;
-                }
-            }
+    let mut stack: Vec<Block> = Vec::with_capacity(n);
+    for i in 0..n {
+        let (t, s) = (col.temp[i], col.sal[i]);
+        let mut b = Block { lo: i, vol: col.grid.dz[i], t, s,
+                            sigma: eos::sigma_theta(t, s) };
+        while let Some(top) = stack.last() {
+            if top.sigma <= b.sigma + 1e-5 { break; }
+            let vol = top.vol + b.vol;
+            let t = (top.t * top.vol + b.t * b.vol) / vol;
+            let s = (top.s * top.vol + b.s * b.vol) / vol;
+            b = Block { lo: top.lo, vol, t, s, sigma: eos::sigma_theta(t, s) };
+            stack.pop();
         }
-        if !any { break; }
-        for i in 0..n {
-            if changed[i] {
-                sigma[i] = eos::sigma_theta(col.temp[i], col.sal[i]);
-                changed[i] = false;
-            }
+        stack.push(b);
+    }
+    if stack.len() == n { return; }
+    for (k, b) in stack.iter().enumerate() {
+        let hi = stack.get(k + 1).map_or(n, |next| next.lo);
+        if hi - b.lo < 2 { continue; }
+        let (grid, fields) = col.split_mut();
+        let dz = &grid.dz[b.lo..hi];
+        for field in fields {
+            let cells = &mut field[b.lo..hi];
+            let mean = cells.iter().zip(dz).map(|(c, h)| c * h).sum::<f64>() / b.vol;
+            cells.fill(mean);
         }
     }
 }
@@ -196,20 +192,14 @@ pub fn surface_forcing(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind:
     let kw_co2 = crate::carbonate::co2_piston_velocity_m_day(f.wind, col.temp[0])
         * 365.25; // m/yr
     // dDIC/dt = kw * K0 * (pCO2_atm - pCO2_sw) / dz, umol/kg/yr.
-    // Buffering is implicit: pCO2_sw responds weakly to DIC, so the
-    // effective equilibration is ~Revelle-factor times slower than
-    // the raw piston rate.
+    // Linearised-implicit in DIC (pCO2_sw rises ~Revelle-factor times
+    // faster than DIC), so the 30-day paleo step cannot overshoot.
     let k0 = crate::carbonate::co2_solubility(col.temp[0], col.sal[0]);
-    col.dic[0] += dt * kw_co2 / dz0 * k0 * (p.co2_ppm - carb.pco2_uatm);
+    let rate = dt * kw_co2 / dz0 * k0;
+    col.dic[0] += rate * (p.co2_ppm - carb.pco2_uatm)
+        / (1.0 + rate * carb.dpco2_ddic.max(0.0));
 }
 
-/// Bosphorus inflow plume. Lower-layer inflow is ~310 km3/yr of
-/// S~38.5, T~14.5 water; it entrains ambient Black Sea water as it
-/// descends the slope, so what actually intrudes into the interior
-/// is a diluted plume (S~23, T~9.3) spreading at its neutral-density
-/// depth, with a weaker upper intrusion. Modelled as relaxation
-/// toward plume properties with a depth-dependent rate whose
-/// integral gives a deep renewal time of several centuries.
 /// Two-layer hydraulic exchange factor relative to modern geometry.
 /// Maximal-exchange scaling Q ~ width * sill_depth^1.5 * sqrt(g'),
 /// g' from the Marmara-Black Sea density contrast (S 38.5 vs basin
@@ -221,32 +211,89 @@ pub fn hydraulic_factor(p: &Params) -> f64 {
         * g_prime.sqrt()
 }
 
+/// Mediterranean water spread over the basin area: 310 km3/yr over
+/// 436,000 km2, m/yr.
+const MED_INFLOW_M_YR: f64 = 0.71;
+/// Share of the inflow that gets through the permanent halocline; the
+/// rest mixes away in the upper layer. (Calibrated.)
+const BELOW_HALOCLINE: f64 = 0.49;
+/// Dilution of the densest, deepest-reaching plume water today.
+/// (Calibrated; it fixes the deep salinity near 22.3.)
+const MIN_DILUTION: f64 = 5.2;
+/// Share of the plume volume in the deep limb, below 500 m.
+const DEEP_SHARE: f64 = 0.42;
+/// Oxygen the plume keeps on its way down the slope.
+const O2_KEPT: f64 = 0.9;
+/// Properties of the inflow at the strait, in `Column::fields_mut`
+/// order (T, S, O2, H2S, NO3, NH4, PO4, Mn2, MnO2, Fe2, FeOx, DIC, TA,
+/// S0, CH4, Si).
+const MED_WATER: [f64; 16] = [14.0, 36.0, 200.0, 0.0, 5.0, 0.0, 0.25, 0.0,
+                              0.0, 0.0, 0.0, 2350.0, 2580.0, 0.0, 0.0, 6.0];
+
+/// Bosphorus inflow plume and the upwelling that closes it.
+///
+/// Mediterranean water (S~36 past the strait) sinks down the slope and
+/// entrains several times its volume of cold intermediate water. The
+/// mixture detrains into the interior, and the whole column above
+/// upwells to make room. Volume, salt and every tracer are carried by
+/// the same flow, so the halocline, the ~400-yr deep residence time and
+/// the oxygen the plume delivers follow from one set of fluxes.
+///
+/// Two limbs: an upper one that detrains where it is neutrally buoyant
+/// (its Mediterranean share is set by the ambient salinity), and a deep
+/// one at minimum dilution that reaches the abyss and sets deep S.
 pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
-    // (T, S, O2, NO3, NH4, PO4, H2S, Mn2, MnO2, Fe2, FeOx, DIC, Alk)
-    // of the diluted plume: Mediterranean water is metal-poor and
-    // lower-alkalinity than Black Sea deep water.
-    let target = [9.3, 23.05, 35.0, 4.0, 20.0, 3.0, 0.0,
-                  0.2, 0.0, 0.0, 0.0, 3200.0, 3400.0, 0.0, 0.0, 30.0, 0.0];
     let strength = p.bosphorus * hydraulic_factor(p);
     if strength <= 0.0 { return; }
-    for i in 0..col.grid.n() {
-        let rate = strength * col.grid.shape.plume[i];
-        // Salt/heat are conservative along the plume path; oxygen and
-        // reduced species are consumed/produced en route, so the
-        // chemical relaxation is weaker than the physical one. This
-        // separation is what lets the halocline stay sharp (observed
-        // S 21.3 at 100 m) without ventilating the chemocline away.
-        let k_phys = 1.0 - (-dt * rate * 4.0).exp();
-        let k_chem = 1.0 - (-dt * rate).exp();
-        let fields = [&mut col.temp, &mut col.sal, &mut col.o2, &mut col.no3,
-                      &mut col.nh4, &mut col.po4, &mut col.h2s, &mut col.mn2,
-                      &mut col.mno2, &mut col.fe2, &mut col.feox,
-                      &mut col.dic, &mut col.alk,
-                  &mut col.s0, &mut col.ch4,
-                  &mut col.si, &mut col.zoo];
-        for (j, field) in fields.into_iter().enumerate() {
-            let k = if j < 2 { k_phys } else { k_chem };
-            field[i] += k * (target[j] - field[i]);
+    let n = col.grid.n();
+    let dz = col.grid.dz.clone();
+    let shape = &col.grid.shape;
+    let weight: f64 = (0..n).map(|i| shape.entrain[i] * dz[i]).sum();
+    if weight <= 0.0 { return; }
+    let entrain: Vec<f64> = (0..n).map(|i| shape.entrain[i] * dz[i] / weight).collect();
+    let s_cil: f64 = (0..n).map(|i| entrain[i] * col.sal[i]).sum();
+    let s_med = MED_WATER[1];
+    // Line-plume scaling: entrained volume grows with the cube root of
+    // the buoyancy flux, so a stronger inflow is diluted less.
+    let g_ratio = (38.5 - p.surface_sal).max(0.0) / (38.5 - 18.1);
+    let dilution = (MIN_DILUTION * strength.powf(-2.0 / 3.0) * g_ratio.cbrt())
+        .clamp(1.5, 10.0);
+    let m_max = 1.0 / dilution;
+    // Plume water much denser than the deep water meets no halocline
+    // that could hold it up: all of it runs to the bed. This is how the
+    // basin fills after the reconnection; at steady state it is off.
+    let s_mix = m_max * s_med + (1.0 - m_max) * s_cil;
+    let sinking = ((s_mix - col.sal[n - 1] - 1.5) / 1.5).clamp(0.0, 1.0);
+    let below = BELOW_HALOCLINE + (1.0 - BELOW_HALOCLINE) * sinking;
+    let deep_share = DEEP_SHARE + (1.0 - DEEP_SHARE) * sinking;
+    let total = strength * below * MED_INFLOW_M_YR * dilution;
+    // Detrainment (m/yr) and Mediterranean share per cell.
+    let mut inj = vec![(0.0, 0.0); n];
+    let mut entrained = 0.0;
+    for i in 0..n {
+        let upper = total * (1.0 - deep_share) * shape.plume_upper[i] * dz[i];
+        let deep = total * deep_share * shape.plume_deep[i] * dz[i];
+        let neutral = ((col.sal[i] - s_cil) / (s_med - s_cil)).clamp(0.0, m_max);
+        let q = upper + deep;
+        if q > 0.0 {
+            inj[i] = (q, (upper * neutral + deep * m_max) / q);
+            entrained += q * (1.0 - inj[i].1);
+        }
+    }
+    for (j, field) in col.fields_mut().into_iter().enumerate() {
+        let c_cil: f64 = (0..n).map(|i| entrain[i] * field[i]).sum();
+        let kept = if j == 2 { O2_KEPT } else { 1.0 };
+        // Implicit upwind upwelling from the bed; w is the volume flux
+        // through the lower face. Entrainment takes water at the
+        // cell's own concentration, so it only changes w.
+        let (mut w, mut below) = (0.0, 0.0);
+        for i in (0..n).rev() {
+            let (q, m) = inj[i];
+            let c_in = kept * (m * MED_WATER[j] + (1.0 - m) * c_cil);
+            field[i] = (field[i] * dz[i] + dt * (w * below + q * c_in))
+                / (dz[i] + dt * (w + q));
+            w = (w + q - entrained * entrain[i]).max(0.0);
+            below = field[i];
         }
     }
 }
@@ -262,7 +309,7 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
     // zone, Glazer et al. 2006). Without a lateral O2 source, a
     // correctly sharp halocline starves the oxycline.
     for i in 0..basin.grid.n() {
-        let rate = p.rim * 0.030 * basin.grid.shape.peripheral[i];
+        let rate = p.rim * 0.160 * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }
         let k = 1.0 - (-dt * rate).exp();
         basin.o2[i] += k * (245.0 - basin.o2[i]);
@@ -289,6 +336,9 @@ pub fn exchange_columns(shelf: &mut Column, basin: &mut Column, p: &Params,
         exchange!(temp);
         exchange!(sal);
         exchange!(o2);
+        exchange!(h2s);
+        exchange!(mno2);
+        exchange!(feox);
         exchange!(no3);
         exchange!(nh4);
         exchange!(po4);
@@ -300,5 +350,46 @@ pub fn exchange_columns(shelf: &mut Column, basin: &mut Column, p: &Params,
         exchange!(ch4);
         exchange!(si);
         exchange!(zoo);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::inventory;
+
+    #[test]
+    fn plume_keeps_a_uniform_tracer_uniform() {
+        // Water in = water out at every depth: a tracer that is the same
+        // in the sea and in the inflow must not change anywhere.
+        let mut c = Column::basin_modern();
+        c.dic.fill(MED_WATER[11]);
+        for _ in 0..200 { bosphorus_plume(&mut c, &Params::default(), 2.0 / 365.25); }
+        for v in &c.dic { assert!((v - MED_WATER[11]).abs() < 1e-6 * v, "{v}"); }
+    }
+
+    #[test]
+    fn plume_adds_the_salt_of_the_inflow() {
+        let mut c = Column::basin_modern();
+        let before = inventory(&c, &c.sal);
+        for _ in 0..183 { bosphorus_plume(&mut c, &Params::default(), 2.0 / 365.25); }
+        // A share of 0.71 m/yr at S ~36-38 arrives, water at S ~18-21 leaves.
+        let gain = (inventory(&c, &c.sal) - before) * 1000.0;
+        assert!((3.0..15.0).contains(&gain), "{gain} m of salinity per year");
+    }
+
+    #[test]
+    fn convection_conserves_and_leaves_no_instability() {
+        let mut c = Column::basin_modern();
+        for i in 0..12 { c.temp[i] = 4.0; c.sal[i] = 20.5 - 0.1 * i as f64; }
+        let before = [inventory(&c, &c.temp), inventory(&c, &c.sal), inventory(&c, &c.o2)];
+        convective_adjustment(&mut c);
+        let after = [inventory(&c, &c.temp), inventory(&c, &c.sal), inventory(&c, &c.o2)];
+        for (a, b) in before.iter().zip(&after) { assert!((a - b).abs() < 1e-9 * a.abs()); }
+        for i in 1..c.grid.n() {
+            let up = crate::eos::sigma_theta(c.temp[i - 1], c.sal[i - 1]);
+            let dn = crate::eos::sigma_theta(c.temp[i], c.sal[i]);
+            assert!(dn >= up - 1e-6, "unstable at {i}");
+        }
     }
 }

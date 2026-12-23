@@ -14,6 +14,7 @@
 use crate::config::{Forcing, Params};
 use crate::state::Column;
 
+#[derive(Clone)]
 pub struct CoastalBoxes {
     // Varna Lake state (umol/kg, PSU).
     pub lake_no3: f64,

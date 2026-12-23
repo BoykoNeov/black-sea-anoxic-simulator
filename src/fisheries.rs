@@ -6,11 +6,10 @@ impl Default for FishParams{fn default()->Self{FishParams{quota:0.35,mnemiopsis_
 #[derive(Debug,Clone)]
 pub struct FishRun{pub total_catch:f64,pub final_anchovy:f64,pub min_anchovy:f64,pub score:f64,pub years:Vec<(f64,f64,f64)>}
 pub fn run(p:&FishParams)->FishRun{
- // Map quota/control onto foodweb fishing/invasion levers,
- // 2025-2075 window via end year.
- let fw=FoodwebParams{fishing:(p.quota*2.2).clamp(0.0,3.0),
-  invasion_year:1982.0,beroe_year:1997.0-8.0*p.mnemiopsis_control,
-  nutrient_scale:1.0,warming:1.0,end_year:2025.0+p.years,
+ // History runs as it happened; quota and Mnemiopsis control act
+ // from 2025 on.
+ let fw=FoodwebParams{policy:Some((2025.0,(p.quota*2.2).clamp(0.0,3.3),
+   0.8*p.mnemiopsis_control)),end_year:2025.0+p.years,
   ..Default::default()};
  let r=fw_run(&fw);
  let recent:Vec<_>=r.years.iter().filter(|y|y.year>=2025.0).collect();

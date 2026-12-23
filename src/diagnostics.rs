@@ -47,16 +47,10 @@ pub struct Diagnostics {
 impl Diagnostics {
     pub fn of(m: &Model) -> Self {
         let b = &m.basin;
-        let mut chemocline = b.grid.depth_max;
-        let mut suboxic = 0.0;
         let mut fish = 0.0;
         let (mut anox_vol, mut tot_vol) = (0.0, 0.0);
         for i in 0..b.grid.n() {
             let z = b.grid.z[i];
-            if chemocline == b.grid.depth_max && b.o2[i] < 5.0 && b.h2s[i] > 5.0 {
-                chemocline = z;
-            }
-            if b.o2[i] < 10.0 && b.h2s[i] < 5.0 { suboxic += b.grid.dz[i]; }
             if b.o2[i] > 60.0 { fish = z; }
             let vol = basin_area_fraction(z) * b.grid.dz[i];
             tot_vol += vol;
@@ -86,8 +80,8 @@ impl Diagnostics {
         }
         Diagnostics {
             calendar_year: m.calendar_year(),
-            chemocline_m: chemocline,
-            suboxic_thickness_m: suboxic,
+            chemocline_m: chemocline(&b.grid, &b.o2, &b.h2s),
+            suboxic_thickness_m: suboxic_thickness(&b.grid, &b.o2, &b.h2s),
             fish_habitat_m: fish,
             anoxic_volume_fraction: anox_vol / tot_vol,
             bottom_h2s: b.h2s[last],
@@ -99,9 +93,9 @@ impl Diagnostics {
             shelf_bottom_o2: *m.shelf.o2.last().unwrap(),
             coast_bottom_o2: *m.coast.o2.last().unwrap(),
             // Anchovy follow zooplankton food + shelf oxygen.
-            anchovy_index: (m.shelf.zoo[0] / (m.shelf.zoo[0] + 0.8))
+            anchovy_index: ((m.shelf.zoo[0] / (m.shelf.zoo[0] + 0.8))
                 * (0.35 + 0.65 * (*m.shelf.o2.last().unwrap() / 150.0).min(1.0))
-                / 0.55,
+                / 0.55).min(1.0),
             surface_temp: b.temp[0],
             deep_temp: b.temp[last],
             deep_sal: b.sal[last],
@@ -145,6 +139,32 @@ impl Diagnostics {
         println!("  deep Mn2+ {:.1} umol/kg, MnO2 peak {:.3} umol/kg at {:.0} m, deep Fe2+ {:.2} umol/kg",
                  self.deep_mn2, self.mno2_peak, self.mno2_peak_depth, self.deep_fe2);
     }
+}
+
+/// Shallowest depth where O2 < 5 and H2S > 5 umol/kg, interpolated
+/// between cell centres; the bed if there is none.
+pub fn chemocline(grid: &crate::grid::Grid, o2: &[f64], h2s: &[f64]) -> f64 {
+    let Some(i) = (0..grid.n()).find(|&i| o2[i] < 5.0 && h2s[i] > 5.0) else {
+        return grid.depth_max;
+    };
+    if i == 0 { return grid.z[0]; }
+    let at = |v: &[f64]| if (v[i - 1] - 5.0) * (v[i] - 5.0) < 0.0 {
+        grid.z[i - 1] + (5.0 - v[i - 1]) / (v[i] - v[i - 1]) * (grid.z[i] - grid.z[i - 1])
+    } else { grid.z[i - 1] };
+    at(o2).max(at(h2s))
+}
+
+/// Thickness of the layer with O2 < 10 and H2S < 5 umol/kg, both
+/// crossings interpolated between cell centres.
+pub fn suboxic_thickness(grid: &crate::grid::Grid, o2: &[f64], h2s: &[f64]) -> f64 {
+    let crossing = |v: &[f64], level: f64, below: bool| {
+        (0..grid.n()).find(|&i| (v[i] < level) == below).map(|i| {
+            if i == 0 { return grid.z[0]; }
+            let t = (level - v[i - 1]) / (v[i] - v[i - 1]);
+            grid.z[i - 1] + t * (grid.z[i] - grid.z[i - 1])
+        }).unwrap_or(grid.depth_max)
+    };
+    (crossing(h2s, 5.0, false) - crossing(o2, 10.0, true)).max(0.0)
 }
 
 /// Shipwreck preservation under the model's current conditions:

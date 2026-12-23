@@ -12,6 +12,13 @@ use crate::state::{Column, ColumnKind};
 const O2_PER_C: f64 = 138.0 / 106.0;
 const N_PER_C: f64 = 16.0 / 106.0;
 const P_PER_C: f64 = 1.0 / 106.0;
+/// Molar N:P of river and atmospheric input (Danube DIN:DIP is well
+/// above Redfield since phosphate-free detergents).
+const RIVER_N_PER_P: f64 = 20.0;
+
+/// P:C uptake ratio of plankton: P-frugal in poor water, P-rich where
+/// phosphate is plentiful (Galbraith & Martiny 2015).
+fn p_quota(po4: f64) -> f64 { (6.0e-3 + 6.9e-3 * po4).min(2.0 * P_PER_C) }
 
 /// Effective nutrient load seen by each column: a weak Rim Current
 /// traps Danube nutrients on the shelf; a strong one exports them.
@@ -55,9 +62,9 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // by the Model, not seasonal terms here.
         ColumnKind::Coast => 9.0 * (0.7 + 0.5 * f.summer),
         ColumnKind::Basin => 13.0 * f.danube,
-    } * load; // umol/m2/yr scaled
+    } * load; // mmol/m2/yr
     col.no3[0] += dt * n_input / dz0;
-    col.po4[0] += dt * n_input / dz0 / 8.0; // river N:P ~8 (Danube is P-rich relative to Redfield)
+    col.po4[0] += dt * n_input / dz0 / RIVER_N_PER_P;
     if shelf {
         // Danube water is alkalinity-rich (the reason Black Sea TA
         // is ~1.5x oceanic) and carries dissolved Mn/Fe.
@@ -71,9 +78,10 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     // --- Primary production (carbon, umol/kg/yr) ---
     // Light attenuation 0.16 /m (turbid shelf), 0.075 /m (basin).
     let light = if shelf { &col.grid.shape.light_shelf } else { &col.grid.shape.light_basin };
-    let pmax = if shelf { 3400.0 } else { 3200.0 } * p.production_scale;
+    let pmax = if shelf { 3400.0 } else { 5000.0 } * p.production_scale;
     let mut prod = vec![0.0; n];
-    let mut export_flux = 0.0; // umol C /m2/yr leaving the euphotic zone
+    let mut export_flux = 0.0; // mmol C/m2/yr leaving the euphotic zone
+    let mut export_p = 0.0;    // phosphorus carried by that flux
     // Mnemiopsis grazing release: comb jellies crop zooplankton and
     // fish larvae, so less production is grazed/recycled in the
     // surface layer and more sinks as export (1980s anchovy crash).
@@ -84,7 +92,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     let grazing = zoo_surf / (zoo_surf + 1.5);
     let diatom_frac = (col.si[0] / (col.si[0] + 2.5))
         * (0.35 + 0.65 * f.bloom);
-    let export_frac = ((if shelf { 0.45 } else { 0.50 })
+    let export_frac = ((if shelf { 0.45 } else { 0.60 })
         + 0.22 * p.mnemiopsis.clamp(0.0, 1.0)
         - 0.18 * grazing
         + 0.14 * diatom_frac).clamp(0.08, 0.9);
@@ -100,20 +108,48 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
             * lim_n.min(lim_p) * temp_fac;
         // Cannot consume more nutrient than present this step.
         let max_by_n = din / (N_PER_C * dt) * 0.9;
-        let max_by_p = col.po4[i] / (P_PER_C * dt) * 0.9;
+        let quota = p_quota(col.po4[i]);
+        let max_by_p = col.po4[i] / (quota * dt) * 0.9;
         prod[i] = prod[i].min(max_by_n).min(max_by_p);
         export_flux += export_frac * prod[i] * col.grid.dz[i];
+        export_p += export_frac * prod[i] * quota * col.grid.dz[i];
     }
+    // P:C of sinking material.
+    let export_p_c = if export_flux > 0.0 { export_p / export_flux } else { P_PER_C };
+    // The pycnocline bump redistributes the Martin flux; it must not
+    // create carbon. Scale it so the column remineralises exactly the
+    // flux lost between 50 m and the bed.
+    let bump = 1.6;
+    let martin = |i: usize| p.martin_b / col.grid.z[i]
+        * (-p.martin_b * col.grid.shape.ln_z50[i]).exp();
+    let bed_reach = (col.grid.depth_max / 50.0).max(1.0).powf(-p.martin_b);
+    let bump_norm = if shelf { 1.0 } else {
+        let total: f64 = (0..n).filter(|&i| col.grid.z[i] > 50.0)
+            .map(|i| martin(i) * (1.0 + bump * col.grid.shape.pycnocline[i]) * col.grid.dz[i])
+            .sum();
+        if total > 0.0 { (1.0 - bed_reach) / total } else { 1.0 }
+    };
 
     for i in 0..n {
         let z = col.grid.z[i];
+        // N2 fixation: diazotrophs fill the gap when phosphate is left
+        // over in warm, nitrogen-poor surface water.
+        if prod[i] > 0.0 && !shelf {
+            let din = col.no3[i] + col.nh4[i];
+            let excess_p = (col.po4[i] - din / 16.0).max(0.0);
+            let fix = 7.0 * light[i] * f.light * (excess_p / (excess_p + 0.3))
+                * (1.2 / (din + 1.2)) * ((col.temp[i] - 8.0) / 12.0).clamp(0.0, 1.0);
+            col.nh4[i] += fix * dt;
+            col.alk[i] += fix * dt;
+        }
         if prod[i] > 0.0 {
             // Nutrient uptake: nitrate first, then ammonium.
             let n_uptake = prod[i] * N_PER_C * dt;
+            let quota = p_quota(col.po4[i]);
             let from_no3 = n_uptake.min(col.no3[i]);
             col.no3[i] -= from_no3;
             col.nh4[i] = (col.nh4[i] - (n_uptake - from_no3)).max(0.0);
-            col.po4[i] = (col.po4[i] - prod[i] * P_PER_C * dt).max(0.0);
+            col.po4[i] = (col.po4[i] - prod[i] * quota * dt).max(0.0);
             col.o2[i] += prod[i] * O2_PER_C * dt;
             // Carbon uptake; alkalinity rises on nitrate uptake,
             // falls on ammonium uptake.
@@ -122,8 +158,9 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
             // Local (euphotic) respiration of the non-exported fraction.
             let resp = (1.0 - export_frac) * prod[i];
             col.o2[i] -= resp * O2_PER_C * dt * (col.o2[i] / (col.o2[i] + 3.0));
-            col.nh4[i] += resp * N_PER_C * 0.85 * dt;
-            col.po4[i] += resp * P_PER_C * 0.85 * dt;
+            col.nh4[i] += resp * N_PER_C * dt;
+            col.po4[i] += resp * quota * dt;
+            col.alk[i] += resp * N_PER_C * dt; // NH3 release takes up H+
             col.dic[i] += resp * dt;
             // Silica uptake by diatoms; zooplankton growth on
             // production, mortality + Mnemiopsis predation.
@@ -147,9 +184,10 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // Flux F(z) = F50 (z/50)^-b, b = p.martin_b (0.62 nominal); volumetric remineralisation
         // is -dF/dz. On the shelf the flux instead hits the sediment.
         let remin_c = if z > 50.0 && !shelf {
-            let b = p.martin_b;
-            export_flux * b / z * (-b * col.grid.shape.ln_z50[i]).exp() * (0.8 + 0.9 * f.decay)
-                * (1.0 + 1.9 * col.grid.shape.pycnocline[i]) // particle accumulation at pycnocline
+            // Particles accumulate at the pycnocline; the seasonal
+            // factor averages 1 over the year.
+            export_flux * martin(i) * (0.8 + 0.87 * f.decay)
+                * (1.0 + bump * col.grid.shape.pycnocline[i]) * bump_norm
         } else if shelf && z > 30.0 {
             // Shelf: sinking material remineralises through the lower
             // water column, peaking near the bottom in summer.
@@ -168,14 +206,15 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
             col.no3[i] -= remin_c * f_denit * 0.8 * dt; // 5C : 4NO3
             col.h2s[i] += remin_c * f_sulfate * 0.5 * dt; // 2C : 1H2S
             col.nh4[i] += remin_c * N_PER_C * dt;
-            col.po4[i] += remin_c * P_PER_C * dt;
+            col.po4[i] += remin_c * export_p_c * dt;
             // Carbonate bookkeeping: remineralisation adds DIC;
             // denitrification and sulfate reduction generate
-            // alkalinity (+1 per NO3, +2 per H2S), aerobic
-            // respiration slightly consumes it.
+            // alkalinity (+1 per NO3, +2 per H2S). On every pathway
+            // NH3 release takes up a proton and phosphate releases
+            // one; nitrification below takes its own share back.
             col.dic[i] += remin_c * dt;
             col.alk[i] += dt * remin_c * (0.8 * f_denit + 1.0 * f_sulfate
-                                          - 0.15 * f_aerobic);
+                                          + N_PER_C - export_p_c);
         }
 
         // Shared oxygen-inhibition exponentials (one exp per cell,
@@ -195,23 +234,26 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
 
         // --- Anammox / denitrification in the suboxic layer ---
         let suboxic = eo.powi(7) * eo.sqrt() * (1.0 - (-col.h2s[i] / 3.0).exp().min(1.0) * 0.4);
-        let anam = 0.55 * col.nh4[i].min(col.no3[i]) * suboxic;
+        let anam = 1.3 * col.nh4[i].min(col.no3[i]) * suboxic;
         let anam = anam.min(col.nh4[i] / dt).min(col.no3[i] / dt);
         col.nh4[i] -= anam * dt;
         col.no3[i] -= anam * dt;
 
         // --- Sulfide oxidation: by O2, and by nitrate at the interface ---
-        let ox_o2 = 2.6 * col.h2s[i] * (col.o2[i] / (col.o2[i] + 5.0));
-        let ox_o2 = ox_o2.min(col.h2s[i] / dt).min(col.o2[i] / (2.0 * dt));
+        let ox_o2 = 8.0 * col.h2s[i] * (col.o2[i] / (col.o2[i] + 5.0));
+        // 65% stops at S0 (H2S + O2/2 -> S0 + H2O, no acid), 35% goes
+        // to sulfate (H2S + 2O2 -> SO4 + 2H+).
+        let ox_o2 = ox_o2.min(col.h2s[i] / dt).min(col.o2[i] / (1.025 * dt));
         col.h2s[i] -= ox_o2 * dt;
-        col.o2[i] -= 2.0 * ox_o2 * dt;
-        col.alk[i] -= 2.0 * ox_o2 * dt; // H2S + 2O2 -> SO4 + 2H+
+        col.o2[i] -= 1.025 * ox_o2 * dt;
+        col.alk[i] -= 0.7 * ox_o2 * dt;
         col.s0[i] += 0.65 * ox_o2 * dt; // partial oxidation to S0/S2O3 pool
-        let ox_no3 = 0.35 * col.h2s[i] * (col.no3[i] / (col.no3[i] + 2.0)) * eo6;
-        let ox_no3 = ox_no3.min(col.h2s[i] / dt).min(col.no3[i] / (1.6 * dt));
+        let ox_no3 = 5.5 * col.h2s[i] * (col.no3[i] / (col.no3[i] + 2.0)) * eo6;
+        let ox_no3 = ox_no3.min(col.h2s[i] / dt).min(col.no3[i] / (0.64 * dt));
+        // 80% to S0 (0.4 NO3, +0.4 TA), 20% to sulfate (1.6 NO3, -0.4 TA).
         col.h2s[i] -= ox_no3 * dt;
-        col.no3[i] -= 1.6 * ox_no3 * dt;
-        col.alk[i] -= 0.4 * ox_no3 * dt;
+        col.no3[i] -= 0.64 * ox_no3 * dt;
+        col.alk[i] += 0.24 * ox_no3 * dt;
         col.s0[i] += 0.8 * ox_no3 * dt;
 
         // --- Mn/Fe redox shuttle ---
@@ -221,7 +263,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // back down and oxidise sulfide/ammonium — the mechanism
         // that keeps O2 and H2S from touching. Fe cycles faster and
         // shallower; Fe(II) is capped by FeS precipitation.
-        let r = (4.0 * col.mn2[i] * (col.o2[i] / (col.o2[i] + 4.0)))
+        let r = (6.0 * col.mn2[i] * (col.o2[i] / (col.o2[i] + 4.0)))
             .min(col.mn2[i] / dt).min(col.o2[i] / (0.5 * dt));
         col.mn2[i] -= r * dt; col.mno2[i] += r * dt;
         col.o2[i] -= 0.5 * r * dt; col.alk[i] -= 2.0 * r * dt;
@@ -231,7 +273,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.mn2[i] -= r * dt; col.mno2[i] += r * dt;
         col.no3[i] -= 0.4 * r * dt; col.alk[i] -= 1.6 * r * dt;
         // H2S + MnO2 -> S0 + Mn2+ + 2OH- (S0 fate implicit)
-        let r = (3.0 * col.mno2[i] * (col.h2s[i] / (col.h2s[i] + 2.0)))
+        let r = (13.0 * col.mno2[i] * (col.h2s[i] / (col.h2s[i] + 2.0)))
             .min(col.mno2[i] / dt).min(col.h2s[i] / dt);
         col.mno2[i] -= r * dt; col.mn2[i] += r * dt;
         col.h2s[i] -= r * dt; col.alk[i] += 2.0 * r * dt;
@@ -251,16 +293,20 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
             .min(col.feox[i] / dt).min(col.h2s[i] / (0.5 * dt));
         col.feox[i] -= r * dt; col.fe2[i] += r * dt;
         col.h2s[i] -= 0.5 * r * dt; col.alk[i] += 2.0 * r * dt;
+        col.s0[i] += 0.5 * r * dt;
         // FeS precipitation in sulfidic water (burial sink).
         let r = (0.05 * col.fe2[i] * (col.h2s[i] / (col.h2s[i] + 10.0)))
             .min(col.fe2[i] / dt).min(col.h2s[i] / dt);
         col.fe2[i] -= r * dt; col.h2s[i] -= r * dt;
+        col.alk[i] -= 2.0 * r * dt; // Fe2+ + H2S -> FeS + 2H+
         // --- Sulfur speciation: S0 pool fate ---
         // S0 oxidation by O2 (slow), S0 reduction back to H2S in
         // anoxic water (cryptic sulfur cycling), disproportionation.
         let r = (0.8 * col.s0[i] * (col.o2[i] / (col.o2[i] + 5.0)))
-            .min(col.s0[i] / dt);
+            .min(col.s0[i] / dt).min(col.o2[i] / (1.5 * dt));
+        // S0 + 3/2 O2 + H2O -> SO4 + 2H+
         col.s0[i] -= r * dt; col.alk[i] -= 2.0 * r * dt;
+        col.o2[i] -= 1.5 * r * dt;
         let r = (0.35 * col.s0[i] * eo3
                  * (col.sal[i] / 12.0).min(1.0))
             .min(col.s0[i] / dt);
@@ -303,9 +349,8 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     // FeS burial removes sulfide. Sapropel = sed_c accumulation
     // when deposition outruns decay under anoxia.
     {
-        let depth = col.grid.depth_max;
         let reach = if shelf { 0.55 }
-            else { (depth / 50.0).powf(-p.martin_b) };
+            else { bed_reach };
         let deposition = export_flux * reach * 1.0e-3; // mol C/m2/yr (model units)
         let anoxic = (-col.o2[n - 1] / 10.0).exp();
         let decay_rate = (if shelf { 0.10 } else { 0.012 })
@@ -345,7 +390,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     if shelf {
         // Sediment oxygen demand + nutrient efflux + sediment
         // denitrification; stronger in summer, scales with load.
-        let sod = 1.7 * load * (0.55 + 0.85 * f.summer) * p.sediment_scale; // mol O2/m2/yr
+        let sod = 1.45 * load * (0.55 + 0.85 * f.summer) * p.sediment_scale; // mol O2/m2/yr
         col.o2[last] -= dt * sod * 1000.0 / dzb * (col.o2[last] / (col.o2[last] + 12.0));
         col.nh4[last] += dt * 0.10 * load * 1000.0 / dzb * 0.16;
         col.po4[last] += dt * 0.10 * load * 1000.0 / dzb * 0.012;
@@ -367,14 +412,15 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // Abyssal sediment: slow sulfide/ammonium/Mn source and
         // CaCO3 dissolution below the lysocline (DIC + 2x alkalinity).
         col.ch4[last] += dt * 4.0 * load * p.sediment_scale; // methanogenesis
-        col.h2s[last] += dt * 4.0 * load * p.sediment_scale
+        col.h2s[last] += dt * 1.0 * load * p.sediment_scale
             * (col.sal[last] / 12.0).min(1.0).powi(2);
-        col.nh4[last] += dt * 0.8;
+        col.nh4[last] += dt * 0.2;
         col.mn2[last] += dt * 0.35 * p.sediment_scale;
         col.fe2[last] += dt * 0.06 * p.sediment_scale;
         col.dic[last] += dt * 3.0 * p.sediment_scale;
         col.alk[last] += dt * 6.0 * p.sediment_scale;
     }
+    let mut scavenged = 0.0; // phosphate taken up by oxides, umol/kg * m
     for i in 0..n {
         // CaCO3 precipitation in supersaturated surface water: the
         // long-term alkalinity sink that balances river/sediment
@@ -401,7 +447,18 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // to the actual oxide fields (the phosphate dipole at the
         // redoxcline) instead of an oxygen threshold.
         let oxides = col.mno2[i] + col.feox[i];
-        col.po4[i] -= dt * 0.10 * (oxides / (oxides + 0.03)) * col.po4[i];
+        let scav = dt * 0.10 * (oxides / (oxides + 0.03)) * col.po4[i];
+        col.po4[i] -= scav;
+        scavenged += scav * col.grid.dz[i];
+    }
+    // The oxides dissolve on meeting sulfide and hand most of their
+    // phosphate back, fading out below the sulfide onset; the rest is
+    // buried as Fe/Ca phosphate. Without a sulfidic layer the particles
+    // reach the bed and all of it stays there.
+    if let Some(top) = (0..n).find(|&i| col.h2s[i] > 3.0) {
+        let fade = |i: usize| (-(col.grid.z[i] - col.grid.z[top]) / 100.0).exp();
+        let total: f64 = (top..n).map(|i| fade(i) * col.grid.dz[i]).sum();
+        for i in top..n { col.po4[i] += 0.75 * scavenged * fade(i) / total; }
     }
     clamp_nonnegative(col);
     export_flux

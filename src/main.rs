@@ -708,7 +708,7 @@ fn cmd_emulator(args: &Args) -> Result<(), String> {
     println!("Emulator trained on {} runs ({:.1} s), quadratic ridge surrogate",
              emu.n_train, t0.elapsed().as_secs_f64());
     for (i, name) in black_sea::emulator::OUTPUTS.iter().enumerate() {
-        println!("  {:<14} R2 {:.3}  RMSE {:.2}", name, emu.r2[i], emu.rmse[i]);
+        println!("  {:<14} leave-one-out R2 {:.3}  RMSE {:.3}", name, emu.r2[i], emu.rmse[i]);
     }
     // Check against full model at modern + eutrophication points.
     for (label, x) in [("modern", [1.0, 1.0, 1.0, 0.0, 1.0]),
@@ -982,7 +982,7 @@ fn cmd_alkalinity(args: &Args) -> Result<(), String> {
     println!("Alkalinity enhancement: dose {:.0} umol/kg/yr, {:.0} yr, CO2 {:.0} ppm", p.dose, p.years, p.co2_ppm);
     println!("  final deltas vs baseline: pH {:+.3}, omega {:+.2}, surface pCO2 {:+.0} uatm",
         r.d_ph, r.d_omega, r.d_pco2);
-    println!("  uptake efficiency proxy: {:.2} mol CO2/mol alkalinity", r.efficiency);
+    println!("  uptake efficiency: {:.2} mol CO2/mol alkalinity", r.efficiency);
     for (b, d) in r.baseline.iter().zip(r.dosed.iter()).step_by(5) {
         println!("  yr {:>4.0}  pH {:.2}->{:.2}  omega {:.2}->{:.2}  chem {:.0}->{:.0} m  shelf {:.0}->{:.0}",
             b.year, b.surface_ph, d.surface_ph, b.omega, d.omega,
@@ -1000,12 +1000,19 @@ fn cmd_azov(args:&Args)->Result<(),String>{
  println!("Azov/Kerch: Don {:.0} km3/yr warming {:+.1}: mean salinity {:.1}, ice frac {:.2}, net Kerch out {:.0} km3/yr, summer T {:.0} C (D60)",
   p.don_km3,p.warming,r.mean_salinity,r.mean_ice_frac,r.net_kerch_km3_yr,r.summer_temp);
  Ok(())}
-fn cmd_o2budget(_args:&Args)->Result<(),String>{
- let r=black_sea::o2budget::run(60.0);
- println!("O2 budget audit (60yr spinup, 1yr): inventory {:.2}->{:.2} mol/m2 delta {:+.3}",r.inventory_start,r.inventory_end,r.delta);
- println!("  surface flux proxy {:+.2}, production proxy {:+.2}, respiration+oxidation implied {:+.2}",r.surface_flux_proxy,r.production_proxy,r.respiration_proxy);
- println!("  chemocline {:.0} m shelf O2 {:.0}; closure residual = inventory drift {:+.3} mol/m2/yr (D61)",r.chemocline_m,r.shelf_o2,r.closure_residual);
- Ok(())}
+fn print_terms(t: &black_sea::model::Budget) {
+    println!("  air-sea {:+.2}  plume {:+.2}  lateral {:+.2}  mixing {:+.2}  biology {:+.2}  (mol/m2/yr)",
+        t.air_sea, t.plume, t.lateral, t.mixing, t.biology);
+}
+fn cmd_o2budget(_args: &Args) -> Result<(), String> {
+    let r = black_sea::o2budget::run(60.0);
+    println!("O2 budget, basin column (60 yr spin-up, then 1 yr): {:.2} -> {:.2} mol/m2, change {:+.3}",
+        r.inventory_start, r.inventory_end, r.delta);
+    print_terms(&r.terms);
+    println!("  closure residual {:+.1e} mol/m2; chemocline {:.0} m, shelf O2 {:.0}",
+        r.closure_residual, r.chemocline_m, r.shelf_o2);
+    Ok(())
+}
 fn cmd_noctiluca(args:&Args)->Result<(),String>{
  let mut p=black_sea::noctiluca::NoctParams::default();
  if let Some(v)=args.f64("--nutrient"){p.nutrient=v.clamp(0.0,4.0);}
@@ -1051,11 +1058,15 @@ fn cmd_fisheries(args:&Args)->Result<(),String>{
  println!("Fisheries quota {:.2} control {:.1}: catch {:.1}, final anchovy {:.2}, min {:.2}, score {:.0}/600 (D68)",
   p.quota,p.mnemiopsis_control,r.total_catch,r.final_anchovy,r.min_anchovy,r.score);
  Ok(())}
-fn cmd_carbon(_args:&Args)->Result<(),String>{
- let r=black_sea::carbonbudget::run();
- println!("Carbon budget: DIC {:.1}->{:.1} mol/m2 delta {:+.3}, pH {:.2}, pCO2 {:.0}, omega {:.2}, burial proxy {:.3} (D69)",
-  r.dic_start,r.dic_end,r.delta,r.surface_ph,r.surface_pco2,r.omega,r.burial_proxy);
- Ok(())}
+fn cmd_carbon(_args: &Args) -> Result<(), String> {
+    let r = black_sea::carbonbudget::run();
+    println!("DIC budget, basin column (60 yr spin-up, then 1 yr): {:.1} -> {:.1} mol/m2, change {:+.3}",
+        r.dic_start, r.dic_end, r.delta);
+    print_terms(&r.terms);
+    println!("  carbon export {:.2} mol/m2/yr; Sep pH {:.2}, pCO2 {:.0} uatm, omega {:.2}",
+        r.export, r.surface_ph, r.surface_pco2, r.omega);
+    Ok(())
+}
 fn cmd_varna(args:&Args)->Result<(),String>{
  let mut p=black_sea::varna::VarnaParams::default();
  if let Some(v)=args.f64("--wastewater"){p.wastewater=v.clamp(0.0,4.0);}

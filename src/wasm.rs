@@ -22,7 +22,8 @@ use crate::ensemble::{band, deterministic, latin_hypercube, run_ensemble,
 use crate::history;
 use crate::model::Model;
 
-const OUT_LEN: usize = 32768;
+/// Sized for the largest reply: a 10-year Argo mission (~62k values).
+const OUT_LEN: usize = 131072;
 static mut OUT: [f64; OUT_LEN] = [0.0; OUT_LEN];
 
 fn out() -> &'static mut [f64] {
@@ -77,12 +78,6 @@ fn write_run(m: &Model) -> *const f64 {
     buf.as_ptr()
 }
 
-fn advance_to_september(m: &mut Model) {
-    let frac = m.year.rem_euclid(1.0);
-    let delta = if frac < 0.70 { 0.70 - frac } else { 1.70 - frac };
-    m.run_years(delta);
-}
-
 /// Free run with slider forcing. Layout: diag32, basin_n, shelf_n,
 /// 15 basin fields x basin_n, then shelf z/o2/temp x shelf_n.
 #[no_mangle]
@@ -105,7 +100,7 @@ pub extern "C" fn bs_run(nutrient: f64, mixing: f64, bosphorus: f64,
         m.set_variability(variability.clamp(0.0, 2.0), seed as u32 as u64);
     }
     m.run_years(years.clamp(1.0, 600.0));
-    advance_to_september(&mut m);
+    m.advance_to_september();
     write_run(&m)
 }
 
@@ -124,7 +119,7 @@ pub extern "C" fn bs_scenario(index: i32, years: f64) -> *const f64 {
     };
     let mut m = Model::new(scenario.params());
     m.run_years(years.clamp(1.0, 600.0));
-    advance_to_september(&mut m);
+    m.advance_to_september();
     write_run(&m)
 }
 
@@ -268,9 +263,12 @@ pub extern "C" fn bs_ensemble(path: i32, rim: f64, members: i32,
     }
     let sens_shelf = sensitivities(&results, |r| r.diag.shelf_bottom_o2);
     let sens_chemo = sensitivities(&results, |r| r.diag.chemocline_m);
-    for i in 0..9 {
-        buf[at] = sens_shelf[i].1;
-        buf[at + 1] = sens_chemo[i].1;
+    // `sensitivities` sorts by strength; write in RANGES order.
+    let rho = |rows: &[(&str, f64)], name: &str| rows.iter()
+        .find(|r| r.0 == name).map_or(f64::NAN, |r| r.1);
+    for (name, ..) in Uncertain::RANGES {
+        buf[at] = rho(&sens_shelf, name);
+        buf[at + 1] = rho(&sens_chemo, name);
         at += 2;
     }
     buf.as_ptr()
@@ -357,7 +355,7 @@ pub extern "C" fn bs_history(members: i32, seed: i32, cutoff: f64,
 pub extern "C" fn bs_validate() -> *const f64 {
     let mut m = Model::new(Params::default());
     m.run_years(300.0);
-    advance_to_september(&mut m);
+    m.advance_to_september();
     write_run(&m)
 }
 
@@ -521,6 +519,7 @@ pub extern "C" fn bs_wrecks(years: f64, nutrient: f64, mixing: f64,
     };
     let mut m = Model::new(params);
     m.run_years(years.clamp(1.0, 300.0));
+    m.advance_to_september();
     let buf = out();
     let wrecks = crate::wrecks::evaluate(&m.basin);
     buf[0] = wrecks.len() as f64;
@@ -965,11 +964,19 @@ pub extern "C" fn bs_alkalinity(dose: f64, years: f64, co2: f64) -> *const f64 {
  let buf=out();buf[0]=r.mean_salinity;buf[1]=r.mean_ice_frac;buf[2]=r.net_kerch_km3_yr;buf[3]=r.summer_temp;buf[4]=r.months.len() as f64;
  let mut at=5;for m in &r.months{buf[at]=m.t;buf[at+1]=m.salinity;buf[at+2]=m.temp;buf[at+3]=m.ice_frac;buf[at+4]=m.kerch_out_km3_yr;buf[at+5]=m.kerch_in_km3_yr;at+=6;}
  buf.as_ptr()}
-#[no_mangle] pub extern "C" fn bs_o2budget()->*const f64{
- let r=crate::o2budget::run(60.0);let buf=out();
- buf[0]=r.inventory_start;buf[1]=r.inventory_end;buf[2]=r.delta;buf[3]=r.surface_flux_proxy;
- buf[4]=r.production_proxy;buf[5]=r.respiration_proxy;buf[6]=r.chemocline_m;buf[7]=r.shelf_o2;
- buf.as_ptr()}
+/// O2 budget, mol/m2: [start, end, delta, air-sea, plume, lateral,
+/// mixing, biology, residual, chemocline, shelf_o2].
+#[no_mangle]
+pub extern "C" fn bs_o2budget() -> *const f64 {
+    let r = crate::o2budget::run(60.0);
+    let t = r.terms;
+    let buf = out();
+    buf[..11].copy_from_slice(&[
+        r.inventory_start, r.inventory_end, r.delta, t.air_sea, t.plume,
+        t.lateral, t.mixing, t.biology, r.closure_residual,
+        r.chemocline_m, r.shelf_o2]);
+    buf.as_ptr()
+}
 #[no_mangle] pub extern "C" fn bs_noctiluca(nutrient:f64,warming:f64)->*const f64{
  let r=crate::noctiluca::run(&crate::noctiluca::NoctParams{nutrient:nutrient.clamp(0.0,4.0),warming:warming.clamp(-2.0,6.0),..Default::default()});
  let buf=out();buf[0]=r.mean_noctiluca;buf[1]=r.bloom_years_frac;buf[2]=r.mean_mnemiopsis;buf[3]=r.years.len() as f64;
@@ -982,7 +989,7 @@ pub extern "C" fn bs_alkalinity(dose: f64, years: f64, co2: f64) -> *const f64 {
 #[no_mangle] pub extern "C" fn bs_particles(source:f64,years:f64)->*const f64{
  let r=crate::particles::run(&crate::particles::ParticleParams{source:source as i32,years:years.clamp(0.5,10.0),..Default::default()});
  let buf=out();buf[0]=r.beached_frac;buf[1]=r.mean_lon;buf[2]=r.mean_lat;buf[3]=r.frac_bulgarian_coast;buf[4]=r.frac_bosphorus_exit;buf[5]=r.ends.len() as f64;
- let mut at=6;for e in &r.ends{buf[at]=e.lon;buf[at+1]=e.lat;buf[at+2]=if e.beached{1.0}else{0.0};at+=3;}
+ let mut at=6;for e in &r.ends{buf[at]=e.lon;buf[at+1]=e.lat;buf[at+2]=if e.exited{2.0}else if e.beached{1.0}else{0.0};at+=3;}
  buf.as_ptr()}
 #[no_mangle] pub extern "C" fn bs_coldevent(severity:f64,freshwater:f64)->*const f64{
  let r=crate::coldevent::run(&crate::coldevent::ColdParams{severity:severity.clamp(0.0,3.0),freshwater:freshwater.clamp(0.3,3.0),..Default::default()});
@@ -990,19 +997,35 @@ pub extern "C" fn bs_alkalinity(dose: f64, years: f64, co2: f64) -> *const f64 {
  let mut at=5;for y in &r.years{buf[at]=y.year;buf[at+1]=y.chemocline_m;buf[at+2]=y.shelf_o2;buf[at+3]=y.cil_temp;at+=4;}
  buf.as_ptr()}
 
-#[no_mangle] pub extern "C" fn bs_sensitivity()->*const f64{
- let rows=crate::sensitivity::run();let buf=out();buf[0]=rows.len() as f64;
- let mut at=1;for r in &rows{buf[at]=r.d_chemocline;buf[at+1]=r.d_shelf_o2;buf[at+2]=r.d_h2s;at+=3;}
- buf.as_ptr()}
+/// Sensitivity tornado. [n], n x [case index into sensitivity::CASES,
+/// d_chemocline, d_shelf_o2, d_h2s], strongest chemocline shift first.
+#[no_mangle]
+pub extern "C" fn bs_sensitivity() -> *const f64 {
+    let rows = crate::sensitivity::run();
+    let buf = out();
+    buf[0] = rows.len() as f64;
+    for (r, row) in rows.iter().zip(buf[1..].chunks_exact_mut(4)) {
+        row.copy_from_slice(&[r.case as f64, r.d_chemocline, r.d_shelf_o2, r.d_h2s]);
+    }
+    buf.as_ptr()
+}
 #[no_mangle] pub extern "C" fn bs_fisheries(quota:f64,control:f64)->*const f64{
  let r=crate::fisheries::run(&crate::fisheries::FishParams{quota:quota.clamp(0.0,1.5),mnemiopsis_control:control.clamp(0.0,1.0),..Default::default()});
  let buf=out();buf[0]=r.total_catch;buf[1]=r.final_anchovy;buf[2]=r.min_anchovy;buf[3]=r.score;buf[4]=r.years.len() as f64;
  let mut at=5;for y in &r.years{buf[at]=y.0;buf[at+1]=y.1;buf[at+2]=y.2;at+=3;}
  buf.as_ptr()}
-#[no_mangle] pub extern "C" fn bs_carbon()->*const f64{
- let r=crate::carbonbudget::run();let buf=out();
- buf[0]=r.dic_start;buf[1]=r.dic_end;buf[2]=r.delta;buf[3]=r.surface_ph;buf[4]=r.surface_pco2;buf[5]=r.omega;
- buf.as_ptr()}
+/// DIC budget, mol/m2: [start, end, delta, air-sea, plume, lateral,
+/// mixing, biology, export, surface pH, surface pCO2, omega].
+#[no_mangle]
+pub extern "C" fn bs_carbon() -> *const f64 {
+    let r = crate::carbonbudget::run();
+    let t = r.terms;
+    let buf = out();
+    buf[..12].copy_from_slice(&[
+        r.dic_start, r.dic_end, r.delta, t.air_sea, t.plume, t.lateral,
+        t.mixing, t.biology, r.export, r.surface_ph, r.surface_pco2, r.omega]);
+    buf.as_ptr()
+}
 #[no_mangle] pub extern "C" fn bs_varna(wastewater:f64,canal:f64)->*const f64{
  let r=crate::varna::run(&crate::varna::VarnaParams{wastewater:wastewater.clamp(0.0,4.0),canal:canal.clamp(0.0,4.0),..Default::default()});
  let buf=out();buf[0]=r.min_bottom_o2;buf[1]=r.mean_din;buf[2]=r.anoxic_months_frac;buf[3]=r.months.len() as f64;

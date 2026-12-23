@@ -51,10 +51,10 @@ fn c14_jump(r: &CoreRun) -> f64 {
 }
 
 pub fn run(bioturbation_cm: f64) -> FloodTest {
-    let gradual = core_run(&CoreParams {
-        catastrophic: false, bioturbation_cm, ..Default::default() });
-    let catastrophic = core_run(&CoreParams {
-        catastrophic: true, bioturbation_cm, ..Default::default() });
+    let mut legs = crate::par::par_map(2, |i| core_run(&CoreParams {
+        catastrophic: i == 1, bioturbation_cm, ..Default::default() }));
+    let catastrophic = legs.pop().unwrap();
+    let gradual = legs.pop().unwrap();
     FloodTest {
         d_unit2_onset_bp: catastrophic.unit2_onset_bp - gradual.unit2_onset_bp,
         d_toc_max: catastrophic.toc_max_pct - gradual.toc_max_pct,

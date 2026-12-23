@@ -5,9 +5,9 @@
 //!
 //! Constants: K1/K2 Mehrbach et al. refit by Dickson & Millero
 //! (1987); KB Dickson (1990); Kw Millero (1995); K0 Weiss (1974);
-//! total boron from salinity (Uppström). H2S and NH4 acid constants
-//! are temperature-adjusted approximations — adequate at the
-//! accuracy of a column model, and stated as such.
+//! H2S Millero et al. (1988); total boron from salinity (Lee et al.
+//! 2010). The NH4 acid constant is a temperature-adjusted
+//! approximation. Pressure effects are neglected throughout.
 //!
 //! pH here is in-situ pH on an approximately total scale. Literature
 //! Black Sea pH is often reported at 25 C on the seawater scale,
@@ -20,6 +20,8 @@ pub struct Carbonate {
     pub pco2_uatm: f64,
     pub omega_aragonite: f64,
     pub co3_umol_kg: f64,
+    /// d(pCO2)/d(DIC) at constant alkalinity, uatm per umol/kg.
+    pub dpco2_ddic: f64,
 }
 
 struct Consts { k1: f64, k2: f64, kb: f64, kw: f64, k0: f64, kh2s: f64, knh4: f64 }
@@ -43,7 +45,8 @@ fn consts(t: f64, s: f64) -> Consts {
         kb: ln_kb.exp(),
         kw: ln_kw.exp(),
         k0: ln_k0.exp(),
-        kh2s: exp10(-(7.05 - 0.02 * (t - 25.0))),
+        kh2s: (225.838 - 13275.3 / tk - 34.6435 * tk.ln()
+               + 0.3449 * sq - 0.0274 * s).exp(),
         knh4: exp10(-(9.25 - 0.03 * (t - 25.0))),
     }
 }
@@ -91,6 +94,7 @@ pub fn solve(dic: f64, ta: f64, t: f64, s: f64, h2s: f64, nh4: f64) -> Carbonate
     let denom = h * h + c.k1 * h + c.k1 * c.k2;
     let co2 = dic * h * h / denom;
     let co3 = dic * c.k1 * c.k2 / denom;
+    let hco3 = dic * c.k1 * h / denom;
     // Aragonite saturation: [Ca2+] ~ salinity-proportional,
     // Ksp aragonite after Mucci (1983), pressure neglected.
     let ca = 0.01028 * s / 35.0;
@@ -98,7 +102,11 @@ pub fn solve(dic: f64, ta: f64, t: f64, s: f64, h2s: f64, nh4: f64) -> Carbonate
     let log_ksp = -171.945 - 0.077993 * tk + 2903.293 / tk + 71.595 * tk.log10()
         + (-0.068393 + 0.0017276 * tk + 88.135 / tk) * s.sqrt()
         - 0.10018 * s + 0.0059415 * s * s.sqrt();
+    // Implicit differentiation of alkalinity(DIC, ln h) = const.
+    let carb_alk = (hco3 + 2.0 * co3) / dic.max(1e-12); // per mol DIC
+    let dco2 = co2 / dic.max(1e-12) - co2 * carb_alk * carb_alk / f(h).1;
     Carbonate {
+        dpco2_ddic: dco2 / c.k0,
         ph: -h.log10(),
         pco2_uatm: co2 / c.k0 * 1e6,
         omega_aragonite: ca * co3 / exp10(log_ksp),

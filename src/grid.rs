@@ -26,8 +26,10 @@ pub struct Shape {
     pub shelf_kz: Vec<f64>,      // exp(-z/40)
     pub thermocline: Vec<f64>,   // summer thermocline cap, 22 +/- 16 m
     // At cell centres (len n).
-    pub plume: Vec<f64>,         // Bosphorus intrusion rate, 1/yr
-    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 90 +/- 38 m
+    pub plume_upper: Vec<f64>,   // upper-limb detrainment density, 1/m
+    pub plume_deep: Vec<f64>,    // deep-limb detrainment density, 1/m
+    pub entrain: Vec<f64>,       // CIL entrainment weight, 44 +/- 14 m
+    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 80 +/- 34 m
     pub lateral: Vec<f64>,       // shelf-basin exchange, exp(-z/32)
     pub light_basin: Vec<f64>,   // exp(-0.075 z)
     pub light_shelf: Vec<f64>,   // exp(-0.16 z)
@@ -45,14 +47,17 @@ impl Shape {
         let at = |v: &[f64], f: &dyn Fn(f64) -> f64| -> Vec<f64> {
             v.iter().map(|&x| f(x)).collect()
         };
+        let lu = 110.0; // e-folding depth of the upper plume limb, m
         Shape {
             cil_kz: at(zf, &|z| (-z / 70.0).exp()),
             rim_kz: at(zf, &|z| gauss(z, 175.0, 85.0)),
             shelf_kz: at(zf, &|z| (-z / 40.0).exp()),
             thermocline: at(zf, &|z| gauss(z, 22.0, 16.0)),
-            plume: at(z, &|z| 0.0016 * gauss(z, 650.0, 420.0)
-                              + 0.0030 * gauss(z, 140.0, 65.0)),
-            peripheral: at(z, &|z| gauss(z, 90.0, 38.0)),
+            plume_upper: at(z, &|z| if z < 90.0 { 0.0 } else {
+                (-(z - 90.0) / lu).exp() / lu }),
+            plume_deep: at(z, &|z| if z < 500.0 { 0.0 } else { 1.0 / 1700.0 }),
+            entrain: at(z, &|z| gauss(z, 44.0, 14.0)),
+            peripheral: at(z, &|z| gauss(z, 80.0, 34.0)),
             lateral: at(z, &|z| (-z / 32.0).exp()),
             light_basin: at(z, &|z| (-0.075 * z).exp()),
             light_shelf: at(z, &|z| (-0.16 * z).exp()),
@@ -133,8 +138,20 @@ impl Grid {
     }
 }
 
-/// Hypsometric area fraction of the basin at depth (schematic, from the
-/// Black Sea area-depth curve): used for volume-weighted diagnostics.
+/// Black Sea hypsometry: fraction of the surface area that is deeper
+/// than each depth. The NW shelf is the drop above 200 m; the flat
+/// abyssal plain is the large fraction still present at 2000 m.
+/// Integrates to a mean depth of ~1250 m (547,000 km3 / 436,000 km2).
+const HYPSOMETRY: [(f64, f64); 8] = [
+    (0.0, 1.0), (50.0, 0.89), (100.0, 0.80), (200.0, 0.74),
+    (1000.0, 0.63), (1500.0, 0.52), (2000.0, 0.33), (2200.0, 0.0),
+];
+
+/// Area fraction of the basin at depth `z`, for volume weighting.
 pub fn basin_area_fraction(z: f64) -> f64 {
-    (-z / 850.0).exp() * 0.88 + 0.12
+    for w in HYPSOMETRY.windows(2) {
+        let ((z0, a0), (z1, a1)) = (w[0], w[1]);
+        if z <= z1 { return a0 + (z.max(z0) - z0) / (z1 - z0) * (a1 - a0); }
+    }
+    0.0
 }

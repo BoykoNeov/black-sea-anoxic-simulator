@@ -15,9 +15,9 @@
 //! literature, like the 1950-2100 timeline — this is a process
 //! model of the transition, not a data-assimilated hindcast.
 //!
-//! Long-run performance: paleo runs use dt = 30 days (seasonal cycle
+//! Long-run performance: paleo runs use dt = 1 month (seasonal cycle
 //! still resolved; validated against dt = 2 days on modern anchors),
-//! so 10,000 years is ~2.4e5 steps, a few seconds of CPU.
+//! so 10,000 years is 1.2e5 steps, under a minute of CPU.
 
 use crate::config::{Params, Uncertain};
 use crate::ensemble::{band, latin_hypercube, spearman};
@@ -81,14 +81,17 @@ pub fn paleo_params(bp: f64, catastrophic: bool, inflow_scale: f64) -> Params {
     let co2_ppm = interp(&[(10000.0, 265.0), (6000.0, 275.0), (0.0, 280.0)], bp);
     // Surface salinity lags deep salinisation: lake ~1.5, passing
     // ~11 in the late Holocene (E. huxleyi / Unit I), modern 18.1.
+    // The 18.1 is reached by 2.2 ka: deep salinity can only follow the
+    // surface through plume entrainment, some 2 kyr behind, so a later
+    // rise would leave today's deep water far too fresh.
     let surface_sal = if catastrophic {
         interp(&[(10000.0, 1.5), (7650.0, 1.6), (7500.0, 5.0),
-                 (6500.0, 8.0), (4500.0, 11.0), (2500.0, 14.0),
-                 (1000.0, 16.5), (0.0, 18.1)], bp)
+                 (6500.0, 8.0), (5500.0, 10.0),
+                 (4200.0, 13.5), (3200.0, 16.5), (2200.0, 18.1), (0.0, 18.1)], bp)
     } else {
         interp(&[(10000.0, 1.5), (9000.0, 1.8), (8000.0, 3.5),
-                 (7000.0, 6.0), (5500.0, 8.5), (4000.0, 11.0),
-                 (2500.0, 14.0), (1000.0, 16.5), (0.0, 18.1)], bp)
+                 (7000.0, 6.0), (5500.0, 9.5),
+                 (4200.0, 13.5), (3200.0, 16.5), (2200.0, 18.1), (0.0, 18.1)], bp)
     };
     // The lake is weakly stratified and ventilates deeply; interior
     // diffusivity collapses as the halocline establishes.
@@ -123,7 +126,7 @@ pub fn run_paleo_uncertain(catastrophic: bool, inflow_scale: f64,
                            uncertain: Uncertain)
     -> (Vec<PaleoSample>, Model, Option<f64>)
 {
-    run_paleo_inner(catastrophic, inflow_scale, uncertain, true)
+    run_paleo_inner(catastrophic, inflow_scale, uncertain, false)
 }
 
 fn run_paleo_inner(catastrophic: bool, inflow_scale: f64,
@@ -137,14 +140,17 @@ fn run_paleo_inner(catastrophic: bool, inflow_scale: f64,
     m.basin = crate::state::Column::basin_lake();
     m.shelf = crate::state::Column::shelf_lake();
     m.coast = crate::state::Column::coast_lake();
-    m.dt = 30.0 / 365.25;
+    // Whole months, so every year has 12 steps and samples always fall
+    // in September (start and stay at year fraction 0.70).
+    m.dt = 1.0 / 12.0;
+    m.year = 0.70;
     let mut samples = Vec::new();
     let mut export_acc = 0.0;
     let mut export_n = 0u32;
     for yr in 0..10000 {
         let bp = 10000.0 - yr as f64;
         m.params = paleo_params(bp, catastrophic, inflow_scale);
-        // One year in 15-day steps, accumulating export for the
+        // One year of monthly steps, accumulating export for the
         // burial proxy (annual mean, not a September snapshot).
         let target = m.year + 1.0;
         while m.year < target - 1e-9 {
@@ -163,12 +169,12 @@ fn run_paleo_inner(catastrophic: bool, inflow_scale: f64,
                 bottom_h2s: d.bottom_h2s,
                 anoxic_pct: 100.0 * d.anoxic_volume_fraction,
                 deep_o2: *m.basin.o2.last().unwrap(),
-                // Modern export ~1.7e3 umol C/m2/yr (model units) at anoxic 88%.
+                // Scaled so the modern sea gives an index near 1.
                 // Preservation-weighted export; lake-phase export
                 // spikes are discounted by low anoxic fraction and
                 // oxygenated bottom water (sapropel needs both
                 // production AND preservation).
-                burial_index: export_mean / 170.0
+                burial_index: export_mean / 250.0
                     * (0.05 + 0.95 * d.anoxic_volume_fraction.powi(2)),
                 surface_ph: d.surface_ph,
                 deep_mn2: d.deep_mn2,

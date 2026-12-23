@@ -40,6 +40,17 @@ impl Default for ScenarioState {
 
 impl ScenarioState {
     pub fn clamped(mut self) -> Self {
+        // NaN survives clamp(); fall back to the default instead.
+        let d = ScenarioState::default();
+        for (v, fallback) in [
+            (&mut self.nutrient, d.nutrient), (&mut self.mixing, d.mixing),
+            (&mut self.bosphorus, d.bosphorus), (&mut self.warming, d.warming),
+            (&mut self.rim, d.rim), (&mut self.co2_ppm, d.co2_ppm),
+            (&mut self.mnemiopsis, d.mnemiopsis),
+            (&mut self.variability, d.variability), (&mut self.years, d.years),
+        ] {
+            if v.is_nan() { *v = fallback; }
+        }
         self.nutrient = self.nutrient.clamp(0.0, 4.0);
         self.mixing = self.mixing.clamp(0.0, 4.0);
         self.bosphorus = self.bosphorus.clamp(0.0, 4.0);
@@ -50,7 +61,9 @@ impl ScenarioState {
         self.variability = self.variability.clamp(0.0, 2.0);
         self.years = self.years.clamp(1.0, 300.0);
         if self.name.is_empty() { self.name = "Scenario".to_string(); }
-        self.name.truncate(80);
+        if let Some((end, _)) = self.name.char_indices().nth(80) {
+            self.name.truncate(end);
+        }
         self
     }
 
@@ -82,7 +95,7 @@ impl ScenarioState {
         }
         let mut s = ScenarioState::default();
         if let Some(v) = json_str(text, "name") { s.name = v; }
-        let mut get = |key: &str, dst: &mut f64| {
+        let get = |key: &str, dst: &mut f64| {
             if let Some(v) = json_num(text, key) { *dst = v; }
         };
         get("nutrient", &mut s.nutrient);
@@ -177,6 +190,24 @@ fn json_str(text: &str, key: &str) -> Option<String> {
             '\\' => match chars.next() {
                 Some('n') => out.push('\n'),
                 Some('t') => out.push('\t'),
+                Some('u') => {
+                    let hex = |c: &mut std::str::Chars| -> Option<u32> {
+                        let s: String = c.by_ref().take(4).collect();
+                        u32::from_str_radix(&s, 16).ok()
+                    };
+                    let mut code = hex(&mut chars)?;
+                    // Surrogate pair for characters beyond the BMP.
+                    if (0xD800..0xDC00).contains(&code) {
+                        let mut ahead = chars.clone();
+                        if ahead.next() == Some('\\') && ahead.next() == Some('u') {
+                            if let Some(low) = hex(&mut ahead).filter(|l| (0xDC00..0xE000).contains(l)) {
+                                code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                                chars = ahead;
+                            }
+                        }
+                    }
+                    out.push(char::from_u32(code).unwrap_or('\u{FFFD}'));
+                }
                 Some(other) => out.push(other),
                 None => return None,
             },
@@ -216,4 +247,21 @@ fn pct_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_and_escaped_names_survive() {
+        // Truncation must not cut a multi-byte character in half.
+        let s = ScenarioState { name: "Черно море ".repeat(40), ..Default::default() };
+        let c = s.clamped();
+        assert!(c.name.starts_with("Черно"));
+        let back = ScenarioState::from_json(&c.to_json()).unwrap();
+        assert_eq!(back.name, c.name);
+        let t = c.to_json().replace("Черно море", "\\u0427\\u0435");
+        assert!(ScenarioState::from_json(&t).unwrap().name.starts_with("Че"));
+    }
 }

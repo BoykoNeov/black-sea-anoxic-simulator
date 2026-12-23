@@ -38,16 +38,18 @@ pub struct AgeRun {
 }
 
 /// Atmospheric history, fraction of 2025 value.
-/// CFC-12: rises from 1940s, peaks ~2003, slowly declines.
-/// SF6: near-exponential rise from 1970s.
+/// CFC-12 from its northern-hemisphere mixing ratio (ppt): 7 in 1950,
+/// 114 in 1970, 477 in 1990, peak 544 in 2003, 483 in 2025.
+/// SF6: near-linear growth since the 1980s (Bullister 2015).
 fn atm_cfc(year: f64) -> f64 {
-    let pts = [(1940.0, 0.0), (1960.0, 0.08), (1980.0, 0.45),
-               (1990.0, 0.78), (2003.0, 1.06), (2025.0, 1.0)];
+    let pts = [(1940.0, 0.0), (1950.0, 0.014), (1960.0, 0.062),
+               (1970.0, 0.236), (1980.0, 0.611), (1990.0, 0.988),
+               (2003.0, 1.126), (2025.0, 1.0)];
     interp(&pts, year)
 }
 fn atm_sf6(year: f64) -> f64 {
-    let pts = [(1940.0, 0.0), (1970.0, 0.01), (1990.0, 0.22),
-               (2005.0, 0.52), (2025.0, 1.0)];
+    let pts = [(1955.0, 0.0), (1970.0, 0.004), (1980.0, 0.07),
+               (1990.0, 0.23), (2005.0, 0.47), (2015.0, 0.72), (2025.0, 1.0)];
     interp(&pts, year)
 }
 fn interp(pts: &[(f64, f64)], x: f64) -> f64 {
@@ -124,9 +126,10 @@ pub fn run(p: &AgeParams) -> AgeRun {
     // Apparent age: invert atmospheric history (rising limb).
     let age_of = |frac: f64, hist: fn(f64) -> f64| -> f64 {
         if frac <= 0.001 { return 999.0; }
-        if frac >= 0.99 { return 0.0; }
+        if hist(2025.0) - frac < 0.01 { return 0.0; }
+        // CFC-12 has declined since 2003: invert its rising limb only.
         let mut lo = 1940.0;
-        let mut hi = 2025.0;
+        let mut hi = if hist(2003.0) > 1.0 { 2003.0 } else { 2025.0 };
         for _ in 0..60 {
             let mid = 0.5 * (lo + hi);
             if hist(mid) < frac { lo = mid; } else { hi = mid; }

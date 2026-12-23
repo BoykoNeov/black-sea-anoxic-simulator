@@ -41,11 +41,13 @@ pub struct AlkRun {
     pub d_ph: f64,
     pub d_omega: f64,
     pub d_pco2: f64,
-    /// Approx CO2 uptake efficiency, mol CO2 per mol alkalinity.
+    /// CO2 uptake efficiency, mol CO2 per mol alkalinity: extra DIC
+    /// in the basin column over alkalinity added (theory: 0.7-0.9).
     pub efficiency: f64,
 }
 
-fn run_leg(p: &AlkParams, dose: f64) -> Vec<AlkYear> {
+/// One leg: yearly diagnostics, final basin DIC inventory and alkalinity added to the basin column, both mol/m2.
+fn run_leg(p: &AlkParams, dose: f64) -> (Vec<AlkYear>, f64, f64) {
     let mut params = Params::default();
     params.co2_ppm = p.co2_ppm;
     let mut m = Model::new(params);
@@ -54,9 +56,11 @@ fn run_leg(p: &AlkParams, dose: f64) -> Vec<AlkYear> {
     let mut out = Vec::new();
     let steps = (p.years / m.dt).round() as usize;
     let mut next_sep = 0.72;
+    let mut added = 0.0;
     for _ in 0..steps {
         m.step();
         if dose > 0.0 {
+            added += dose * m.dt * m.basin.grid.dz[0] / 1000.0;
             // Surface-layer alkalinity addition, basin+shelf+coast.
             for col in [&mut m.basin, &mut m.shelf, &mut m.coast] {
                 col.alk[0] += dose * m.dt;
@@ -73,12 +77,14 @@ fn run_leg(p: &AlkParams, dose: f64) -> Vec<AlkYear> {
             next_sep += 1.0;
         }
     }
-    out
+    let dic = crate::model::inventory(&m.basin, &m.basin.dic);
+    (out, dic, added)
 }
 
 pub fn run(p: &AlkParams) -> AlkRun {
-    let baseline = run_leg(p, 0.0);
-    let dosed = run_leg(p, p.dose);
+    let mut legs = crate::par::par_map(2, |i| run_leg(p, if i == 1 { p.dose } else { 0.0 }));
+    let (dosed, dic1, added) = legs.pop().unwrap();
+    let (baseline, dic0, _) = legs.pop().unwrap();
     let (b, d) = (baseline.last().copied(), dosed.last().copied());
     let (d_ph, d_omega, d_pco2) = match (b, d) {
         (Some(b), Some(d)) => (d.surface_ph - b.surface_ph,
@@ -87,10 +93,8 @@ pub fn run(p: &AlkParams) -> AlkRun {
         _ => (0.0, 0.0, 0.0),
     };
     AlkRun {
-        // Efficiency proxy from pCO2 drawdown per cumulative dose.
-        efficiency: if p.dose > 0.0 {
-            (-d_pco2 / (p.dose * p.years)).clamp(0.0, 1.2)
-        } else { 0.0 },
+        // Extra carbon now held in the basin per alkalinity added.
+        efficiency: if added > 0.0 { (dic1 - dic0) / added } else { 0.0 },
         d_ph, d_omega, d_pco2, baseline, dosed,
     }
 }
@@ -104,5 +108,6 @@ mod tests {
         let r = run(&AlkParams { years: 12.0, ..Default::default() });
         assert!(r.d_ph > 0.01, "dph {}", r.d_ph);
         assert!(r.d_pco2 < 0.0, "dpco2 {}", r.d_pco2);
+        assert!((0.3..1.05).contains(&r.efficiency), "eff {}", r.efficiency);
     }
 }

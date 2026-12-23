@@ -5,8 +5,7 @@
 //! ridge-regularised quadratic regression per output. Prediction
 //! is microseconds vs ~seconds for a run — instant sliders.
 //! Honest limits: interpolation only inside the training box;
-//! extrapolation flagged. R2 reported from training fit and
-//! leave-out validation.
+//! extrapolation flagged. R2 and RMSE are leave-one-out scores.
 
 use crate::config::Params;
 use crate::diagnostics::Diagnostics;
@@ -114,30 +113,27 @@ pub fn train(n: usize, years: f64, seed: u64) -> Emulator {
     let mut r2 = Vec::new();
     let mut rmse = Vec::new();
     for out in 0..5 {
-        // Shelf/coast O2 fitted in log1p space (threshold response).
-        let log_t = false; // log1p tested worse (R2 0.59 vs 0.92)
-        let ty: Vec<f64> = ys.iter().map(|y| {
-            if log_t { (y[out].max(0.0) + 1.0).ln() } else { y[out] }
-        }).collect();
         // Ridge normal equations.
         let mut a = vec![vec![0.0; nf]; nf];
         let mut b = vec![0.0; nf];
         for (k, x) in samples.iter().enumerate() {
             let f = features(x);
             for i in 0..nf {
-                b[i] += f[i] * ty[k];
+                b[i] += f[i] * ys[k][out];
                 for j in 0..nf { a[i][j] += f[i] * f[j]; }
             }
         }
         for i in 1..nf { a[i][i] += 1e-3 * n as f64; }
-        let c = solve_linear(&mut a, &mut b);
+        let c = solve_linear(&mut a.clone(), &mut b);
         let mean = ys.iter().map(|y| y[out]).sum::<f64>() / n as f64;
+        // Leave-one-out residual of a linear fit: e / (1 - leverage).
         let (mut ss_res, mut ss_tot) = (0.0, 0.0);
         for (x, y) in samples.iter().zip(&ys) {
-            let raw: f64 = features(x).iter().zip(&c)
-                .map(|(f, c)| f * c).sum();
-            let pred = if log_t { raw.exp() - 1.0 } else { raw };
-            ss_res += (y[out] - pred).powi(2);
+            let f = features(x);
+            let pred: f64 = f.iter().zip(&c).map(|(f, c)| f * c).sum();
+            let h = solve_linear(&mut a.clone(), &mut f.clone());
+            let leverage: f64 = f.iter().zip(&h).map(|(f, h)| f * h).sum();
+            ss_res += ((y[out] - pred) / (1.0 - leverage).max(1e-6)).powi(2);
             ss_tot += (y[out] - mean).powi(2);
         }
         r2.push(1.0 - ss_res / ss_tot.max(1e-12));

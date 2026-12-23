@@ -71,14 +71,20 @@ pub struct CoreRun {
     pub boundary_smear_years: f64,
 }
 
+/// Surface salinity at which the lake turns brackish enough for the
+/// sapropel (Unit III/II boundary).
+const BRACKISH: f64 = 4.5;
+
 fn proxies(s: &PaleoSample) -> (f64, f64, f64, f64, f64) {
-    // TOC: burial index (modern ~0.73, sapropel peak ~5) mapped
-    // to wt%: modern deep-basin TOC ~1-2%, sapropel 5-15%.
-    let marine = (s.surface_sal / 12.0).clamp(0.0, 1.0);
-    let toc = ((0.4 + 1.9 * s.burial_index) * (0.25 + 0.75 * marine)).clamp(0.1, 18.0);
     // CaCO3: coccolith production switches on as surface salinity
     // passes ~11 (E. huxleyi), diluted by sapropel TOC.
     let ehux = ((s.surface_sal - 10.0) / 4.0).clamp(0.0, 1.0);
+    // TOC: burial index (modern ~1, sapropel peak ~2) mapped to wt%:
+    // modern deep-basin TOC ~1-3%, sapropel 5-15%. Coccolith
+    // carbonate dilutes the organic carbon of Unit I by about half.
+    let marine = (s.surface_sal / 8.0).clamp(0.0, 1.0);
+    let toc = ((0.4 + 4.5 * s.burial_index) * (0.25 + 0.75 * marine)
+        / (1.0 + 1.2 * ehux)).clamp(0.1, 18.0);
     let caco3 = (4.0 + 46.0 * ehux) / (1.0 + 0.22 * s.burial_index);
     // Pyrite: sulfide availability in bottom water.
     let pyrite = (2.6 * (s.bottom_h2s / 380.0)).clamp(0.0, 3.5);
@@ -86,7 +92,7 @@ fn proxies(s: &PaleoSample) -> (f64, f64, f64, f64, f64) {
     let lam = (s.anoxic_pct / 55.0).clamp(0.0, 1.0);
     // Reservoir offset: lake phase old carbon + anoxic deep water.
     let reservoir = 250.0 + 650.0 * (s.anoxic_pct / 60.0).clamp(0.0, 1.0)
-        + if s.surface_sal < 5.0 { 500.0 } else { 0.0 };
+        + if s.surface_sal < BRACKISH { 500.0 } else { 0.0 };
     (toc, caco3, pyrite, lam, reservoir)
 }
 
@@ -130,7 +136,7 @@ pub fn build(samples: &[PaleoSample], p: &CoreParams) -> CoreRun {
         }
         let s = &samples[idx];
         let (toc, caco3, pyrite, lam, reservoir) = proxies(s);
-        let unit = if s.surface_sal < 6.0 { 3.0 }
+        let unit = if s.surface_sal < BRACKISH || s.anoxic_pct < 50.0 { 3.0 }
             else if caco3 > 22.0 && toc < 4.5 { 1.0 } else { 2.0 };
         layers.push(CoreLayer {
             depth_cm: d, age_bp: s.bp, age_14c_bp: s.bp + reservoir,
@@ -176,7 +182,7 @@ pub fn build(samples: &[PaleoSample], p: &CoreParams) -> CoreRun {
     let toc_modern = layers.first().map(|l| l.toc_pct).unwrap_or(0.0);
     // Boundary smear: bioturbation depth / local sed rate.
     let smear = p.bioturbation_cm / p.sed_rate_cm_kyr.max(1.0) * 1000.0
-        * (1.0 - layers.iter().find(|l| l.unit == 2.0)
+        * (1.0 - layers.iter().rev().take_while(|l| l.unit == 3.0).last()
             .map(|l| l.lamination).unwrap_or(0.0));
     CoreRun {
         layers, length_cm: length,

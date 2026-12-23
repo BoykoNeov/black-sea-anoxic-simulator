@@ -33,6 +33,9 @@ pub struct BosphorusParams {
     pub wind_scale: f64,
     /// Salinity contrast Marmara minus Black Sea surface.
     pub delta_sal: f64,
+    /// Rise of the Mediterranean/Marmara level relative to today, cm.
+    /// It lowers the Black Sea's surface head and deepens the sill.
+    pub med_rise_cm: f64,
     pub years: f64,
     pub seed: u64,
 }
@@ -45,6 +48,7 @@ impl Default for BosphorusParams {
             freshwater_km3yr: 290.0,
             wind_scale: 1.0,
             delta_sal: 20.4,
+            med_rise_cm: 0.0,
             years: 10.0,
             seed: 42,
         }
@@ -105,8 +109,13 @@ fn normal(rng: &mut Rng) -> f64 {
 pub fn maximal_exchange_m3s(p: &BosphorusParams) -> f64 {
     let g_prime = 9.81 * 0.78 * p.delta_sal.max(0.0) / 1025.0;
     0.175 * p.width_m.max(0.0) * g_prime.sqrt()
-        * p.sill_depth_m.max(0.0).powf(1.5)
+        * (p.sill_depth_m + p.med_rise_cm / 100.0).max(0.0).powf(1.5)
 }
+
+/// Share of a Mediterranean level rise that stays as a change in the
+/// head across the strait. The Black Sea follows the Mediterranean to
+/// keep discharging its freshwater surplus, so most of it is lost.
+const HEAD_LEFT: f64 = 0.15;
 
 pub fn run(p: &BosphorusParams) -> BosphorusRun {
     let ndays = ((p.years.clamp(0.1, 50.0)) * 365.25).round() as usize;
@@ -127,7 +136,8 @@ pub fn run(p: &BosphorusParams) -> BosphorusRun {
         // river discharge; freshwater surplus follows the same
         // envelope. Mean dh ~ +28 cm (Black Sea higher).
         let season = (2.0 * std::f64::consts::PI * (frac - 0.38)).cos();
-        let dh = 28.0 + 7.0 * season + dh_anom;
+        let dh = 28.0 + 7.0 * season + dh_anom
+            - HEAD_LEFT * p.med_rise_cm;
         let fresh = p.freshwater_km3yr * (1.0 + 0.55 * season);
         // Barotropic forcing in cm: sea-level anomaly from the
         // mean state plus wind setup. Positive forcing drives net

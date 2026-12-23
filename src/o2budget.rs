@@ -1,37 +1,48 @@
-//! Oxygen budget closure audit (D61). Integrate O2 inventory
-//! change vs diagnosed source/sink proxies over a year in the
-//! full model; residual = closure error.
+//! Basin oxygen budget (D61, redone in D75): one year of O2 sources and
+//! sinks, booked around every operator of the time step. The terms add
+//! up to the inventory change, and `closure_residual` proves it.
+use crate::model::{inventory, Budget, Model};
 use crate::config::Params;
-use crate::model::Model;
-#[derive(Debug,Clone,Copy)]
-pub struct O2Budget{pub inventory_start:f64,pub inventory_end:f64,pub delta:f64,
- pub surface_flux_proxy:f64,pub production_proxy:f64,pub respiration_proxy:f64,
- pub chemocline_m:f64,pub shelf_o2:f64,pub closure_residual:f64}
-fn inventory(m:&Model)->f64{
- // Depth-integrated basin O2, mol/m2 approx (umol/kg * m /1000).
- m.basin.o2.iter().zip(m.basin.grid.dz.iter()).map(|(o,dz)|o*dz/1000.0).sum()
+
+#[derive(Debug, Clone, Copy)]
+pub struct O2Budget {
+    /// Basin O2 inventory at the start and end of the year, mol/m2.
+    pub inventory_start: f64,
+    pub inventory_end: f64,
+    pub delta: f64,
+    /// Yearly change by process, mol/m2/yr.
+    pub terms: Budget,
+    pub closure_residual: f64,
+    pub chemocline_m: f64,
+    pub shelf_o2: f64,
 }
-pub fn run(years_spin:f64)->O2Budget{
- let mut m=Model::new(Params::default());
- let spin=(years_spin/m.dt).round() as usize;
- for _ in 0..spin{m.step();}
- let inv0=inventory(&m);
- // One year, monthly sampling of surface saturation deficit as
- // air-sea flux proxy and export as production proxy.
- let (mut surf,mut prod)=(0.0f64,0.0f64);
- let steps=(1.0/m.dt).round() as usize;
- for s in 0..steps{
-  m.step();
-  if s%15==0{
-   surf+=(280.0-m.basin.o2[0])*0.02;
-   prod+=m.export_basin/1.0e5*0.13;
-  }
- }
- let inv1=inventory(&m);
- let d=crate::diagnostics::Diagnostics::of(&m);
- O2Budget{inventory_start:inv0,inventory_end:inv1,delta:inv1-inv0,
-  surface_flux_proxy:surf,production_proxy:prod,
-  respiration_proxy:-(surf+prod-(inv1-inv0)),
-  chemocline_m:d.chemocline_m,shelf_o2:d.shelf_bottom_o2,
-  closure_residual:inv1-inv0}
+
+pub fn run(years_spin: f64) -> O2Budget {
+    let mut m = Model::new(Params::default());
+    m.run_years(years_spin);
+    let start = inventory(&m.basin, &m.basin.o2);
+    m.budgets = Some(Default::default());
+    m.run_years(1.0);
+    let end = inventory(&m.basin, &m.basin.o2);
+    let terms = m.budgets.take().unwrap().0;
+    m.advance_to_september();
+    let d = crate::diagnostics::Diagnostics::of(&m);
+    O2Budget {
+        inventory_start: start, inventory_end: end, delta: end - start, terms,
+        closure_residual: end - start - terms.total(),
+        chemocline_m: d.chemocline_m, shelf_o2: d.shelf_bottom_o2,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn budget_closes_and_signs_make_sense() {
+        let b = super::run(10.0);
+        assert!(b.closure_residual.abs() < 1e-6, "residual {}", b.closure_residual);
+        // The rim supplies O2 and biology consumes it. (The plume term is
+        // near zero: it moves O2 down and loses some on the slope.)
+        assert!(b.terms.lateral > 0.0 && b.terms.biology < 0.0);
+        assert!(b.terms.mixing.abs() < 1e-6, "mixing only moves O2 around");
+    }
 }

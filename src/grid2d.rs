@@ -108,7 +108,7 @@ impl Grid2d {
                     let dx = x as f64 - 0.7;
                     let dy = (y as f64 - 0.3) * 1.9;
                     let dist = (dx * dx + dy * dy).sqrt();
-                    let nf = 0.22 + 1.5 * (-dist / 2.2).exp();
+                    let nf = 0.22 + 2.0 * (-dist / 2.8).exp();
                     cells.push(Some((kind, init_column(depth, kind), nf)));
                 }
             }
@@ -200,60 +200,66 @@ impl Grid2d {
         }
     }
 
-    /// Cyclonic gyre advection from a streamfunction
-    /// psi = sin(pi x/NX) sin(pi y/NY): u = -dpsi/dy, v = dpsi/dx,
-    /// depth profile exp(-z/90) minus depth-mean (zero net transport
-    /// per column). Donor-cell, volume-weighted; land faces closed.
+    /// Cyclonic gyre advection from a streamfunction held at cell
+    /// corners. Each face carries the difference between its two
+    /// corners, so every layer is divergence-free by construction. A
+    /// corner touching land or a cell too shallow for the layer is
+    /// zero, which closes the coast and steers flow round the slope.
+    /// Speed decays as exp(-z/90); it stands for the slow net drift of
+    /// the gyre, far below instantaneous Rim-Current speeds.
     fn gyre_advect(&mut self, dt: f64) {
-        let u0 = 18.0 * self.params.rim; // km/yr scale
+        const DRIFT_KM_YR: f64 = 150.0;
+        const CELL_KM: f64 = 110.0;
         let pi = std::f64::consts::PI;
-        for y in 0..NY {
-            for x in 0..NX {
-                // East face velocity (cells/day scale in km/yr).
-                let faces = [
-                    (x + 1, y, -u0 * (pi * (x + 1) as f64 / NX as f64).sin()
-                        * (pi * (y as f64 + 0.5) / NY as f64).cos()),
-                    (x, y + 1, u0 * (pi * (x as f64 + 0.5) / NX as f64).cos()
-                        * (pi * (y + 1) as f64 / NY as f64).sin()),
-                ];
-                for (nx, ny, vel) in faces {
-                    if nx >= NX || ny >= NY { continue; }
-                    let (ia, ib) = (Self::idx(x, y), Self::idx(nx, ny));
-                    if self.cells[ia].is_none() || self.cells[ib].is_none() {
-                        continue;
+        let amp = DRIFT_KM_YR * self.params.rim * dt / CELL_KM * NY as f64 / pi;
+        let n_max = self.cells.iter().flatten().map(|c| c.1.grid.n()).max().unwrap_or(0);
+        // Grids share their levels down to the bed, so layer i is the
+        // same depth range in every cell that fully contains it.
+        let mut psi = [[0.0f64; NX + 1]; NY + 1];
+        for i in 0..n_max {
+            let deep_enough = |x: usize, y: usize| self.cells[Self::idx(x, y)].as_ref()
+                .is_some_and(|c| c.1.grid.n() > i + 1 || (c.1.grid.n() == i + 1 && DEPTHS[y][x] >= 2200.0));
+            let mut any = false;
+            let mut z = 0.0;
+            if let Some(c) = self.cells.iter().flatten().find(|c| c.1.grid.n() > i + 1) { z = c.1.grid.z[i]; }
+            for cy in 1..NY {
+                for cx in 1..NX {
+                    let open = deep_enough(cx - 1, cy - 1) && deep_enough(cx, cy - 1)
+                        && deep_enough(cx - 1, cy) && deep_enough(cx, cy);
+                    any |= open;
+                    psi[cy][cx] = if open {
+                        amp * (-z / 90.0).exp() * (pi * cx as f64 / NX as f64).sin()
+                            * (pi * cy as f64 / NY as f64).sin()
+                    } else { 0.0 };
+                }
+            }
+            if !any || z > 700.0 { break; }
+            // (from, to, volume fraction moved this step)
+            let mut faces: Vec<(usize, usize, f64)> = Vec::new();
+            for y in 0..NY {
+                for x in 0..NX {
+                    let here = Self::idx(x, y);
+                    if x + 1 < NX {
+                        faces.push((here, Self::idx(x + 1, y), psi[y][x + 1] - psi[y + 1][x + 1]));
                     }
-                    let (left, right) = self.cells.split_at_mut(ib);
-                    let a = &mut left[ia].as_mut().unwrap().1;
-                    let b = &mut right[0].as_mut().unwrap().1;
-                    let depth = a.grid.depth_max.min(b.grid.depth_max);
-                    let c = 90.0 * (1.0 - (-depth / 90.0).exp()) / depth;
-                    for i in 0..a.grid.n() {
-                        let z = a.grid.z[i];
-                        if z > b.grid.depth_max { break; }
-                        let j = b.grid.index_at(z);
-                        let u = vel * ((-z / 90.0).exp() - c);
-                        let dz = a.grid.dz[i].min(b.grid.dz[j]);
-                        // Cell width ~110 km; dv/v = u*dt/110.
-                        let frac = (u * dt / 110.0).clamp(-0.3, 0.3);
-                        let va = a.grid.dz[i];
-                        let vb = b.grid.dz[j];
-                        macro_rules! adv {
-                            ($field:ident) => {{
-                                if frac >= 0.0 {
-                                    let mass = frac * dz * a.$field[i];
-                                    a.$field[i] -= mass / va;
-                                    b.$field[j] += mass / vb;
-                                } else {
-                                    let mass = -frac * dz * b.$field[j];
-                                    b.$field[j] -= mass / vb;
-                                    a.$field[i] += mass / va;
-                                }
-                            }};
-                        }
-                        adv!(temp); adv!(sal); adv!(o2); adv!(h2s);
-                        adv!(no3); adv!(nh4); adv!(po4); adv!(mn2);
-                        adv!(fe2); adv!(dic); adv!(alk); adv!(s0);
-                        adv!(ch4); adv!(si);
+                    if y + 1 < NY {
+                        faces.push((here, Self::idx(x, y + 1), psi[y + 1][x + 1] - psi[y + 1][x]));
+                    }
+                }
+            }
+            faces.retain(|f| f.2 != 0.0);
+            for field in 0..16 {
+                let old: Vec<f64> = self.cells.iter_mut().map(|c| c.as_mut()
+                    .map_or(0.0, |c| c.1.fields_mut()[field].get(i).copied().unwrap_or(0.0))).collect();
+                let mut change = [0.0; NX * NY];
+                for &(a, b, q) in &faces {
+                    let moved = q * if q > 0.0 { old[a] } else { old[b] };
+                    change[a] -= moved;
+                    change[b] += moved;
+                }
+                for (k, dc) in change.iter().enumerate() {
+                    if *dc != 0.0 {
+                        self.cells[k].as_mut().unwrap().1.fields_mut()[field][i] += dc;
                     }
                 }
             }
@@ -272,13 +278,7 @@ impl Grid2d {
         self.cells.iter().map(|cell| match cell {
             None => (f64::NAN, f64::NAN, f64::NAN),
             Some((_, c, _)) => {
-                let mut chemo = c.grid.depth_max;
-                for i in 0..c.grid.n() {
-                    if c.o2[i] < 5.0 && c.h2s[i] > 5.0 {
-                        chemo = c.grid.z[i];
-                        break;
-                    }
-                }
+                let chemo = crate::diagnostics::chemocline(&c.grid, &c.o2, &c.h2s);
                 (chemo, *c.o2.last().unwrap(), *c.h2s.last().unwrap())
             }
         }).collect()
@@ -315,5 +315,28 @@ impl Grid2d {
             }
         }
         area
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gyre_conserves_and_keeps_uniform_fields_uniform() {
+        let mut g = Grid2d::new(Params::default());
+        for c in g.cells.iter_mut().flatten() {
+            c.1.sal.fill(20.0);
+            let n = c.1.grid.n();
+            for i in 0..n { c.1.o2[i] = c.1.grid.depth_max; }
+        }
+        let total = |g: &Grid2d| g.cells.iter().flatten()
+            .map(|c| crate::model::inventory(&c.1, &c.1.o2)).sum::<f64>();
+        let before = total(&g);
+        for _ in 0..50 { g.gyre_advect(g.dt); }
+        assert!((total(&g) / before - 1.0).abs() < 1e-9);
+        for c in g.cells.iter().flatten() {
+            assert!(c.1.sal.iter().all(|s| (s - 20.0).abs() < 1e-9));
+        }
     }
 }

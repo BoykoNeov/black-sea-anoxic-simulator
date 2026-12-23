@@ -12,6 +12,9 @@ use crate::config::Params;
 use crate::model::Model;
 use crate::observed::{rmse, OBSERVED};
 
+/// Depth reached by the seasonal cycle, m.
+const SEASONAL_LAYER_M: f64 = 60.0;
+
 pub struct AssimResult {
     pub free_rmse: Vec<(&'static str, f64)>,
     pub assim_rmse: Vec<(&'static str, f64)>,
@@ -24,6 +27,7 @@ pub fn run_assimilation(years: f64, tau_days: f64) -> AssimResult {
     // Free run.
     let mut free = Model::new(Params::default());
     free.run_years(years);
+    free.advance_to_september();
     let report = |m: &Model| -> Vec<(&'static str, f64)> {
         let z = &m.basin.grid.z;
         vec![("temp", rmse(z, &m.basin.temp, 1)),
@@ -36,13 +40,15 @@ pub fn run_assimilation(years: f64, tau_days: f64) -> AssimResult {
     // Nudged run: step manually so nudging applies each step.
     let mut m = Model::new(Params::default());
     let tau = (tau_days / 365.25).max(1.0 / 365.25);
-    let steps = (years / m.dt).round() as usize;
+    let steps = ((years + 0.70 + m.dt) / m.dt) as usize;
     let mut incr_sum = 0.0;
     let mut incr_n = 0usize;
     for _ in 0..steps {
         m.step();
         let k = 1.0 - (-m.dt / tau).exp();
-        for obs in OBSERVED {
+        // The composite is a late-summer profile, so the seasonal upper
+        // layer is left to the model; only the water below is nudged.
+        for obs in OBSERVED.iter().filter(|o| o.0 >= SEASONAL_LAYER_M) {
             let i = m.basin.grid.index_at(obs.0);
             let push = k * (obs.3 - m.basin.o2[i]);
             incr_sum += push.abs() / m.dt;

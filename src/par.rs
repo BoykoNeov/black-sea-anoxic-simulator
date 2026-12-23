@@ -20,7 +20,7 @@ where
     F: Fn(usize, &mut T) + Sync,
 {
     let t = threads();
-    if t <= 1 || items.len() < 16 {
+    if t <= 1 || items.len() < 8 {
         for (i, it) in items.iter_mut().enumerate() { f(i, it); }
         return;
     }
@@ -42,6 +42,27 @@ where
         }
         for (i, it) in main_group { f(i, it); }
     });
+}
+
+/// Evaluate `f(0..n)` across the available cores, results in order.
+pub fn par_map<R: Send, F: Fn(usize) -> R + Sync>(n: usize, f: F) -> Vec<R> {
+    let t = threads().min(n);
+    if t <= 1 { return (0..n).map(f).collect(); }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut out: Vec<Option<R>> = (0..n).map(|_| None).collect();
+    let done: Vec<(usize, R)> = std::thread::scope(|s| {
+        let workers: Vec<_> = (0..t).map(|_| s.spawn(|| {
+            let mut mine = Vec::new();
+            loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if i >= n { return mine; }
+                mine.push((i, f(i)));
+            }
+        })).collect();
+        workers.into_iter().flat_map(|w| w.join().unwrap()).collect()
+    });
+    for (i, r) in done { out[i] = Some(r); }
+    out.into_iter().map(|r| r.unwrap()).collect()
 }
 
 pub fn par_for_each_mut<T, F>(items: &mut [T], f: F)

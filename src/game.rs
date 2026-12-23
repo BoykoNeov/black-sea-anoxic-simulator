@@ -33,6 +33,7 @@ impl Game {
     pub fn new(seed: u64) -> Self {
         let mut m = Model::new(Params::default());
         m.run_years(30.0); // spin-up to modern-ish state
+        m.advance_to_september(); // every turn ends in September
         Game { model: m, year: 2025, budget: 0.0, mnemiopsis: 0.3,
                score: 0.0, rng: seed ^ 0x9E37_79B9_7F4A_7C15,
                last_event: "You take office." }
@@ -49,12 +50,14 @@ impl Game {
     /// allocations each 0..=4, total budget 10 points/turn.
     pub fn turn(&mut self, wastewater: f64, fertiliser: f64,
                 fishing: f64, mnemiopsis_ctl: f64) -> TurnResult {
-        let ww = wastewater.clamp(0.0, 4.0);
-        let fe = fertiliser.clamp(0.0, 4.0);
-        let fi = fishing.clamp(0.0, 4.0);
-        let mc = mnemiopsis_ctl.clamp(0.0, 4.0);
-        let spent = ww + fe + fi + mc;
-        self.budget += (10.0 - spent).max(-5.0);
+        // Overspending is scaled back to what the treasury holds.
+        let asked = [wastewater, fertiliser, fishing, mnemiopsis_ctl]
+            .map(|v| if v.is_finite() { v.clamp(0.0, 4.0) } else { 0.0 });
+        let wanted: f64 = asked.iter().sum();
+        let available = (10.0 + self.budget).max(0.0);
+        let scale = if wanted > available { available / wanted } else { 1.0 };
+        let [ww, fe, fi, mc] = asked.map(|v| v * scale);
+        self.budget += 10.0 - wanted * scale;
 
         // Seeded event.
         let roll = self.unit();

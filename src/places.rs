@@ -60,36 +60,20 @@ pub fn evaluate(idx: usize, base: &Params) -> PlaceResult {
     params.nutrient *= place.nutrient_factor;
     let mut m = Model::new(params);
     m.run_years(60.0);
+    m.advance_to_september();
     let col = match place.kind {
         ColumnKind::Shelf => &m.shelf,
         ColumnKind::Coast => &m.coast,
         ColumnKind::Basin => &m.basin,
     };
-    let interp = |v: &Vec<f64>, z: f64| -> f64 {
-        let d = &col.grid.z;
-        if z <= d[0] { return v[0]; }
-        for i in 1..d.len() {
-            if z <= d[i] {
-                let t = (z - d[i-1]) / (d[i] - d[i-1]);
-                return v[i-1] + t * (v[i] - v[i-1]);
-            }
-        }
-        *v.last().unwrap()
-    };
-    let chemocline = {
-        let d = &m.basin.grid.z;
-        let mut z = 2200.0;
-        for i in 1..d.len() {
-            if m.basin.o2[i] < 10.0 { z = d[i]; break; }
-        }
-        z
-    };
+    let d = crate::diagnostics::Diagnostics::of(&m);
     PlaceResult {
-        bottom_o2: *col.o2.last().unwrap(),
-        bottom_h2s: *col.h2s.last().unwrap(),
-        o2_at_depth: interp(&col.o2, place.depth_m),
-        h2s_at_depth: interp(&col.h2s, place.depth_m),
-        chemocline_m: chemocline,
+        // At the place's own bed, not the bed of the deep column.
+        bottom_o2: col.grid.interp(&col.o2, place.depth_m),
+        bottom_h2s: col.grid.interp(&col.h2s, place.depth_m),
+        o2_at_depth: col.grid.interp(&col.o2, place.depth_m),
+        h2s_at_depth: col.grid.interp(&col.h2s, place.depth_m),
+        chemocline_m: d.chemocline_m,
         surface_temp: col.temp[0],
     }
 }

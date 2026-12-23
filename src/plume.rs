@@ -48,6 +48,7 @@ pub fn run(p: &PlumeParams) -> PlumeRun {
     params.nutrient = p.nutrient;
     let mut g = Grid2d::new(params);
     g.run_years(p.spinup_years);
+    let start = p.spinup_years; // whole years, so month 0 is January
     let mut months = Vec::new();
     let total_months = (p.years * 12.0).round() as usize;
     for m in 0..total_months {
@@ -57,7 +58,9 @@ pub fn run(p: &PlumeParams) -> PlumeRun {
             * (-((frac - 0.33) / 0.14).powi(2)).exp()
             - 0.3 * p.pulse * (-((frac - 0.85) / 0.16).powi(2)).exp();
         g.params.nutrient = p.nutrient * pulse.max(0.2);
-        g.run_years(1.0 / 12.0);
+        // Aim at the calendar: month lengths of whole 5-day steps
+        // would drift against the seasonal cycle.
+        g.run_years(start + (m + 1) as f64 / 12.0 - g.year);
         months.push(PlumeMonth {
             t_years: m as f64 / 12.0, month: (m % 12) as f64,
             hypoxic_km2: g.hypoxic_area_km2(),

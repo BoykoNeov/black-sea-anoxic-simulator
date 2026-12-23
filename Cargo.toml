@@ -1,6 +1,6 @@
 [package]
 name = "black-sea"
-version = "0.46.0"
+version = "0.47.0"
 edition = "2021"
 description = "Offline Black Sea anoxic-sea simulator: coupled NW-shelf and deep-basin columns"
 license = "MIT"
@@ -16,4 +16,3 @@ crate-type = ["rlib", "cdylib"]
 opt-level = 3
 lto = true
 codegen-units = 1
-panic = "abort"

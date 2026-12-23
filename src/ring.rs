@@ -83,8 +83,8 @@ impl Ring {
         physics::diffuse_all(&mut self.centre, &kz, dt);
         physics::convective_adjustment(&mut self.centre);
 
-        // Alongshore exchange around the ring (cyclonic: downstream
-        // coupling stronger than upstream).
+        // Alongshore exchange between ring neighbours (diffusive, the
+        // same strength in both directions).
         let n = self.nodes.len();
         for i in 0..n {
             let j = (i + 1) % n;

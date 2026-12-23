@@ -8,6 +8,29 @@ use crate::config::{timeline_params, Forcing, Params, TimelinePath, Uncertain};
 use crate::physics;
 use crate::state::{Column, ColumnKind};
 
+/// Basin column inventory change by process, mol/m2, accumulated since
+/// the budget was switched on. Taken around each operator of the time
+/// step, so the terms add up to the inventory change exactly.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Budget {
+    pub air_sea: f64,
+    pub plume: f64,
+    pub lateral: f64,
+    pub mixing: f64,
+    pub biology: f64,
+}
+
+impl Budget {
+    pub fn total(&self) -> f64 {
+        self.air_sea + self.plume + self.lateral + self.mixing + self.biology
+    }
+}
+
+/// Column inventory of a tracer, mol/m2 (umol/kg x m / 1000).
+pub fn inventory(col: &Column, field: &[f64]) -> f64 {
+    field.iter().zip(&col.grid.dz).map(|(c, h)| c * h / 1000.0).sum()
+}
+
 pub struct Model {
     pub basin: Column,
     pub shelf: Column,
@@ -44,6 +67,8 @@ pub struct Model {
     /// (start_year, duration_years, intensity 0-2). Empty =
     /// deterministic baseline, bit-identical.
     pub events: Vec<(f64, f64, f64)>,
+    /// (O2, DIC) process budgets of the basin column; None = off.
+    pub budgets: Option<(Budget, Budget)>,
 }
 
 impl Model {
@@ -66,6 +91,7 @@ impl Model {
             year_factors: (1.0, 1.0, 0.0),
             factors_year: -1,
             events: Vec::new(),
+            budgets: None,
         }
     }
 
@@ -148,14 +174,18 @@ impl Model {
         }
         let f = Forcing::at(self.year, p.warming);
         let dt = self.dt;
+        let mut last = self.budgets.map(|_| self.o2_dic());
 
         physics::surface_forcing(&mut self.basin, &f, &p, dt, ColumnKind::Basin);
         physics::surface_forcing(&mut self.shelf, &f, &p, dt, ColumnKind::Shelf);
         physics::surface_forcing(&mut self.coast, &f, &p, dt, ColumnKind::Coast);
+        self.book(&mut last, |b| &mut b.air_sea);
         physics::bosphorus_plume(&mut self.basin, &p, dt);
+        self.book(&mut last, |b| &mut b.plume);
         physics::rim_exchange(&mut self.shelf, &mut self.basin, &p, dt);
         physics::exchange_columns(&mut self.coast, &mut self.basin, &p, dt, 0.05, 0.55);
         self.coastal.step(&mut self.coast, &f, &p, dt);
+        self.book(&mut last, |b| &mut b.lateral);
 
         // Diffusion + convection: paleo (large dt) in parallel,
         // main thread takes the basin (longest pole).
@@ -188,6 +218,8 @@ impl Model {
             physics::convective_adjustment(&mut self.shelf);
             physics::convective_adjustment(&mut self.coast);
         }
+
+        self.book(&mut last, |b| &mut b.mixing);
 
         // Biogeochemistry subcycles at <=5-day steps: its explicit
         // nutrient caps are dt-sensitive, unlike implicit diffusion.
@@ -225,7 +257,30 @@ impl Model {
             }
         }
 
+        self.book(&mut last, |b| &mut b.biology);
         self.year += dt;
+    }
+
+    fn o2_dic(&self) -> (f64, f64) {
+        (inventory(&self.basin, &self.basin.o2), inventory(&self.basin, &self.basin.dic))
+    }
+
+    /// Credit the inventory change since `last` to one budget term.
+    fn book(&mut self, last: &mut Option<(f64, f64)>, term: fn(&mut Budget) -> &mut f64) {
+        let Some(before) = *last else { return };
+        let now = self.o2_dic();
+        if let Some((o2, dic)) = &mut self.budgets {
+            *term(o2) += now.0 - before.0;
+            *term(dic) += now.1 - before.1;
+        }
+        *last = Some(now);
+    }
+
+    /// Run on to the next early September (year fraction 0.70), when
+    /// all headline diagnostics are taken.
+    pub fn advance_to_september(&mut self) {
+        let frac = self.year.rem_euclid(1.0);
+        self.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
     }
 
     pub fn run_years(&mut self, years: f64) {

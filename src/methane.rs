@@ -57,8 +57,7 @@ pub fn temp_at(z: f64, warming: f64) -> f64 {
 /// Methane hydrate equilibrium temperature at pressure (MPa),
 /// Sloan & Koh fit, valid ~2-20 MPa.
 pub fn hydrate_eq_temp(p_mpa: f64) -> f64 {
-    // ln P = a - b/T form inverted, calibrated: 2.6 MPa at 0C,
-    // 7.7 MPa at 8C, 15 MPa at 14C approx.
+    // Log-pressure fit: ~2.6 MPa at 0-1 C, 6 MPa at 8 C, 12 MPa at 14 C.
     2.0 + 8.5 * (p_mpa.max(0.1) / 3.0).ln()
 }
 

@@ -98,10 +98,11 @@ pub fn run(p: &HysteresisParams) -> HysteresisRun {
     apply(&mut m.params, p.driver, p.low);
     let spin = (p.spinup_years / m.dt).round() as usize;
     for _ in 0..spin { m.step(); }
-    let levels: Vec<f64> = (0..p.steps.max(2)).map(|i| {
-        p.low + (p.high - p.low) * i as f64 / (p.steps - 1) as f64
+    let steps = p.steps.max(2);
+    let levels: Vec<f64> = (0..steps).map(|i| {
+        p.low + (p.high - p.low) * i as f64 / (steps - 1) as f64
     }).collect();
-    let mut leg = |m: &mut Model, levels: &[f64]| -> Vec<RampPoint> {
+    let leg = |m: &mut Model, levels: &[f64]| -> Vec<RampPoint> {
         levels.iter().map(|&v| {
             apply(&mut m.params, p.driver, v);
             let hold = (p.hold_years / m.dt).round() as usize;
