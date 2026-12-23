@@ -179,14 +179,14 @@ could plausible parameter choices move the answer", not as confidence
 intervals.
 
 Reference results (seed 42, September 2099 shelf-bottom O2):
-Recovery (48 members) median 149, p10-p90 23-231 umol/kg, 15% hypoxic;
-Middle road (64) median 23, 1-127, 69% hypoxic; Fossil & fertiliser
-(48) median 1, 0-8, 96% hypoxic. The futures separate cleanly despite
-parameter uncertainty. Chemocline depth is dominated by Kz
-(Spearman rho +0.84, Middle road), then Martin b (-0.47); shelf O2 by
-sediment fluxes (-0.69), Kz (+0.46), mixing (+0.36) and Rim exchange
-(+0.34), with nutrient-load uncertainty surprisingly weak (-0.20) at
-2099 because the shelf is already near the hypoxia floor on that path.
+Recovery (48 members) median 153, p10-p90 27-213 umol/kg, 15% hypoxic;
+Middle road (64) median 19, 1-130, 67% hypoxic; Fossil & fertiliser
+(48) median 1, 0-7, 96% hypoxic. The futures separate cleanly despite
+parameter uncertainty. On the Middle road, chemocline depth follows the
+Rim Current (Spearman rho +0.77), then Kz (+0.40) and Bosphorus inflow
+(-0.33); shelf O2 follows sediment fluxes (-0.68), Kz (+0.39), Rim
+exchange (+0.39) and mixing (+0.37), with nutrient-load uncertainty
+weak (-0.22) because the shelf is already near the hypoxia floor.
 
 ## History matching (optional constraint)
 
