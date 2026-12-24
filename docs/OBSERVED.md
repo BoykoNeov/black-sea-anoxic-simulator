@@ -6,6 +6,8 @@ Representative central-basin summer profile compiled from published
 values — a digitised composite, **not a single cast**. Point values
 ±20%, feature depths ±20 m. Sources:
 
+- Temperature, salinity and oxygen: means of the deep-basin casts of
+  1985-1999, see the next section.
 - Suboxic zone structure, O2/H2S non-coexistence, ~30 m suboxic
   layer: Murray et al. 1989; Codispoti et al. 1991 (R/V Knorr 1988
   pump cast); Glazer et al. 2006 (Knorr 2001 voltammetry, H2S onset
@@ -24,6 +26,21 @@ values — a digitised composite, **not a single cast**. Point values
 `black-sea observed` prints model-vs-observed RMSE per field after
 the 300-year modern spin-up. GUI drive tab and the space overlay
 observed O2/H2S points on the model profile.
+
+## Ship and float casts, 1955-2024
+
+- Source: World Ocean Database (NOAA NCEI; bottle, CTD and profiling-float
+  files), public domain. 79,592 casts read, 42,052 of them over the deep
+  basin.
+- Density-layer depths per five years: a fit with separate terms for place
+  (0.5 degree cell), month and period, so that a period with many casts near
+  the slope or in one season does not shift the mean. East and west, summer
+  and winter, ships and floats give the same rise.
+- Depth of sigma-t 16.2, five-year means from 1955-59 to 2020-24: 164, 167,
+  156, 165, 162, 162, 148, 142, 143, 140, 140, 135, 134, 127 m.
+- Depth of salinity 20.5: the table `HALOCLINE` in `src/config.rs`, which
+  drives the timelines.
+- Up to v0.53 the composite had salinity 21.3 at 100 m; the casts give 20.0.
 
 ## Winter cold and oxygen, 1955-2021
 

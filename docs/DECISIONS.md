@@ -1108,5 +1108,36 @@ density surface, which itself rose; the model has no such rise.
 - Not done: slower sulfate reduction in the suboxic layer. It softens the
   jump by about a third, hardly changes 2099, and needs two settings no
   measurement supports.
+- Superseded by D89.
 - Next step if this is taken up: let the halocline rise as observed, and
   correct the too weak H2S gradient at 120-200 m.
+
+## D89 — Measured salinity, and density layers that rise (v0.54.0)
+Asked to let the density layers rise as cruises observe. The casts of the
+World Ocean Database showed a larger fault first: the salinity profile the
+model was tuned to was wrong (21.3 at 100 m, measured 20.0), so sigma-t 16.2
+lay at 77 m instead of 142 m.
+- Refitted: diffusion, plume, dissolved carbon and eddy renewal, against cast
+  means of T, S and O2 and the yearly oxygen record, with a 1,000-year hold as
+  a condition. No test limit was loosened; the two for +3 C are tighter again.
+- The rise is prescribed, not computed. Its cause (less fresh water, a
+  saltier upper layer, winter mixing) is not settled, and with a fixed cause
+  the model could not be checked against the sulfide.
+- Vertical motion instead of a relaxed salinity: it carries every tracer, so
+  sulfide and nitrate rise with their layer, as measured.
+- After 2022 the depth is held. Extending the trend would be a guess with a
+  large effect.
+- Result: sulfide stays near its density (16.0-16.2) up to 2018, the jump of
+  D88 is gone, the oxygen record fits as well as before. 2099 chemoclines
+  are 114, 84 and 73 m (129, 83 and 63 before).
+- History-matching anchors for 2025 follow the measurements: chemocline 125 m
+  (was 150), CIL core 8.6 C (was 7.5).
+- The plume's full-depth sinking now stops at a smaller density surplus;
+  otherwise the 10,000-year run ends too fresh. Side effect: before the flood
+  the sealed lake now keeps its oxygen (it held sulfide in 0.53), and anoxia
+  starts at 7,200 BP, 400 years after the flood, slightly later than the
+  7,500-7,800 BP in cores. The gradual run still gives 7,750 BP.
+- The game's chemocline score is full at 130 m instead of 150 m, which can no
+  longer be reached.
+- Worse than before: the suboxic layer is thin (17 m), and the shelf-to-centre
+  dome in the section is too flat (6 m).

@@ -9,6 +9,8 @@
 //! digitised composite, not a single cast: treat point values as
 //! +/-20% and depths of features as +/-20 m. Summer/early-autumn
 //! conditions, matching the model's September diagnostics.
+//! Temperature, salinity and oxygen are means of the deep-basin casts of
+//! 1985-1999 in the World Ocean Database (D89).
 
 /// (depth_m, temp_C, sal, o2, h2s, no3, nh4, po4, mn2) — umol/kg.
 pub const OBSERVED: &[(f64, f64, f64, f64, f64, f64, f64, f64, f64)] = &[

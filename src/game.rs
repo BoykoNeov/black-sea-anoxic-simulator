@@ -92,7 +92,7 @@ impl Game {
         let turn_score = (d.shelf_bottom_o2 / 180.0).min(1.0) * 35.0
             + (d.coast_bottom_o2 / 220.0).min(1.0) * 20.0
             + anchovy * 30.0
-            + ((d.chemocline_m - 90.0) / 60.0).clamp(0.0, 1.0) * 15.0;
+            + ((d.chemocline_m - 70.0) / 60.0).clamp(0.0, 1.0) * 15.0;
         self.score += turn_score;
         TurnResult {
             year: self.year,

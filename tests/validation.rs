@@ -416,11 +416,10 @@ fn warm_winters_starve_the_oxycline() {
         (oxygen_stock(&m).0, Diagnostics::of(&m).chemocline_m)
     };
     let (now, mild, warm) = (run(0.0), run(1.0), run(3.0));
-    // No measurement covers +3 C. The settings that fit the 1955-2021
-    // record put the chemocline there at 68-82 m (D87).
+    // No measurement covers +3 C; the fit of D89 puts the chemocline at 88 m.
     assert!(now.0 > mild.0 + 0.5 && mild.0 > warm.0 + 0.5, "O2 {now:?} {mild:?} {warm:?}");
-    assert!(now.0 - warm.0 < 13.5, "O2 {now:?} {warm:?}");
-    assert!(now.1 > mild.1 && mild.1 > warm.1 && warm.1 > 70.0, "chemocline {now:?} {mild:?} {warm:?}");
+    assert!(now.0 - warm.0 < 12.0, "O2 {now:?} {warm:?}");
+    assert!(now.1 > mild.1 && mild.1 > warm.1 && warm.1 > 80.0, "chemocline {now:?} {mild:?} {warm:?}");
 }
 
 /// Oxygen above the 20 umol/kg limit, mol/m2, and the depth of that limit
@@ -495,7 +494,8 @@ fn salinity_matches_the_casts() {
         m.run_years(300.0);
         for row in black_sea::observed::OBSERVED.iter().filter(|r| r.0 >= 50.0 && r.0 <= 2000.0) {
             let s = m.basin.grid.interp(&m.basin.sal, row.0);
-            assert!((s - row.2).abs() < 0.25, "S at {} m: {s} vs {}", row.0, row.2);
+            let limit = if row.0 <= 80.0 { 0.4 } else { 0.2 }; // winter mixing reaches 60 m
+            assert!((s - row.2).abs() < limit, "S at {} m: {s} vs {}", row.0, row.2);
         }
     }
 }

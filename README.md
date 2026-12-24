@@ -128,9 +128,9 @@ bands for timeline mode. Same seed + member count = same ensemble, on
 any machine. Ranges and caveats: `docs/PHYSICS.md`.
 
 Example (Middle road, 64 members, seed 42): September 2099 shelf-bottom
-O2 median 7 umol/kg, p10-p90 0-70, with 84% of members hypoxic;
-chemocline median 82 m (68-97). Shelf O2 is most sensitive to
-sediment fluxes; chemocline depth to the Rim Current, then the nutrient load.
+O2 median 8 umol/kg, p10-p90 0-81, with 80% of members hypoxic;
+chemocline median 79 m (72-134). Shelf O2 is most sensitive to
+sediment fluxes; chemocline depth to deep mixing and the Rim Current.
 
 ## GUI
 
