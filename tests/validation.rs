@@ -164,6 +164,29 @@ fn winters_and_halocline_move_the_2099_chemocline() {
     }
 }
 
+/// The ensemble's range of interior mixing must end where the model stops
+/// fitting today's sea: sulfide at 117-127 m in 2020-2024 (D96). The other
+/// parameters add their own spread, so the ends may miss it by some metres.
+/// The 10,000-year runs keep the wider range.
+#[test]
+fn range_of_interior_mixing_fits_todays_sea() {
+    use black_sea::config::{TimelinePath, Uncertain};
+    use black_sea::paleo::paleo_member_params;
+    let (_, lo, hi, _) = *Uncertain::RANGES.iter().find(|r| r.0 == "kz_scale").unwrap();
+    let depth_2025 = |kz_scale: f64| {
+        let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+        m.uncertain = Uncertain { kz_scale, ..Default::default() };
+        m.run_until(2025.7);
+        Diagnostics::of(&m).chemocline_m
+    };
+    let (deep, shallow) = (depth_2025(lo), depth_2025(hi));
+    assert!(deep < 141.0 && shallow > 104.0, "{shallow} to {deep} m in 2025");
+    assert!(deep > 127.0 && shallow < 117.0, "range too narrow: {shallow} to {deep} m");
+
+    let kz: Vec<f64> = (0..16).map(|i| paleo_member_params(16, 42, i).kz_scale).collect();
+    assert!(kz.iter().any(|&k| k < 0.45) && kz.iter().any(|&k| k > 2.3), "{kz:?}");
+}
+
 #[test]
 fn history_matching_implausibility() {
     use black_sea::config::TimelinePath;

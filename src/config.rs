@@ -24,8 +24,7 @@ pub struct Params {
     /// Share of the eddy renewal of oxygen that goes on without any cold
     /// water, in winters milder than today's.
     pub winterless_share: f64,
-    /// Interior vertical diffusivity scale (microstructure Kz is
-    /// uncertain to within a factor of a few).
+    /// Interior vertical diffusivity scale.
     pub kz_scale: f64,
     /// Primary-production (pmax) scale.
     pub production_scale: f64,
@@ -178,8 +177,10 @@ impl Uncertain {
 
     /// (name, low, high, log-uniform?) sampling ranges. Judgement-based
     /// plausible ranges from the literature spread, not posteriors:
-    /// Kz from microstructure scatter, Martin b from trap compilations,
-    /// loads/fluxes from budget uncertainties. The last two (D95): outside
+    /// Martin b from trap compilations, loads/fluxes from budget
+    /// uncertainties. Kz is the exception (D96): outside its range the
+    /// suboxic layer or the sulfide depth misses the casts of 1955-2024,
+    /// whatever the other parameters are. The last two (D95): outside
     /// its range the share misses sulfide, nitrate or oxygen since 2010; the
     /// halocline rose 16 m in the 20 years to 2022, which is undone or
     /// happens once more.
@@ -189,7 +190,7 @@ impl Uncertain {
         ("bosphorus_scale", 0.6, 1.6, true),
         ("rim_scale", 0.5, 1.8, true),
         ("warming_offset", -0.5, 0.5, false),
-        ("kz_scale", 0.35, 2.8, true),
+        ("kz_scale", 0.6, 1.5, true),
         ("production_scale", 0.7, 1.4, false),
         ("martin_b", 0.45, 0.85, false),
         ("sediment_scale", 0.5, 2.0, true),

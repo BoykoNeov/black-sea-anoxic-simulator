@@ -208,11 +208,19 @@ pub struct PaleoMember {
     pub samples: Vec<PaleoSample>,
 }
 
+/// Range of the Kz multiplier here: the scatter of microstructure
+/// measurements. The narrower one of `Uncertain::RANGES` comes from casts
+/// since 1955, which say nothing about mixing thousands of years ago (D96).
+const PALEO_KZ: (f64, f64) = (0.35, 2.8);
+
 /// Parameter set for ensemble member `index` of `members`
 /// (seeded LHS; same set native and browser, any thread count).
 pub fn paleo_member_params(members: usize, seed: u64, index: usize) -> Uncertain {
-    let pts = latin_hypercube(members.max(1), seed);
-    Uncertain::from_unit(pts[index.min(members.max(1) - 1)])
+    let unit = latin_hypercube(members.max(1), seed)[index.min(members.max(1) - 1)];
+    let (lo, hi) = PALEO_KZ;
+    let dim = Uncertain::RANGES.iter().position(|r| r.0 == "kz_scale").unwrap();
+    Uncertain { kz_scale: (lo.ln() + unit[dim] * (hi.ln() - lo.ln())).exp(),
+                ..Uncertain::from_unit(unit) }
 }
 
 pub fn run_paleo_member(catastrophic: bool, members: usize,

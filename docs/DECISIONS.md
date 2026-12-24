@@ -1300,3 +1300,31 @@ depth of 2022. One run at a time, each moves the 2099 chemocline.
 - Not done: narrowing Kz to what fits today's sea. History matching does that
   only weakly (Middle road 84-131 m), because its chemocline anchor allows 19 m,
   and it stays opt-in.
+
+## D96 — Interior mixing limited to what fits today's sea (v0.60.0)
+Follows D95: the ensembles varied interior Kz by x0.35-2.8, whose ends put the
+chemocline of 2025 at 159 and 95 m (measured 117-127).
+- Alone, against the casts, the fit is best at the value in use and worsens both
+  ways:
+
+  | Kz | 0.5 | 0.65 | 0.8 | 1.0 | 1.25 | 1.6 | 2.0 | Measured |
+  |---|---|---|---|---|---|---|---|---|
+  | Suboxic layer 2010-2024, m | 63 | 52 | 44 | 34 | 26 | 18 | 12 | 33 |
+  | Sulfide starts at sigma-t, 2022 | 16.24 | 16.19 | 16.13 | 16.05 | 15.95 | 15.81 | 15.69 | 16.1-16.2 |
+  | Chemocline 2025, m | 145 | 136 | 128 | 120 | 112 | 104 | 99 | 117-127 |
+
+- Other parameters could make up for it, so 192 runs varied all eleven. Kz still
+  rules both measures (rank correlation -0.94 and -0.87 in the first 96). 45 runs
+  keep the suboxic layer within 11 m on average and the sulfide of 2022 at
+  sigma-t 15.95-16.25; 42 of them have Kz between 0.6 and 1.5, three less, none
+  more. Stricter limits (6 or 8 m) give about the same ends.
+- Changed: the range is 0.6-1.5. The paleo ensemble keeps 0.35-2.8, since casts
+  since 1955 say nothing about earlier mixing; its results are identical. The
+  model without uncertainty is unchanged.
+- Result, chemocline in 2099 (p10-p90): Recovery 93-140 m (was 89-149), Middle
+  road 87-123 (84-140), Fossil 79-121 (79-136). Medians 114, 99 and 90 (109, 99,
+  92). Change since 2025 on the Middle road: -24 to -6 m (-22 to -1).
+- Still wide in 2025: 96-138 m. The Rim Current (x0.5-1.8) now counts as much as
+  Kz (+0.52 and -0.53) and has not been checked against the casts.
+- The mode of D14 is kept: history matching stays opt-in. It no longer narrows
+  the depth (87-124 m), since the range already covers what it could rule out.

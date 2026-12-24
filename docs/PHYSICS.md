@@ -324,7 +324,7 @@ timeline forcing at every step:
 | Bosphorus scale | 0.6-1.6 | log-uniform | lower-layer transport estimates |
 | Rim Current scale | 0.5-1.8 | log-uniform | eddy exchange strength |
 | warming offset | -0.5..+0.5 C | uniform | forcing offset |
-| interior Kz scale | 0.35-2.8 | log-uniform | microstructure scatter (factor of a few) |
+| interior Kz scale | 0.6-1.5 | log-uniform | outside it the suboxic layer or the sulfide depth misses the casts, whatever the other parameters are (D96); the paleo ensemble keeps 0.35-2.8, the scatter of microstructure measurements |
 | production scale | 0.7-1.4 | uniform | pmax / export production |
 | Martin b | 0.45-0.85 | uniform | sediment-trap compilations |
 | sediment scale | 0.5-2.0 | log-uniform | shelf SOD, abyssal sulfide source |
@@ -338,8 +338,8 @@ Outputs: p10/median/p90 of September diagnostics, hypoxic-member
 fraction, yearly percentile bands (timeline mode), and Spearman rank
 correlations between each parameter and key outputs.
 
-Caveats, plainly: the ranges are judgement-based plausible ranges, not
-posteriors fitted to data, and the spread covers parameter uncertainty
+Caveats, plainly: except for interior Kz the ranges are judgement-based
+plausible ranges, none is a posterior fitted to data, and the spread covers parameter uncertainty
 only — not structural error (1-D columns, parameterised Rim/eddy
 transport) or forcing-scenario uncertainty. Treat bands as "how much
 could plausible parameter choices move the answer", not as confidence
@@ -349,20 +349,21 @@ Reference results (seed 42, September 2099; median, p10-p90):
 
 | | Recovery (48) | Middle road (64) | Fossil & fertiliser (48) |
 |---|---|---|---|
-| Shelf-bottom O2, umol/kg | 129, 14-197 | 10, 1-94 | 0, 0-3 |
-| Members hypoxic | 17% | 73% | 100% |
-| Chemocline, m | 109, 89-149 | 99, 84-140 | 92, 79-136 |
-| Chemocline change since 2025, m | -1, -11 to +7 | -13, -22 to -1 | -17, -31 to -8 |
+| Shelf-bottom O2, umol/kg | 122, 23-195 | 10, 1-84 | 0, 0-4 |
+| Members hypoxic | 23% | 77% | 100% |
+| Chemocline, m | 114, 93-140 | 99, 87-123 | 90, 79-121 |
+| Chemocline change since 2025, m | -3, -11 to +6 | -13, -24 to -6 | -20, -34 to -12 |
 
-The wide range of the chemocline is mostly there in 2025 (94-149 m, measured
-117-127): it comes from the interior Kz, whose extremes do not fit today's sea.
-The change since 2025 leaves that out and shows the future alone. On the Middle
-road the depth follows interior Kz (Spearman rho -0.74), the future halocline
-(+0.35) and the Rim Current (+0.31); its change follows the future halocline
-(+0.68). With 64 members a correlation below about 0.25 can be
-chance: 160 members (seed 7) give the change +0.69 with the halocline, -0.29
-with the Bosphorus and +0.26 with the oxygen in mild winters. Shelf O2 follows sediment fluxes (-0.64), Kz (+0.45), mixing (+0.41) and
-Rim exchange (+0.31).
+Much of the range of the chemocline is there in 2025 (99-136 m on the Recovery
+path, 96-138 m on the others; measured 117-127). The change since 2025 leaves
+that out and shows the future alone. On the Middle road the depth follows
+interior Kz (Spearman rho -0.53), the Rim Current (+0.52), the Bosphorus (-0.32)
+and the future halocline (+0.31); its change follows the future halocline
+(+0.73). With 64 members a correlation below about 0.25 can be chance: 160
+members (seed 7) give a depth of 102 m (82-124) and the change +0.74 with the
+halocline, +0.34 with the oxygen in mild winters and -0.25 with the Bosphorus.
+Shelf O2 follows sediment fluxes (-0.69), mixing (+0.47) and Rim exchange
+(+0.37).
 
 ## History matching (optional constraint)
 
