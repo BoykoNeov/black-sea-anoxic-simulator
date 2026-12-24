@@ -1097,3 +1097,16 @@ it is public (Copernicus Marine), so the fit now uses that, to 2021.
   +3 C from 12 to 13.5 mol/m2. Neither rests on a measurement. The settings
   that fit the record put the first at 68-82 m; those above 85 m fit worse.
 - Consequence: 2099 chemoclines of 129, 83 and 63 m (138, 99 and 84 before).
+
+## D88 — The sulfide jump of 2018-2020 is stated, not tuned away (v0.53.0)
+The chemocline rises 18 m in two years. Part of it is the 5 umol/kg limit
+crossing a flat stretch of the profile, part is the end of the nitrate
+barrier. Cruises confirm the nitrate loss but find sulfide fixed to its
+density surface, which itself rose; the model has no such rise.
+- Not done: a new threshold. Any limit between 3 and 6 umol/kg jumps, only
+  in another year.
+- Not done: slower sulfate reduction in the suboxic layer. It softens the
+  jump by about a third, hardly changes 2099, and needs two settings no
+  measurement supports.
+- Next step if this is taken up: let the halocline rise as observed, and
+  correct the too weak H2S gradient at 120-200 m.

@@ -213,13 +213,27 @@ Against the 53 yearly means of the Copernicus Marine series for 1955–2021
 - Tested and not used: an open sea that lags the river load by 9 years, as
   its plankton and nitrogen suggest (Mikaelyan et al. 2013). Fitted on all
   years it is further from the record than the model without it (D87).
-- Sulfide was not fitted. The chemocline rises from 170 m in 1955 to 150 m
-  in 2015 and 122 m in 2021. A study of the western deep basin has the
-  sigma-t 16.2 surface, near which sulfide starts, at 165 m in 1957 and
-  115 m in 2021 (The main patterns of the Black Sea ecosystem long-term
-  changes, Ecological Safety, 2025; seen only as a search excerpt). Others
-  describe the sulfide boundary as steady, so this supports the model but
-  does not settle it.
+- Sulfide was not fitted, and its fast rise after 2015 is doubtful. The
+  chemocline (H2S > 5 umol/kg) goes from 150 m in 2015 to 142 m in 2018,
+  124 m in 2020 and 122 m in 2021. Two things cause this. H2S is almost flat
+  at 4–6 umol/kg from 120 to 150 m by then, so a small increase moves the
+  reading far: the 10 umol/kg depth only goes from 161 to 158 m in 2018–2020.
+  And nitrate, which keeps sulfide down, runs out: its peak falls from 11.9
+  umol/kg in 1955 to 6.9 in 2015, 4.0 in 2019 and 3.1 in 2021, so the
+  1 umol/kg depth rises from 137 m in 2012 to 106 m in 2019.
+  - The loss of nitrate is real: cruises in 2016–2019 found at most 4
+    umol/L (Kondratev et al. 2023, Physical Oceanography).
+  - The path of the sulfide differs. Cruises find its boundary (3 umol/L) at
+    the same density, sigma-t 16.10–16.15, for about 20 years and in 10 of 11
+    surveys of 2017–2019. Where it became shallower the density surfaces rose
+    with it: 16.2 from 165 m in 1957 to 115 m in 2021 in the western deep
+    basin, 15.8 from 143 m in 2010 to 124 m in 2020 in the northeast. In the
+    model these surfaces stay in place and sulfide moves through them. A
+    similar depth is therefore no confirmation. (These papers were read as
+    abstracts and search excerpts; their sites were not reachable.)
+  - Tried, not used: letting carbon sink on where O2, NO3 and H2S are all
+    absent, instead of reducing sulfate there. The 3 umol/kg depth in 2021
+    becomes 127 instead of 114 m, but 84 instead of 81 m in 2099.
 - Unknown: no published projection of the chemocline was found, so the
   depths in 2099 (129, 83 and 63 m) have nothing to be tested against.
   A 5 km model also loses the CIL after 2040 under RCP8.5 (Ilicak & Tutak,
@@ -310,6 +324,10 @@ remains the default everywhere; history matching is opt-in.
 
 ## Known limitations
 
+- Density surfaces hardly move in the timelines, while in the real sea they
+  have risen by tens of metres since the 1950s. sigma-t 16.15 also lies near
+  75 m here against 110–170 m observed, so model results cannot be compared
+  with measurements given on density.
 - No 3-D circulation: Rim Current, eddies, coastal upwelling and
   isopycnal ventilation pathways are parameterised, so spatial
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
