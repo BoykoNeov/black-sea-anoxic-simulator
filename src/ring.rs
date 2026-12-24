@@ -76,6 +76,7 @@ impl Ring {
             let kz = physics::kz_interfaces(col, &f, &p, kind);
             physics::diffuse_all(col, &kz, dt);
             physics::convective_adjustment(col);
+            if kind == ColumnKind::Basin { physics::eddy_ventilation(col, &p, dt); }
         }
         physics::surface_forcing(&mut self.centre, &f, &p, dt, ColumnKind::Basin);
         physics::bosphorus_plume(&mut self.centre, &p, dt);

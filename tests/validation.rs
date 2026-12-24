@@ -413,12 +413,35 @@ fn warm_winters_starve_the_oxycline() {
     let run = |warming: f64| {
         let mut m = Model::new(Params { warming, ..Params::default() });
         m.run_years(60.7);
-        let b = &m.basin;
-        let o2: f64 = b.o2.iter().zip(&b.grid.dz).map(|(c, h)| c * h).sum::<f64>() * 1.015e-3;
-        (o2, Diagnostics::of(&m).chemocline_m)
+        (oxygen_stock(&m).0, Diagnostics::of(&m).chemocline_m)
     };
     let (now, mild, warm) = (run(0.0), run(1.0), run(3.0));
     assert!(now.0 > mild.0 + 0.5 && mild.0 > warm.0 + 0.5, "O2 {now:?} {mild:?} {warm:?}");
     assert!(now.0 - warm.0 < 12.0, "O2 {now:?} {warm:?}");
-    assert!(now.1 > mild.1 && mild.1 > warm.1 && warm.1 > 95.0, "chemocline {now:?} {mild:?} {warm:?}");
+    assert!(now.1 > mild.1 && mild.1 > warm.1 && warm.1 > 85.0, "chemocline {now:?} {mild:?} {warm:?}");
+}
+
+/// Oxygen above the 20 umol/kg limit, mol/m2, and the depth of that limit
+/// (the measures of Capet et al. 2016).
+fn oxygen_stock(m: &Model) -> (f64, f64) {
+    let b = &m.basin;
+    let i = (1..b.grid.n()).find(|&i| b.o2[i] < 20.0).unwrap();
+    let t = (b.o2[i - 1] - 20.0) / (b.o2[i - 1] - b.o2[i]);
+    let stock: f64 = (0..i).map(|k| b.o2[k] * b.grid.dz[k]).sum();
+    (stock * 1.015e-3, b.grid.z[i - 1] + t * (b.grid.z[i] - b.grid.z[i - 1]))
+}
+
+/// The oxygen record: 27 mol/m2 down to 140 m in 1955, 15 down to 90 m in
+/// 2015, with a pause around 1993 when cold winters hid the higher oxygen
+/// use. The model gets the course and about two thirds of the loss.
+#[test]
+fn oxygen_declines_from_1955_to_2015() {
+    use black_sea::config::TimelinePath;
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    let mut at = |year: f64| { m.run_until(year + 0.7); oxygen_stock(&m) };
+    let (y1955, y1980, y1993, y2015) = (at(1955.0), at(1980.0), at(1993.0), at(2015.0));
+    assert!((25.0..31.0).contains(&y1955.0) && (130.0..150.0).contains(&y1955.1), "1955 {y1955:?}");
+    assert!(y1980.0 < y1955.0 - 2.0, "1980 {y1980:?}");
+    assert!(y1993.0 > y1980.0 + 1.0, "1993 {y1993:?}");
+    assert!(y2015.0 < 0.75 * y1955.0 && y2015.1 < y1955.1 - 20.0, "2015 {y2015:?}");
 }

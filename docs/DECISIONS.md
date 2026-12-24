@@ -1047,3 +1047,29 @@ years already use); nothing changes at zero warming.
   mixing along with warming would count the same effect twice.
 Also corrected: page figures left over from before v0.50 (plume areas,
 base of Unit I, game score) and the Kz formula in PHYSICS.
+
+## D86 — Measured winters and the oxygen loss of 1955-2015 (v0.52.0)
+The timeline lost 3% of the basin's oxygen from 1955 to 2015; measurements
+show 44%. Three causes, found by running each driver on its own:
+- The warming was a smooth curve, without the cold winters of 1985-1998 or
+  the mild ones since 2009. The timeline now takes the yearly cold content of
+  Capet et al. (2020); winter mixing depth follows it as well.
+- Oxygen below 50 m barely reacted, because particles used 3-13 umol/kg a
+  year while the eddies renewed it within months. Dissolved organic carbon
+  now adds the missing use (Konovalov et al. 2006), scaled with the river
+  load. No separate exponent: the load index already triples like the
+  measured production.
+- After 30 years of settling the 1950 sea was still deepening by 14 m, which
+  hid part of the later rise. It now settles for 100 years, in 5-day steps.
+Result: 28.3 to 19.4 mol/m2 (-31%) and the 20 umol/kg limit from 141 to 110 m
+(140 to 90 measured). The 30% winter-independent share of D85 is now 20%,
+fitted instead of assumed.
+- Not done: raising the oxygen use after 1990 to close the rest. The river
+  load fell by 45% and nothing in the model or the sources used says by how
+  much the open sea should have lagged behind it.
+- Rejected: a 30 m depth scale for the dissolved carbon. It fits the record
+  slightly better but the chemocline rises to 132 m in 1,000 years.
+- Consequence: warming moves the chemocline much more than before (-26 m at
+  +1 C after 60 years, was -7 m). The test bound for +3 C went from 95 to
+  85 m, since the old one rested on the assumed share, not on data.
+- The coastal ring lacked the eddy source on its deep nodes; added.

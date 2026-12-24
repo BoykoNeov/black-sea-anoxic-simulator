@@ -72,11 +72,11 @@ can show progress and offer Cancel; `bs.ensemble(...)` and
 `bs.history(...)` block until done and suit small member counts
 or workers.
 
-## Parity check (v0.51.0)
+## Parity check (v0.52.0)
 
 `bs.validate()` gives the numbers of `black-sea validate`: chemocline
-158 m, Sep shelf O2 104, bottom H2S 402, surface pH 8.18, deep DIC 4081,
-deep Mn2+ 9.7. `bs.compare(1)`: Sep-2099 shelf O2 168 / 18 / 1.
+151 m, Sep shelf O2 100, bottom H2S 402, surface pH 8.23, deep DIC 4106,
+deep Mn2+ 9.7. `bs.compare(1)`: Sep-2099 shelf O2 159 / 8 / 0.
 
 ## v0.23.0 additions
 - `bs_argo(lon,lat,years,seed,park,profile_depth,noise,o2_drift)`:

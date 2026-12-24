@@ -13,6 +13,9 @@ pub struct Params {
     pub bosphorus: f64,
     /// Surface warming offset, degC, relative to the seasonal climatology.
     pub warming: f64,
+    /// Cold water formed this winter relative to today; None = the mean
+    /// that belongs to `warming`. The timeline sets it from the record.
+    pub cold_formed: Option<f64>,
     /// Rim Current / eddy exchange multiplier.
     pub rim: f64,
     /// Interior vertical diffusivity scale (microstructure Kz is
@@ -43,7 +46,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
-            nutrient: 1.0, mixing: 1.0, bosphorus: 1.0, warming: 0.0, rim: 1.0,
+            nutrient: 1.0, mixing: 1.0, bosphorus: 1.0, warming: 0.0, cold_formed: None, rim: 1.0,
             kz_scale: 1.0, production_scale: 1.0, martin_b: 0.62, sediment_scale: 1.0,
             co2_ppm: 420.0,
             surface_sal: 18.1,
@@ -88,6 +91,7 @@ impl Uncertain {
             mixing: base.mixing * self.mixing_scale,
             bosphorus: base.bosphorus * self.bosphorus_scale,
             warming: base.warming + self.warming_offset,
+            cold_formed: base.cold_formed,
             rim: base.rim * self.rim_scale,
             kz_scale: self.kz_scale,
             production_scale: self.production_scale,
@@ -112,6 +116,7 @@ impl Uncertain {
             mixing: base.mixing * self.mixing_scale,
             bosphorus: base.bosphorus * self.bosphorus_scale,
             warming: base.warming + self.warming_offset,
+            cold_formed: base.cold_formed,
             rim: base.rim * self.rim_scale,
             kz_scale: base.kz_scale * self.kz_scale,
             production_scale: base.production_scale * self.production_scale,
@@ -229,6 +234,41 @@ fn interp(pts: &[(f64, f64)], x: f64) -> f64 {
     pts[pts.len() - 1].1
 }
 
+/// Cold content of the Cold Intermediate Layer each year from 1956,
+/// MJ/m2: composite of ship casts, Argo floats, a 3-D model and winter air
+/// temperature (Capet et al. 2020, doi 10.5281/zenodo.3691960, CC BY 4.0).
+const COLD_CONTENT: [f64; 64] = [
+    291.6, 352.9, 203.8, 265.9, 239.6, 115.7, 26.4, 132.7, 304.4, 203.8,
+    40.7, 111.7, 134.4, 256.7, 100.3, 94.7, 224.8, 255.5, 248.2, 147.8,
+    378.2, 203.9, 186.3, 176.4, 242.7, 96.4, 151.2, 215.3, 132.2, 410.4,
+    305.4, 438.2, 334.9, 304.9, 249.4, 277.2, 391.6, 506.2, 410.2, 249.8,
+    353.7, 294.1, 307.0, 196.8, 225.0, 78.3, 106.1, 295.5, 236.0, 174.3,
+    245.5, 140.4, 132.8, 80.5, 30.3, 49.6, 218.7, 71.1, 21.3, 18.8,
+    16.1, 126.7, 23.3, 4.9,
+];
+const COLD_CONTENT_FROM: i64 = 1956;
+/// Cold content that goes with zero warming, MJ/m2: the record then has the
+/// mean that `cold_water_formation` gives for the same years.
+pub const COLD_CONTENT_TODAY: f64 = 182.0;
+
+/// Cold water formed in the winter that opens `year`, relative to today.
+/// Before the record: the mean of its first regime, 1956-1984. After it:
+/// winters stay as mild as in 2009-2019, or get milder with the warming.
+pub fn historical_cold_water(year: i64, warming: f64) -> f64 {
+    let mean = |a: i64, b: i64| {
+        let w = &COLD_CONTENT[(a - COLD_CONTENT_FROM) as usize..=(b - COLD_CONTENT_FROM) as usize];
+        w.iter().sum::<f64>() / w.len() as f64 / COLD_CONTENT_TODAY
+    };
+    let last = COLD_CONTENT_FROM + COLD_CONTENT.len() as i64 - 1;
+    if year < COLD_CONTENT_FROM {
+        mean(1956, 1984)
+    } else if year <= last {
+        COLD_CONTENT[(year - COLD_CONTENT_FROM) as usize] / COLD_CONTENT_TODAY
+    } else {
+        mean(2009, last).min(crate::physics::cold_water_formation(warming))
+    }
+}
+
 /// Stylised historical forcing: Danube nutrient load rising to a late-1980s
 /// peak then collapsing after 1989; Black Sea warming; three futures.
 /// (Shape from the literature; not a data-assimilated hindcast.)
@@ -286,6 +326,8 @@ pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Para
         mnemiopsis,
         nutrient,
         warming,
+        // A winter starts in the last weeks of the year before.
+        cold_formed: Some(historical_cold_water((calendar_year + 0.15).floor() as i64, warming)),
         mixing: (1.0 - 0.07 * warming.max(0.0)).max(0.45),
         bosphorus: 1.0,
         rim,
@@ -333,5 +375,23 @@ impl Forcing {
             decay: (-((f - 0.52) / 0.13).powi(2)).exp(),
             wind: 6.0 + 3.0 * winter,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recorded_winters_average_to_the_same_cold_as_the_formula() {
+        let (mut record, mut formula) = (0.0, 0.0);
+        for year in 1956..=2019 {
+            let p = timeline_params(TimelinePath::Middle, year as f64 + 0.1, 1.0);
+            record += p.cold_formed.unwrap();
+            formula += crate::physics::cold_water_formation(p.warming);
+        }
+        assert!((record / formula - 1.0).abs() < 0.03, "{record} {formula}");
+        let next = timeline_params(TimelinePath::Middle, 2020.5, 1.0).cold_formed.unwrap();
+        assert!((0.2..0.5).contains(&next), "after the record {next}");
     }
 }

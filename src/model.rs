@@ -71,8 +71,9 @@ pub struct Model {
     pub budgets: Option<(Budget, Budget)>,
 }
 
-/// Years under constant 1950 forcing before the timeline starts.
-const TIMELINE_SPIN_UP: f64 = 30.0;
+/// Years under constant 1950 forcing before the timeline starts. After 30
+/// the oxygen limit was still sinking, which hid 14 m of its later rise.
+const TIMELINE_SPIN_UP: f64 = 100.0;
 
 impl Model {
     pub fn new(params: Params) -> Self {
@@ -103,7 +104,9 @@ impl Model {
         // Settle under 1950 forcing first, so that the opening years
         // show the history and not the choice of starting profile.
         m.basin = Column::basin_1950();
+        let dt = std::mem::replace(&mut m.dt, 5.0 / 365.25);
         m.run_years(TIMELINE_SPIN_UP);
+        m.dt = dt;
         m.year = 0.0;
         m.timeline = Some(path);
         m
@@ -179,7 +182,14 @@ impl Model {
                 p.mixing *= 1.0 + 1.6 * inten * env;
             }
         }
-        let f = Forcing::at(self.year, p.warming);
+        let frac = self.year.rem_euclid(1.0);
+        // A recorded winter also sets how cold the surface gets.
+        let sst_offset = match p.cold_formed {
+            Some(formed) if frac < 0.25 || frac > 0.85 =>
+                p.warming - self.params.warming + physics::winter_offset(formed),
+            _ => p.warming,
+        };
+        let f = Forcing::at(self.year, sst_offset);
         let dt = self.dt;
         let mut last = self.budgets.map(|_| self.o2_dic());
 

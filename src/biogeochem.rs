@@ -41,6 +41,36 @@ const BED_P_RETURNED: f64 = 0.73;
 /// sulfide reaches it, years. (Calibrated.)
 const LAKE_P_RELEASE_YR: f64 = 3000.0;
 
+/// Dissolved organic carbon carried below the mixed layer and respired
+/// there, mmol C/m2/yr at today's river load, with its e-folding depth, m.
+/// Sinking particles alone use up too little oxygen in the upper oxycline;
+/// carbon-rich dissolved matter explains the rest (Konovalov et al. 2006).
+/// It follows the river load, which tripled from the 1960s to the 1980s
+/// like the open-sea primary production (Konovalov & Murray 2001).
+/// (Amount and depth calibrated on the 1955-2015 oxygen record, D86.)
+const DISSOLVED_CARBON: f64 = 2500.0;
+const DISSOLVED_REACH_M: f64 = 20.0;
+const DISSOLVED_TOP_M: f64 = 45.0;
+
+/// Respiration of that dissolved carbon. Its nitrogen and phosphorus stay
+/// in the surface water; carbon and oxygen are booked where it is made.
+fn respire_dissolved(col: &mut Column, supply: f64, dt: f64) {
+    let mut respired = 0.0; // umol C/kg * m
+    for i in 0..col.grid.n() {
+        let below = col.grid.z[i] - DISSOLVED_TOP_M;
+        if below < 0.0 { continue; }
+        if below > 10.0 * DISSOLVED_REACH_M { break; }
+        let r = (dt * supply * (-below / DISSOLVED_REACH_M).exp() / DISSOLVED_REACH_M
+                 * col.o2[i] / (col.o2[i] + 10.0))
+            .min(col.o2[i] / O2_PER_C);
+        col.o2[i] -= r * O2_PER_C;
+        col.dic[i] += r;
+        respired += r * col.grid.dz[i];
+    }
+    col.dic[0] -= respired / col.grid.dz[0];
+    col.o2[0] += respired * O2_PER_C / col.grid.dz[0];
+}
+
 /// P:C uptake ratio of plankton: P-frugal in poor water, P-rich where
 /// phosphate is plentiful (Galbraith & Martiny 2015).
 fn p_quota(po4: f64) -> f64 { (6.0e-3 + 6.9e-3 * po4).min(2.0 * P_PER_C) }
@@ -99,6 +129,11 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.mn2[0] += dt * 1.6 * f.danube / dz0;
         col.fe2[0] += dt * 0.35 * f.danube / dz0;
         col.si[0] += dt * 90.0 * f.danube / dz0; // Danube silica
+    }
+
+    if !shelf {
+        respire_dissolved(col, DISSOLVED_CARBON * load * p.production_scale
+                          * (0.8 + 0.87 * f.decay), dt);
     }
 
     // --- Primary production (carbon, umol/kg/yr) ---

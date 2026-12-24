@@ -19,7 +19,9 @@ pub fn mixed_layer_depth(f: &Forcing, p: &Params, kind: ColumnKind) -> f64 {
         // (the ventilation that keeps a deep lake oxygenated).
         // Vanishes as surface salinity approaches modern.
         let lake = (8.0 - p.surface_sal).max(0.0) * 95.0 * f.winter;
-        12.0 + 35.0 * p.mixing * f.winter.powf(0.7) + lake
+        // Cold winters mix deeper than mild ones.
+        let depth = 35.0 * (1.0 + 0.5 * (cold_formed(p) - 1.0)).clamp(0.3, 2.0);
+        12.0 + depth * p.mixing * f.winter.powf(0.7) + lake
     }
 }
 
@@ -228,12 +230,17 @@ const DEEP_SHARE: f64 = 0.29;
 /// detrained higher up is then never denser than the water below it.
 const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
-/// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline.)
-const PERIPHERAL_RATE: f64 = 1.75;
+/// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline and on
+/// the oxygen record of 1955-2015, D86.)
+const PERIPHERAL_RATE: f64 = 1.4;
+/// Oxygen in newly formed cold intermediate water, umol/kg (290-300
+/// observed, Yakushev et al.).
+const CIL_O2: f64 = 290.0;
 /// Share of that renewal that goes on however warm the winter is: the
 /// eddies then stir down whatever oxygen the water above still has.
-/// (Judgement; no published value. See D85.)
-const WINTERLESS_SHARE: f64 = 0.3;
+/// (Fitted to the 1955-2015 oxygen record; 0.15-0.3 fit about equally
+/// well, D86.)
+const WINTERLESS_SHARE: f64 = 0.2;
 /// Heat deficit of today's coldest surface water (7 degC) against the
 /// 8.35 degC that bounds the Cold Intermediate Layer (Capet et al. 2020).
 const WINTER_DEFICIT: f64 = 1.35;
@@ -329,30 +336,44 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
 
 /// Peripheral ventilation: Rim-Current eddies and anticyclones inject
 /// oxygenated CIL/shelf water laterally into the basin interior just
-/// below the CIL, 55-90 m (observed O2 intrusions in the suboxic zone,
+/// below the CIL, 45-90 m (observed O2 intrusions in the suboxic zone,
 /// Glazer et al. 2006). Without a lateral O2 source, a correctly sharp
 /// halocline starves the oxycline.
 ///
 /// Most of that oxygen is brought down by winter cooling, so the rate
 /// follows the amount of cold water formed.
 pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
-    let supply = WINTERLESS_SHARE
-        + (1.0 - WINTERLESS_SHARE) * cold_water_formation(p.warming);
+    let supply = WINTERLESS_SHARE + (1.0 - WINTERLESS_SHARE) * cold_formed(p);
     for i in 0..basin.grid.n() {
         let rate = p.rim * PERIPHERAL_RATE * supply * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }
         let k = 1.0 - (-dt * rate).exp();
-        basin.o2[i] += k * (245.0 - basin.o2[i]);
+        basin.o2[i] += k * (CIL_O2 - basin.o2[i]);
     }
+}
+
+/// This winter's cold water relative to today: the record if there is one,
+/// otherwise the mean for the warming.
+pub fn cold_formed(p: &Params) -> f64 {
+    p.cold_formed.unwrap_or_else(|| cold_water_formation(p.warming))
+}
+
+/// Surface-temperature offset of a winter that forms `formed` times
+/// today's cold water, degC: the inverse of the mean heat deficit.
+pub fn winter_offset(formed: f64) -> f64 {
+    WINTER_DEFICIT - formed * mean_deficit(WINTER_DEFICIT)
+}
+
+/// Mean of max(0, x) for winters spread around x.
+fn mean_deficit(x: f64) -> f64 {
+    let s = WINTER_SPREAD * 3f64.sqrt() / std::f64::consts::PI;
+    s * (x / s).exp().ln_1p()
 }
 
 /// Cold intermediate water formed per winter relative to today (1.0 at
 /// no warming): the mean heat deficit over many winters. Winters differ,
 /// so formation fades out with warming instead of stopping at a threshold.
 pub fn cold_water_formation(warming: f64) -> f64 {
-    // Mean of max(0, x) for a logistic spread around x.
-    let s = WINTER_SPREAD * 3f64.sqrt() / std::f64::consts::PI;
-    let mean_deficit = |x: f64| s * (x / s).exp().ln_1p();
     mean_deficit(WINTER_DEFICIT - warming) / mean_deficit(WINTER_DEFICIT)
 }
 

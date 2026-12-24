@@ -71,7 +71,7 @@ fn params_line(s: &ScenarioState) -> String {
         s.co2_ppm, s.mnemiopsis, s.variability, s.seed, s.years)
 }
 
-const CAVEATS: &str = "Process model, not a forecast: 3 coupled columns (basin/NW shelf/Bulgarian coast) plus Varna Lake/Kamchia boxes; prescribed circulation; judgement parameter ranges. Modern validation after 300 years: 13/13 anchors (chemocline 133 m, shelf Sep O2 97, coast 201, bottom H2S 399 umol/kg); the suboxic layer is thinner than observed. Ensemble history matching is opt-in only and was not applied. Scenario file and shareable URL reproduce this run exactly (same core, seeded).";
+const CAVEATS: &str = "Process model, not a forecast: 3 coupled columns (basin/NW shelf/Bulgarian coast) plus Varna Lake/Kamchia boxes; prescribed circulation; judgement parameter ranges. Modern validation after 300 years: 16/16 checks (chemocline 151 m, shelf Sep O2 100, coast 200, bottom H2S 402 umol/kg); from 1955 to 2015 the basin loses 31% of its oxygen, 44% measured. Ensemble history matching is opt-in only and was not applied. Scenario file and shareable URL reproduce this run exactly (same core, seeded).";
 
 pub fn report_markdown(d: &ReportData) -> String {
     let mut out = format!("# Black Sea Anoxic Simulator — {}\n\n{}\n\n| Quantity | Value | Reference |\n|---|---|---|\n",
