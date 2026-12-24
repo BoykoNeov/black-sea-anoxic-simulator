@@ -78,7 +78,7 @@ fn latin_hypercube_is_stratified_and_seeded() {
     use black_sea::ensemble::latin_hypercube;
     let pts = latin_hypercube(32, 42);
     assert_eq!(pts.len(), 32);
-    for dim in 0..9 {
+    for dim in 0..black_sea::config::Uncertain::N {
         let mut bins: Vec<usize> = pts.iter().map(|p| (p[dim] * 32.0) as usize).collect();
         bins.sort_unstable();
         assert_eq!(bins, (0..32).collect::<Vec<_>>(), "dim {dim} not stratified");
@@ -117,6 +117,51 @@ fn ensemble_spreads_and_is_reproducible() {
     assert!(a.iter().all(|m| m.series.len() == 150));
     assert!(a.iter().all(|m| m.diag.chemocline_m.is_finite()
         && m.diag.bottom_h2s.is_finite()));
+}
+
+#[test]
+fn future_only_uncertainty_leaves_the_record_alone() {
+    use black_sea::config::{timeline_params, TimelinePath, Uncertain};
+    let at = |u: &Uncertain, year: f64| {
+        let base = timeline_params(TimelinePath::Middle, year, 1.0);
+        let mut p = u.apply(base);
+        u.apply_future(&mut p, &base, year);
+        (p.cold_formed.unwrap() / base.cold_formed.unwrap(),
+         p.halocline_m.unwrap() - base.halocline_m.unwrap(),
+         p.halocline_top_m.unwrap() - base.halocline_top_m.unwrap())
+    };
+    let warm = Uncertain { warming_offset: 0.5, halocline_shift_m: -15.0, ..Default::default() };
+    let cool = Uncertain { warming_offset: -0.5, ..Default::default() };
+    for year in [1950.0, 1990.1, 2019.5] {
+        assert_eq!(at(&warm, year), (1.0, 0.0, 0.0), "measured years stay as measured");
+    }
+    for year in [2020.5, 2050.0, 2099.7] {
+        assert_eq!(at(&Uncertain::default(), year), (1.0, 0.0, 0.0));
+        // Half a degree halves the cold water of very warm winters, less before.
+        assert!((0.5..0.9).contains(&at(&warm, year).0), "{:?}", at(&warm, year));
+        assert!((1.1..2.0).contains(&at(&cool, year).0), "{:?}", at(&cool, year));
+    }
+    let (_, middle, top) = at(&warm, 2099.7);
+    assert!((middle + 15.0).abs() < 1e-9 && (top + 15.0).abs() < 1e-9);
+}
+
+/// Each source of uncertainty about the winters and the layers must reach
+/// the sulfide boundary of 2099 (D95).
+#[test]
+fn winters_and_halocline_move_the_2099_chemocline() {
+    use black_sea::config::{TimelinePath, Uncertain};
+    use black_sea::ensemble::{run_samples, EnsembleMode};
+    let d = Uncertain::default();
+    let mode = EnsembleMode::Timeline { path: TimelinePath::Middle, rim: 1.0, variability: 0.0 };
+    let r = run_samples(mode, vec![
+        Uncertain { warming_offset: 0.5, ..d }, Uncertain { warming_offset: -0.5, ..d },
+        Uncertain { winterless_share: 0.15, ..d }, Uncertain { winterless_share: 0.5, ..d },
+        Uncertain { halocline_shift_m: -15.0, ..d }, Uncertain { halocline_shift_m: 15.0, ..d },
+    ]);
+    for pair in r.chunks(2) {
+        let (shallow, deep) = (pair[0].diag.chemocline_m, pair[1].diag.chemocline_m);
+        assert!(deep - shallow > 4.0, "{shallow} to {deep} for {:?}", pair[0].uncertain);
+    }
 }
 
 #[test]

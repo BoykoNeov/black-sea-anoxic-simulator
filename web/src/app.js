@@ -643,8 +643,8 @@ async function runPlace(i){
 paints('mapChart',paintMap);
 
 /* ===================== Ensembles ===================== */
-const ENS_NAMES={nutrient:'Nutrient load',mixing:'Winter mixing',bosphorus:'Bosphorus inflow',rim:'Rim Current',warmingOffset:'Warming',kz:'Vertical mixing',production:'Production',martinB:'Sinking exponent',sediment:'Sediment fluxes'};
-const ensBars=(members,y)=>divergingBars(Object.keys(ENS_NAMES).map(k=>[ENS_NAMES[k],spearman(members.map(m=>m.params[k]),y)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])),2);
+const ENS_NAMES={nutrient:'Nutrient load',mixing:'Winter mixing',bosphorus:'Bosphorus inflow',rim:'Rim Current',warmingOffset:'Warming',kz:'Vertical mixing',production:'Production',martinB:'Sinking exponent',sediment:'Sediment fluxes',winterlessShare:'Oxygen in mild winters',haloclineShift:'Future halocline depth'};
+const ensBars=(members,y,skip)=>divergingBars(Object.keys(ENS_NAMES).filter(k=>k!==skip).map(k=>[ENS_NAMES[k],spearman(members.map(m=>m.params[k]),y)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])),2);
 const ensRow=(n,vals,d)=>{ const q=pctls(vals); return '<tr><td>'+n+'</td><td>'+fmtNum(q.p10,d)+'</td><td><b>'+fmtNum(q.med,d)+'</b></td><td>'+fmtNum(q.p90,d)+'</td></tr>'; };
 const ENS_HEAD='<th>Low (10 %)</th><th>Median</th><th>High (90 %)</th></tr></thead><tbody>';
 /* members run side by side; note and bar follow the count */
@@ -661,9 +661,9 @@ $('ensRun').onclick=async()=>{
     if(!r){ $('ensProgFill').style.width='0%'; setText('ensStatus','Cancelled.'); return; }
     ensResult=r; const bad=pctls(r.members.map(m=>m.series.filter(s=>s.year>=2025.5&&s.shelfO2<HYPOXIC).length)).med;
     setText('ensStatus',n+' runs of the path “'+pathName(path)+'” in '+r.t+'. In the median run the shelf is hypoxic in '+num(bad)+' of the 74 Septembers after 2025.');
-    const D=k=>r.members.map(m=>m.diag[k]);
-    $('ensTableBox').innerHTML='<table><thead><tr><th>September 2099</th>'+ENS_HEAD+ensRow('Shelf bottom O₂, '+UM,D('shelfO2'),0)+ensRow('Chemocline, m',D('chemocline'),0)+ensRow('Bottom H₂S, '+UM,D('bottomH2s'),0)+ensRow('Fish habitat down to, m',D('fish'),0)+ensRow('Surface pH',D('surfacePh'),2)+'</tbody></table>';
-    $('ensSensBox').innerHTML='<h3>What drives the spread in 2099?</h3><p class="hint">Rank correlation with each parameter: +1 always moves the result up, −1 always down.'+(n<24?' With so few runs only the longest bars mean something.':'')+'</p><div class="two"><div><h4>Shelf bottom O₂</h4>'+ensBars(r.members,D('shelfO2'))+'</div><div><h4>Chemocline depth</h4>'+ensBars(r.members,D('chemocline'))+'</div></div>';
+    const D=k=>r.members.map(m=>m.diag[k]), CH=r.members.map(m=>m.diag.chemocline-m.diag2025.chemocline);
+    $('ensTableBox').innerHTML='<table><thead><tr><th>September 2099</th>'+ENS_HEAD+ensRow('Shelf bottom O₂, '+UM,D('shelfO2'),0)+ensRow('Chemocline, m',D('chemocline'),0)+ensRow('Chemocline change since 2025, m (− is shallower)',CH,0)+ensRow('Bottom H₂S, '+UM,D('bottomH2s'),0)+ensRow('Fish habitat down to, m',D('fish'),0)+ensRow('Surface pH',D('surfacePh'),2)+'</tbody></table>';
+    $('ensSensBox').innerHTML='<h3>What drives the spread in 2099?</h3><p class="hint">Rank correlation with each parameter: +1 always moves the result up, −1 always down.'+(n<=24?' With so few runs only bars beyond about ±'+(2/Math.sqrt(n-1)).toFixed(1)+' mean something.':' Bars within about ±'+(2/Math.sqrt(n-1)).toFixed(1)+' can be chance.')+'</p><div class="two"><div><h4>Shelf bottom O₂</h4>'+ensBars(r.members,D('shelfO2'))+'</div><div><h4>Chemocline depth</h4>'+ensBars(r.members,D('chemocline'))+'</div></div><h4>Chemocline change from 2025 to 2099</h4><p class="hint">Leaves out how uncertain today’s depth is, so it shows the future alone.</p>'+ensBars(r.members,CH);
     drawEns();
   }catch(err){ setText('ensStatus','The run failed: '+err.message); } };
 function drawEns(){
@@ -842,7 +842,7 @@ $('paleoEnsRun').onclick=async()=>{ const n=peN, cat=peMode==='catastrophic', se
     if(!r){ $('paleoEnsProgFill').style.width='0%'; setText('paleoEnsStatus','Cancelled.'); return; }
     peResult=r; const D=k=>r.members.map(m=>m[k]), q=pctls(D('onsetBp')); setText('paleoEnsStatus',n+' runs in '+r.t+'. Anoxia begins '+num(q.p10)+' to '+num(q.p90)+' years ago in 8 of 10 runs.');
     $('paleoEnsTableBox').innerHTML='<table><thead><tr><th>'+n+' runs</th>'+ENS_HEAD+ensRow('Anoxia begins, years ago (cores: 7,500–7,800)',D('onsetBp'),0)+ensRow('Chemocline now, m',D('presentChemocline'),0)+ensRow('Bottom H₂S now, '+UM,D('presentBottomH2s'),0)+ensRow('Highest carbon burial (1 = today)',D('burialMax'),1)+'</tbody></table>';
-    $('paleoEnsSensBox').innerHTML='<h3>What moves the date of onset?</h3><p class="hint">Rank correlation. Positive means anoxia begins earlier.</p>'+ensBars(r.members.filter(m=>isFinite(m.onsetBp)),D('onsetBp').filter(isFinite)); drawPe();
+    $('paleoEnsSensBox').innerHTML='<h3>What moves the date of onset?</h3><p class="hint">Rank correlation. Positive means anoxia begins earlier.</p>'+ensBars(r.members.filter(m=>isFinite(m.onsetBp)),D('onsetBp').filter(isFinite),'haloclineShift'); drawPe();
   }catch(err){ setText('paleoEnsStatus','The run failed: '+err.message); } };
 function drawPe(){ if(!peResult){ lineChart('paleoEnsChart',{empty:'Press “Run paleo ensemble”.'}); return; } const m=peResult.members, k=peMetric, q=m[0].series.map((_,t)=>pctls(m.map(r=>r.series[t][k]))), c=hue({burialIndex:'green',bottomH2s:'h2s',chemocline:'chem'}[k]);
   lineChart('paleoEnsChart',{x:m[0].series.map(s=>s.bp),xFlip:true,xMin:0,xMax:10000,xTicks:BP_TICKS,xFmt:bpFmt,tipX:v=>num(v)+' years ago',xLabel:'Years before present',spans:[ONSET_SPAN],rows:[{label:{burialIndex:'Organic carbon buried (1 = today)',bottomH2s:'Bottom H₂S, '+UM,chemocline:'Chemocline depth, m (deeper is lower)'}[k],h:240,dec:k==='burialIndex'?2:0,zero:k!=='chemocline',invert:k==='chemocline',band:{lo:q.map(v=>v.p10),hi:q.map(v=>v.p90),color:c,name:'8 of 10 runs'},series:[{name:'Median',color:c,y:q.map(v=>v.med)}]}]}); }

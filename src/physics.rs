@@ -244,12 +244,7 @@ const PERIPHERAL_RATE: f64 = 0.16;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
-/// Share of that renewal that goes on however warm the winter is: the
-/// eddies then stir down whatever oxygen the water above still has.
-/// It counts for winters milder than today's: oxygen on density layers,
-/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D94).
-const WINTERLESS_SHARE: f64 = 0.32;
-/// The same for winters colder than today's (D91, D94).
+/// `Params::winterless_share` for winters colder than today's (D91, D94).
 const WINTERLESS_SHARE_COLD: f64 = 0.07;
 /// Heat deficit of today's coldest surface water (7 degC) against the
 /// 8.35 degC that bounds the Cold Intermediate Layer (Capet et al. 2020).
@@ -414,7 +409,7 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
 /// follows the amount of cold water formed.
 pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
     let cold = cold_formed(p);
-    let share = if cold < 1.0 { WINTERLESS_SHARE } else { WINTERLESS_SHARE_COLD };
+    let share = if cold < 1.0 { p.winterless_share } else { WINTERLESS_SHARE_COLD };
     let supply = share + (1.0 - share) * cold;
     for i in 0..basin.grid.n() {
         let rate = p.rim * PERIPHERAL_RATE * supply * basin.grid.shape.peripheral[i];

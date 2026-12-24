@@ -72,7 +72,7 @@ can show progress and offer Cancel; `bs.ensemble(...)` and
 `bs.history(...)` block until done and suit small member counts
 or workers.
 
-## Parity check (v0.58.0)
+## Parity check (v0.59.0)
 
 `bs.validate()` gives the numbers of `black-sea validate`: chemocline
 142 m, Sep shelf O2 90, bottom H2S 407, surface pH 8.20, deep DIC 4131,
@@ -84,7 +84,7 @@ deep Mn2+ 9.7. `bs.compare(1)`: Sep-2099 shelf O2 150 / 10 / 0.
   per cycle 13 f64 + profile rows [z,temp,sal,o2,no3,ph].
   Wrapper: `argo({...})`.
 - `bs_paleo_member(catastrophic,members,seed,index)`: headline
-  outcomes + 9 sampled params + samples [bp,chemocline,
+  outcomes + 11 sampled params + samples [bp,chemocline,
   bottom_h2s,burial,surface_sal]. Chunked per member for
   progress/cancel. Wrapper: `paleoMember({...})`.
   Unconstrained ensemble; history matching never applied.

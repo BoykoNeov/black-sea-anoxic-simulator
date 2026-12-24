@@ -1276,3 +1276,27 @@ Follows D93.
   slopes does not see it. It has to be scanned.
 - Tests: a new one checks the depth of salinity 19.0 (within 5 m) and oxygen on
   sigma-t 14.7 (rms 32); v0.57 fails it. No limit was loosened.
+
+## D95 — Winters and layers become uncertain in the futures (v0.59.0)
+Ensembles kept the share of the oxygen supply in mild winters fixed, ignored
+their own warming offset when forming cold water, and held the halocline at its
+depth of 2022. One run at a time, each moves the 2099 chemocline.
+- Added two parameters, now eleven: the share without cold water, 0.15-0.50
+  (0.32 in the model), and a change of the halocline depth, +/-15 m, reached in
+  2050. The first nine keep their draws for a given seed.
+- Range of the share: scanned against the targets of D94. At 0.15 the sulfide
+  starts above sigma-t 16.0 and nitrate in 2017-2019 is 3.3 (measured 4-5.7);
+  towards 0.5 too little oxygen is lost since 1955. The halocline rose 16 m in
+  the 20 years to 2022; the range undoes that or repeats it once.
+- The warming offset now changes the cold water of winters after 2019. Measured
+  winters and depths are never changed, and the model without uncertainty is
+  identical to v0.58.
+- Alone, on the Middle road (104 m): share 93-114 m, halocline 90-113 m, warming
+  offset 102-108 m. Interior Kz gives 89-164 m, but 95-159 m already in 2025.
+- So the 2099 band hardly widens (84-140 m, was 88-141): it is mostly doubt about
+  today. New output: the change since 2025. Its band is -22 to -1 m (was -19 to
+  -4), median -13, and follows the halocline (rho +0.69 with 160 members), then
+  the Bosphorus (-0.29) and the share (+0.26). The offset hardly shows.
+- Not done: narrowing Kz to what fits today's sea. History matching does that
+  only weakly (Middle road 84-131 m), because its chemocline anchor allows 19 m,
+  and it stays opt-in.

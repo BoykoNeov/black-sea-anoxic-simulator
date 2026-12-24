@@ -21,6 +21,9 @@ pub struct Params {
     pub cold_formed: Option<f64>,
     /// Rim Current / eddy exchange multiplier.
     pub rim: f64,
+    /// Share of the eddy renewal of oxygen that goes on without any cold
+    /// water, in winters milder than today's.
+    pub winterless_share: f64,
     /// Interior vertical diffusivity scale (microstructure Kz is
     /// uncertain to within a factor of a few).
     pub kz_scale: f64,
@@ -51,10 +54,17 @@ pub struct Params {
     pub strait_width_m: f64,
 }
 
+/// Share of the eddy renewal that goes on however warm the winter is: the
+/// eddies then stir down whatever oxygen the water above still has.
+/// It counts for winters milder than today's: oxygen on density layers,
+/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D94).
+const WINTERLESS_SHARE: f64 = 0.32;
+
 impl Default for Params {
     fn default() -> Self {
         Params {
             nutrient: 1.0, past_load: 1.0, mixing: 1.0, bosphorus: 1.0, warming: 0.0, cold_formed: None, rim: 1.0,
+            winterless_share: WINTERLESS_SHARE,
             kz_scale: 1.0, production_scale: 1.0, martin_b: 0.62, sediment_scale: 1.0,
             co2_ppm: 420.0,
             surface_sal: 18.1,
@@ -81,6 +91,10 @@ pub struct Uncertain {
     pub production_scale: f64,
     pub martin_b: f64,
     pub sediment_scale: f64,
+    pub winterless_share: f64,
+    /// Change of the halocline depth that is complete in 2050, m
+    /// (timelines only; + is deeper).
+    pub halocline_shift_m: f64,
 }
 
 impl Default for Uncertain {
@@ -89,6 +103,7 @@ impl Default for Uncertain {
             nutrient_scale: 1.0, mixing_scale: 1.0, bosphorus_scale: 1.0,
             rim_scale: 1.0, warming_offset: 0.0, kz_scale: 1.0,
             production_scale: 1.0, martin_b: 0.62, sediment_scale: 1.0,
+            winterless_share: WINTERLESS_SHARE, halocline_shift_m: 0.0,
         }
     }
 }
@@ -104,6 +119,7 @@ impl Uncertain {
             warming: base.warming + self.warming_offset,
             cold_formed: base.cold_formed,
             rim: base.rim * self.rim_scale,
+            winterless_share: self.winterless_share,
             kz_scale: self.kz_scale,
             production_scale: self.production_scale,
             martin_b: self.martin_b,
@@ -132,6 +148,7 @@ impl Uncertain {
             warming: base.warming + self.warming_offset,
             cold_formed: base.cold_formed,
             rim: base.rim * self.rim_scale,
+            winterless_share: self.winterless_share,
             kz_scale: base.kz_scale * self.kz_scale,
             production_scale: base.production_scale * self.production_scale,
             martin_b: base.martin_b + (self.martin_b - 0.62),
@@ -140,11 +157,33 @@ impl Uncertain {
         }
     }
 
+    /// What is uncertain only about the future of a timeline, on top of
+    /// `apply`. `base` is the forcing without uncertainty. The record of
+    /// winters ends in 2019 and that of the halocline in 2022, so nothing
+    /// changes before.
+    pub fn apply_future(&self, p: &mut Params, base: &Params, calendar_year: f64) {
+        if winter_of(calendar_year) > COLD_CONTENT_LAST {
+            let formed = crate::physics::cold_water_formation;
+            let ratio = formed(base.warming + self.warming_offset) / formed(base.warming);
+            p.cold_formed = p.cold_formed.map(|c| c * ratio);
+        }
+        let done = ((calendar_year - HALOCLINE_LAST) / (2050.0 - HALOCLINE_LAST)).clamp(0.0, 1.0);
+        let shift = done * self.halocline_shift_m;
+        p.halocline_m = p.halocline_m.map(|z| z + shift);
+        p.halocline_top_m = p.halocline_top_m.map(|z| z + shift);
+    }
+
+    /// Number of uncertain parameters.
+    pub const N: usize = 11;
+
     /// (name, low, high, log-uniform?) sampling ranges. Judgement-based
     /// plausible ranges from the literature spread, not posteriors:
     /// Kz from microstructure scatter, Martin b from trap compilations,
-    /// loads/fluxes from budget uncertainties.
-    pub const RANGES: [(&'static str, f64, f64, bool); 9] = [
+    /// loads/fluxes from budget uncertainties. The last two (D95): outside
+    /// its range the share misses sulfide, nitrate or oxygen since 2010; the
+    /// halocline rose 16 m in the 20 years to 2022, which is undone or
+    /// happens once more.
+    pub const RANGES: [(&'static str, f64, f64, bool); Self::N] = [
         ("nutrient_scale", 0.7, 1.4, true),
         ("mixing_scale", 0.7, 1.3, false),
         ("bosphorus_scale", 0.6, 1.6, true),
@@ -154,23 +193,33 @@ impl Uncertain {
         ("production_scale", 0.7, 1.4, false),
         ("martin_b", 0.45, 0.85, false),
         ("sediment_scale", 0.5, 2.0, true),
+        ("winterless_share", 0.15, 0.5, false),
+        ("halocline_shift_m", -15.0, 15.0, false),
     ];
 
-    pub fn from_unit(u: [f64; 9]) -> Self {
-        let v: Vec<f64> = Self::RANGES.iter().zip(u.iter()).map(|((_, lo, hi, log), &x)| {
-            if *log { (lo.ln() + x * (hi.ln() - lo.ln())).exp() } else { lo + x * (hi - lo) }
-        }).collect();
+    pub fn from_unit(u: [f64; Self::N]) -> Self {
+        let mut v = [0.0; Self::N];
+        for (v, ((_, lo, hi, log), x)) in v.iter_mut().zip(Self::RANGES.iter().zip(u)) {
+            *v = if *log { (lo.ln() + x * (hi.ln() - lo.ln())).exp() } else { lo + x * (hi - lo) };
+        }
+        Self::from_values(v)
+    }
+
+    /// Inverse of `values`: one number per entry of `RANGES`.
+    pub fn from_values(v: [f64; Self::N]) -> Self {
         Uncertain {
             nutrient_scale: v[0], mixing_scale: v[1], bosphorus_scale: v[2],
             rim_scale: v[3], warming_offset: v[4], kz_scale: v[5],
             production_scale: v[6], martin_b: v[7], sediment_scale: v[8],
+            winterless_share: v[9], halocline_shift_m: v[10],
         }
     }
 
-    pub fn values(&self) -> [f64; 9] {
+    pub fn values(&self) -> [f64; Self::N] {
         [self.nutrient_scale, self.mixing_scale, self.bosphorus_scale,
          self.rim_scale, self.warming_offset, self.kz_scale,
-         self.production_scale, self.martin_b, self.sediment_scale]
+         self.production_scale, self.martin_b, self.sediment_scale,
+         self.winterless_share, self.halocline_shift_m]
     }
 }
 
@@ -261,9 +310,13 @@ const COLD_CONTENT: [f64; 64] = [
     16.1, 126.7, 23.3, 4.9,
 ];
 const COLD_CONTENT_FROM: i64 = 1956;
+const COLD_CONTENT_LAST: i64 = COLD_CONTENT_FROM + COLD_CONTENT.len() as i64 - 1;
 /// Cold content that goes with zero warming, MJ/m2: the record then has the
 /// mean that `cold_water_formation` gives for the same years.
 pub const COLD_CONTENT_TODAY: f64 = 182.0;
+
+/// The year that a winter opens; it starts in the last weeks before.
+fn winter_of(calendar_year: f64) -> i64 { (calendar_year + 0.15).floor() as i64 }
 
 /// Cold water formed in the winter that opens `year`, relative to today.
 /// Before the record: the mean of its first regime, 1956-1984. After it:
@@ -273,7 +326,7 @@ pub fn historical_cold_water(year: i64, warming: f64) -> f64 {
         let w = &COLD_CONTENT[(a - COLD_CONTENT_FROM) as usize..=(b - COLD_CONTENT_FROM) as usize];
         w.iter().sum::<f64>() / w.len() as f64 / COLD_CONTENT_TODAY
     };
-    let last = COLD_CONTENT_FROM + COLD_CONTENT.len() as i64 - 1;
+    let last = COLD_CONTENT_LAST;
     if year < COLD_CONTENT_FROM {
         mean(1956, 1984)
     } else if year <= last {
@@ -293,6 +346,9 @@ const HALOCLINE: &[(f64, f64)] = &[
     (1997.5, 115.0), (2002.5, 115.5), (2007.5, 114.5), (2012.5, 108.0),
     (2017.5, 107.0), (2022.5, 99.0),
 ];
+
+/// Middle of the last period of both halocline records.
+const HALOCLINE_LAST: f64 = 2022.5;
 
 /// The same for salinity 19.0, the top of the halocline (D94).
 const HALOCLINE_TOP: &[(f64, f64)] = &[
@@ -377,8 +433,7 @@ pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Para
         mnemiopsis,
         nutrient,
         warming,
-        // A winter starts in the last weeks of the year before.
-        cold_formed: Some(historical_cold_water((calendar_year + 0.15).floor() as i64, warming)),
+        cold_formed: Some(historical_cold_water(winter_of(calendar_year), warming)),
         mixing: (1.0 - 0.07 * warming.max(0.0)).max(0.45),
         halocline_m: Some(halocline),
         halocline_top_m: Some(interp(HALOCLINE_TOP, calendar_year)),

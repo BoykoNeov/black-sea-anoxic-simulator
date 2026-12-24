@@ -102,7 +102,7 @@ pub fn retained_indices(members: &[MemberResult], cutoff: f64) -> Vec<usize> {
 pub fn parameter_constraints(
     members: &[MemberResult], retained: &[usize],
 ) -> Vec<(&'static str, f64, f64, f64, f64, f64)> {
-    (0..9).map(|dim| {
+    (0..Uncertain::N).map(|dim| {
         let (name, lo, hi, _) = Uncertain::RANGES[dim];
         let mut vals: Vec<f64> = retained.iter()
             .map(|&i| members[i].uncertain.values()[dim]).collect();
@@ -125,8 +125,8 @@ pub fn refocus_samples(
 ) -> Vec<Uncertain> {
     let cons = parameter_constraints(members, retained);
     crate::ensemble::latin_hypercube(count, seed).into_iter().map(|u| {
-        let mut v = [0.0; 9];
-        for dim in 0..9 {
+        let mut v = [0.0; Uncertain::N];
+        for dim in 0..Uncertain::N {
             let (_, plo, phi, rlo, rhi, _) = cons[dim];
             let log = Uncertain::RANGES[dim].3;
             // Expand retained box by 15% of prior width, clipped to prior.
@@ -144,10 +144,6 @@ pub fn refocus_samples(
                 lo + u[dim] * (hi - lo)
             };
         }
-        Uncertain {
-            nutrient_scale: v[0], mixing_scale: v[1], bosphorus_scale: v[2],
-            rim_scale: v[3], warming_offset: v[4], kz_scale: v[5],
-            production_scale: v[6], martin_b: v[7], sediment_scale: v[8],
-        }
+        Uncertain::from_values(v)
     }).collect()
 }

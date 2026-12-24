@@ -1,6 +1,6 @@
 //! Parameter-ensemble / uncertainty runs.
 //!
-//! Latin-hypercube sampling over the nine uncertain parameters in
+//! Latin-hypercube sampling over the uncertain parameters in
 //! [`Uncertain::RANGES`], each member integrated independently
 //! (in parallel across CPU cores, std threads only). Outputs are
 //! percentile bands (p10/p50/p90) and Spearman rank sensitivities —
@@ -34,12 +34,12 @@ impl Rng {
     }
 }
 
-/// Latin hypercube: `members` points in 9-D unit space, each
-/// dimension stratified into `members` equal-probability bins.
-pub fn latin_hypercube(members: usize, seed: u64) -> Vec<[f64; 9]> {
+/// Latin hypercube: `members` points in unit space, each of the
+/// `Uncertain::N` dimensions stratified into `members` equal-probability bins.
+pub fn latin_hypercube(members: usize, seed: u64) -> Vec<[f64; Uncertain::N]> {
     let mut rng = Rng::new(seed);
-    let mut pts = vec![[0.0; 9]; members];
-    for dim in 0..9 {
+    let mut pts = vec![[0.0; Uncertain::N]; members];
+    for dim in 0..Uncertain::N {
         // Random permutation of bins (Fisher-Yates), jitter inside bin.
         let mut bins: Vec<usize> = (0..members).collect();
         for i in (1..members).rev() {
@@ -76,6 +76,14 @@ pub struct MemberResult {
     /// Fraction of Septembers 2070-2099 with shelf O2 < 60
     /// (meaningful with interannual variability; else 0 or 1).
     pub hypoxic_year_frac: f64,
+}
+
+impl MemberResult {
+    /// Chemocline in 2099 minus 2025, m: the uncertainty of the future
+    /// without that of today's depth. None for a scenario run.
+    pub fn chemocline_change(&self) -> Option<f64> {
+        self.diag_2025.map(|d| self.diag.chemocline_m - d.chemocline_m)
+    }
 }
 
 fn run_member(mode: EnsembleMode, uncertain: Uncertain, member_seed: u64) -> MemberResult {
@@ -202,13 +210,13 @@ pub fn spearman(x: &[f64], y: &[f64]) -> f64 {
     if vx == 0.0 || vy == 0.0 { 0.0 } else { cov / (vx * vy).sqrt() }
 }
 
-/// Sensitivity of an output extractor to all 9 parameters, sorted by
+/// Sensitivity of an output extractor to all parameters, sorted by
 /// |rho| descending: (parameter name, rho).
 pub fn sensitivities<F: Fn(&MemberResult) -> f64>(
     members: &[MemberResult], output: F,
 ) -> Vec<(&'static str, f64)> {
     let y: Vec<f64> = members.iter().map(&output).collect();
-    let mut out: Vec<(&'static str, f64)> = (0..9).map(|dim| {
+    let mut out: Vec<(&'static str, f64)> = (0..Uncertain::N).map(|dim| {
         let x: Vec<f64> = members.iter().map(|m| m.uncertain.values()[dim]).collect();
         (Uncertain::RANGES[dim].0, spearman(&x, &y))
     }).collect();

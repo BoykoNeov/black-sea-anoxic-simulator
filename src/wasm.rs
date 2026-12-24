@@ -185,7 +185,7 @@ pub extern "C" fn bs_compare(rim: f64) -> *const f64 {
 
 /// One ensemble member (for chunked progress/cancel in the browser).
 /// Layout: diag32 (Sep 2099), diag32_1988, diag32_2025, n_years=150,
-/// 150 x [year, chemocline, shelf_o2, bottom_h2s], 9 uncertain values.
+/// 150 x [year, chemocline, shelf_o2, bottom_h2s], then `Uncertain::N` values.
 #[no_mangle]
 pub extern "C" fn bs_member(path: i32, rim: f64, members: i32,
                             seed: i32, index: i32) -> *const f64 {
@@ -211,7 +211,7 @@ pub extern "C" fn bs_member(path: i32, rim: f64, members: i32,
     }
     let vals = uncertain.values();
     let at = 97 + 150 * 4;
-    buf[at..at + 9].copy_from_slice(&vals);
+    buf[at..at + Uncertain::N].copy_from_slice(&vals);
     buf.as_ptr()
 }
 
@@ -220,7 +220,7 @@ pub extern "C" fn bs_member(path: i32, rim: f64, members: i32,
 /// [year, shelf p10/p50/p90, chemocline p10/p50/p90], then final
 /// p10/p50/p90 for [shelf_o2, chemocline, bottom_h2s, fish, anoxic_pct,
 /// roman_wreck, surface_ph, deep_mn2], then Spearman sensitivities
-/// 9 x [vs shelf_o2, vs chemocline] in Uncertain::RANGES order.
+/// N x [vs shelf_o2, vs chemocline] in Uncertain::RANGES order.
 #[no_mangle]
 pub extern "C" fn bs_ensemble(path: i32, rim: f64, members: i32,
                               seed: i32) -> *const f64 {
@@ -279,7 +279,7 @@ pub extern "C" fn bs_ensemble(path: i32, rim: f64, members: i32,
 
 /// Optional history matching (never applied by default; D18).
 /// Layout: header [members, retained, cutoff, implausibility
-/// min/median/max], 9 anchor rejection counts, 9 x [prior_lo,
+/// min/median/max], anchor rejection counts, N x [prior_lo,
 /// prior_hi, retained_lo, retained_hi, retained_median], then per
 /// path [Recovery, Middle, Fossil] x [all shelf p10/p50/p90,
 /// retained shelf p10/p50/p90, all hypoxic frac, retained hypoxic
@@ -675,7 +675,7 @@ pub extern "C" fn bs_argo(lon: f64, lat: f64, years: f64, seed: f64,
 
 /// One paleo-ensemble member (chunked for progress/cancel).
 /// Layout: [onset_bp, present_chemocline, present_bottom_h2s,
-/// burial_max, burial_max_bp, n_samples], then 9 sampled params,
+/// burial_max, burial_max_bp, n_samples], then N sampled params,
 /// then samples x [bp, chemocline, bottom_h2s, burial, surf_sal].
 /// Unconstrained ensemble; history matching never applied.
 #[no_mangle]
@@ -691,8 +691,8 @@ pub extern "C" fn bs_paleo_member(catastrophic: i32, members: i32,
     buf[3] = m.burial_max;
     buf[4] = m.burial_max_bp;
     buf[5] = m.samples.len() as f64;
-    buf[6..15].copy_from_slice(&m.uncertain.values());
-    let mut at = 15;
+    let mut at = 6 + Uncertain::N;
+    buf[6..at].copy_from_slice(&m.uncertain.values());
     for s in &m.samples {
         buf[at] = s.bp;
         buf[at + 1] = s.chemocline_m;

@@ -139,7 +139,7 @@
 </section>
 <section class="pane" id="sec-ensemble" data-group="explore" data-nav="Uncertainty" hidden>
   <h2 tabindex="-1">How uncertain are the futures?</h2>
-  <p class="intro">The same 1950–2100 run many times, with nine uncertain parameters drawn together from plausible ranges. The band shows how far the answer moves; the ranking shows which parameter moves it.</p>
+  <p class="intro">The same 1950–2100 run many times, with eleven uncertain parameters drawn together from plausible ranges. The band shows how far the answer moves; the ranking shows which parameter moves it.</p>
   <div class="panel" id="panel-ensemble">
     <div class="bar"><span class="grp"><span class="lab">Path</span><span id="ensPaths" class="seg"></span></span>
       <span class="grp"><span class="lab">Runs</span><span id="ensCounts" class="seg"></span></span>
@@ -150,7 +150,7 @@
     <canvas id="ensChart" width="1000" height="360" role="img" aria-label="Ensemble range of shelf oxygen or chemocline depth, 1950 to 2100"></canvas>
     <div id="ensTableBox" class="scroll"></div>
     <div id="ensSensBox"></div>
-    <details class="about"><summary>Method and limits</summary><p>Ranges: nutrient load ×0.7–1.4, winter mixing ×0.7–1.3, Bosphorus inflow ×0.6–1.6, Rim Current ×0.5–1.8, warming ±0.5 °C, vertical mixing ×0.35–2.8, production ×0.7–1.4, sinking exponent 0.45–0.85, sediment fluxes ×0.5–2. They are judgement, not a fit to data, so the band is not a confidence interval. Members are never filtered against observations here; the command-line program can do that on request.</p></details>
+    <details class="about"><summary>Method and limits</summary><p>Ranges: nutrient load ×0.7–1.4, winter mixing ×0.7–1.3, Bosphorus inflow ×0.6–1.6, Rim Current ×0.5–1.8, warming ±0.5 °C, vertical mixing ×0.35–2.8, production ×0.7–1.4, sinking exponent 0.45–0.85, sediment fluxes ×0.5–2, share of the oxygen supply that goes on in winters without cold water 0.15–0.5, halocline 15 m shallower or deeper from 2050. The halocline changes only after 2022, and the warming changes the cold water of winters only after 2019, where the measurements end. The ranges are judgement, not a fit to data, so the band is not a confidence interval. Members are never filtered against observations here; the command-line program can do that on request.</p></details>
   </div>
 </section>
 <section class="pane" id="sec-storms" data-group="physics" data-nav="Storms" hidden>
@@ -417,7 +417,7 @@
 </section>
 <section class="pane" id="sec-paleo-ens" data-group="past" data-nav="Onset uncertainty" hidden>
   <h2 tabindex="-1">How sure is the date of onset?</h2>
-  <p class="intro">The 10,000-year run repeated with nine uncertain parameters drawn together. Each member takes as long as the run before; several run side by side on your processor cores.</p>
+  <p class="intro">The 10,000-year run repeated with ten uncertain parameters drawn together. Each member takes as long as the run before; several run side by side on your processor cores.</p>
   <div class="panel" id="panel-paleo-ens">
     <div class="bar"><span class="grp"><span class="lab">Runs</span><span id="paleoEnsCounts" class="seg"></span></span>
       <span class="grp"><span class="lab">Reconnection</span><span id="paleoEnsModes" class="seg"></span></span>
@@ -686,7 +686,7 @@
       <li>A column model, not a circulation model: currents and eddies are prescribed.</li>
       <li>Under constant modern conditions the chemocline holds at 140–142 m for 5,000 years. The suboxic layer thins from 22 to 20 m, the lower end of what is observed. In the 1950–2100 runs it is within 5 m of the measured thickness in every period.</li>
       <li>Warming acts through winter: the less cold water forms, the less oxygen reaches the layer below. With the measured winters of 1956–2019 the model loses 30 % of the basin’s oxygen between 1955 and 2015, against 44 % measured. Alone, the nutrients take away 15 %, the winters 11 % and the rising density layers 6 %. Since 2001 the model holds about 2 mol/m² too much oxygen against the Copernicus record; against the casts themselves only about 0.5 in 2015–2019. After the cold winters around 1993 its layers warm too slowly: by 0.05 °C from 1994 to 2001 on density layer 15.4, against 0.48 °C measured. How it responds to further warming follows from this fit, and no measurement tests that range: an earlier small change to the fit moved the chemocline of 2099 by 9–17 m, the latest one by only 1–2 m.</li>
-      <li>The density layers rise in the 1950–2100 runs because their measured depth is given to the model, and so is the salinity at the surface; it explains neither. After 2024 both are held at their last value. If they go on rising, the chemocline will be shallower than shown.</li>
+      <li>The density layers rise in the 1950–2100 runs because their measured depth is given to the model, and so is the salinity at the surface; it explains neither. After 2024 both are held at their last value. If they go on rising, the chemocline will be shallower than shown. “Uncertainty” tries 15 m either way.</li>
       <li>Oxygen is about 10 % low at 70–90 m, sulfide about 30 % low at 200–300 m. Nitrate is 2 µmol/kg low around 1980 and 1–2 too high in 1993–2003.</li>
       <li>The 10,000-year run ends with its chemocline near 155 m and phosphate slightly below what is observed (6.4 against 7–8 µmol/kg). How much phosphate the old lake mud held is an assumption.</li>
       <li>Deep sulfide changes over centuries, so a run of 60 or 150 years shows its direction, not where it ends.</li>

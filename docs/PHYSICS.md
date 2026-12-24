@@ -314,7 +314,7 @@ to 111 m. Eutrophication lifts it to 136 m.
 
 `black-sea ensemble` propagates parameter uncertainty through the
 model by Latin-hypercube sampling (seeded, reproducible, parallel
-across cores). Nine parameters are perturbed on top of the scenario or
+across cores). Eleven parameters are perturbed on top of the scenario or
 timeline forcing at every step:
 
 | parameter | range | distribution | rationale |
@@ -328,6 +328,11 @@ timeline forcing at every step:
 | production scale | 0.7-1.4 | uniform | pmax / export production |
 | Martin b | 0.45-0.85 | uniform | sediment-trap compilations |
 | sediment scale | 0.5-2.0 | log-uniform | shelf SOD, abyssal sulfide source |
+| oxygen in mild winters | 0.15-0.50 | uniform | share of the eddy renewal without cold water; beyond this range the model misses sulfide, nitrate or oxygen since 2010 (D95) |
+| future halocline depth | -15..+15 m | uniform | reached in 2050 and then kept; it rose 16 m in the 20 years to 2022, which is undone or happens once more (timelines only) |
+
+The warming offset also changes the cold water formed in the winters after
+2019, where the record ends. Measured winters and depths are never changed.
 
 Outputs: p10/median/p90 of September diagnostics, hypoxic-member
 fraction, yearly percentile bands (timeline mode), and Spearman rank
@@ -340,15 +345,24 @@ transport) or forcing-scenario uncertainty. Treat bands as "how much
 could plausible parameter choices move the answer", not as confidence
 intervals.
 
-Reference results (seed 42, September 2099 shelf-bottom O2):
-Recovery (48 members) median 126, p10-p90 11-194 umol/kg, 15% hypoxic;
-Middle road (64) median 11, 1-91, 73% hypoxic; Fossil & fertiliser
-(48) median 0, 0-4, 100% hypoxic. Median chemocline: 110, 95 and 89 m. On
-the Middle road, chemocline depth follows interior Kz (Spearman rho -0.77),
-the Rim Current (+0.45), the nutrient load (-0.40), then Bosphorus inflow
-(-0.39); shelf O2 follows sediment fluxes (-0.64), Kz (+0.45), mixing
-(+0.41) and Rim exchange (+0.33), with nutrient-load uncertainty weak
-(-0.20) because the shelf is already near the hypoxia floor.
+Reference results (seed 42, September 2099; median, p10-p90):
+
+| | Recovery (48) | Middle road (64) | Fossil & fertiliser (48) |
+|---|---|---|---|
+| Shelf-bottom O2, umol/kg | 129, 14-197 | 10, 1-94 | 0, 0-3 |
+| Members hypoxic | 17% | 73% | 100% |
+| Chemocline, m | 109, 89-149 | 99, 84-140 | 92, 79-136 |
+| Chemocline change since 2025, m | -1, -11 to +7 | -13, -22 to -1 | -17, -31 to -8 |
+
+The wide range of the chemocline is mostly there in 2025 (94-149 m, measured
+117-127): it comes from the interior Kz, whose extremes do not fit today's sea.
+The change since 2025 leaves that out and shows the future alone. On the Middle
+road the depth follows interior Kz (Spearman rho -0.74), the future halocline
+(+0.35) and the Rim Current (+0.31); its change follows the future halocline
+(+0.68). With 64 members a correlation below about 0.25 can be
+chance: 160 members (seed 7) give the change +0.69 with the halocline, -0.29
+with the Bosphorus and +0.26 with the oxygen in mild winters. Shelf O2 follows sediment fluxes (-0.64), Kz (+0.45), mixing (+0.41) and
+Rim exchange (+0.31).
 
 ## History matching (optional constraint)
 
@@ -373,16 +387,13 @@ remains the default everywhere; history matching is opt-in.
 
 - The rise of the density layers is prescribed from measurements up to 2022
   and then stops. If it goes on, the chemocline will be shallower than
-  shown.
+  shown; ensembles vary this by ±15 m.
 - No 3-D circulation: Rim Current, eddies, coastal upwelling and
   isopycnal ventilation pathways are parameterised, so spatial
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
 - Timelines settle for 100 years under 1950 forcing before they start.
   Winters for 1956–2019 are measured; nutrient loads are stylised from
   the known shape of the Danube record.
-- In timeline ensembles the ±0.5 °C warming offset changes surface
-  temperature but not the cold water formed, so their spread understates
-  the uncertainty from winters.
 - Production is a bulk rate law; fish are an index. Mn(III),
   thiosulfate and CaCO3 precipitation in surface water are not
   explicit.

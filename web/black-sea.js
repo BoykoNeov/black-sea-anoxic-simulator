@@ -14,7 +14,9 @@ const DIAG_KEYS = ['year','chemocline','suboxic','fish','anoxicPct',
   'surfacePco2','omegaArag','deepDic','deepAlk','deepMn2','mno2Peak',
   'mno2PeakDepth','deepFe2','romanWreck','greekWreck','coastO2','anchovyIndex','deepCh4','s0Peak','lakeNo3'];
 export const PARAM_NAMES = ['nutrient','mixing','bosphorus','rim',
-  'warmingOffset','kz','production','martinB','sediment'];
+  'warmingOffset','kz','production','martinB','sediment',
+  'winterlessShare','haloclineShift'];
+const N_PARAMS = PARAM_NAMES.length;
 export const PATHS = ['recovery','middle','fossil'];
 export const SCENARIOS = ['modern','eutrophication','preindustrial',
   'warming3','open-strait','closed-strait'];
@@ -170,7 +172,7 @@ export async function initBlackSea(source) {
     // One ensemble member — call in a loop with progress/cancel.
     member(path='middle', {rim=1, members=24, seed=42, index=0} = {}) {
       const a = slice(e.bs_member(PATHS.indexOf(path), rim, members,
-                                  seed, index), 97 + 150 * 4 + 9);
+                                  seed, index), 97 + 150 * 4 + N_PARAMS);
       const series = [];
       for (let k = 0; k < 150; k++) {
         const at = 97 + k * 4;
@@ -184,7 +186,7 @@ export async function initBlackSea(source) {
 
     ensemble(path='middle', {rim=1, members=24, seed=42} = {}) {
       const a = slice(e.bs_ensemble(PATHS.indexOf(path), rim, members, seed),
-                      4 + 150 * 7 + 24 + 18);
+                      4 + 150 * 7 + 24 + 2 * N_PARAMS);
       const bands = [];
       for (let k = 0; k < 150; k++) {
         const at = 4 + k * 7;
@@ -210,14 +212,14 @@ export async function initBlackSea(source) {
     // Optional history matching (never applied by default).
     history({members=32, seed=42, cutoff=3, waves=1} = {}) {
       const a = slice(e.bs_history(members, seed, cutoff, waves),
-                      17 + 45 + 24);
+                      17 + 5 * N_PARAMS + 24);
       const constraints = PARAM_NAMES.map((name, i) => {
         const at = 17 + i * 5;
         return {name, prior:[a[at],a[at+1]],
                 retained:[a[at+2],a[at+3]], retainedMedian:a[at+4]};
       });
       const paths = PATHS.map((path, i) => {
-        const at = 62 + i * 8;
+        const at = 17 + 5 * N_PARAMS + i * 8;
         return {path, all:[a[at],a[at+1],a[at+2]],
                 retained:[a[at+3],a[at+4],a[at+5]],
                 hypoxicAll:a[at+6], hypoxicRetained:a[at+7]};
@@ -469,12 +471,13 @@ export async function initBlackSea(source) {
     paleoMember({catastrophic=false, members=8, seed=42, index=0} = {}) {
       const ptr = e.bs_paleo_member(catastrophic ? 1 : 0, members,
         seed, index);
-      const head = slice(ptr, 15);
+      const first = 6 + N_PARAMS;
+      const head = slice(ptr, first);
       const n = head[5];
-      const a = slice(ptr, 15 + n * 5);
+      const a = slice(ptr, first + n * 5);
       const series = [];
       for (let k = 0; k < n; k++) {
-        const at = 15 + k * 5;
+        const at = first + k * 5;
         series.push({bp:a[at], chemocline:a[at+1],
           bottomH2s:a[at+2], burialIndex:a[at+3],
           surfaceSal:a[at+4]});

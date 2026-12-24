@@ -16,7 +16,7 @@
 
 <section class="pane" id="ensemble" data-nav="Ensemble">
   <h2 tabindex="-1">Large ensembles</h2>
-  <p class="intro">Nine uncertain parameters are drawn from their plausible ranges and the years 1950 to 2099 are run for
+  <p class="intro">Eleven uncertain parameters are drawn from their plausible ranges and the years 1950 to 2099 are run for
   each draw, on all processor cores. The bands show parameter uncertainty only. They are not confidence intervals.</p>
   <div class="panel">
     <div class="bar">
@@ -87,7 +87,7 @@
 <script>
 const UM='µmol/kg';
 const NAMES={nutrient_scale:'Nutrient load',mixing_scale:'Winter mixing',bosphorus_scale:'Bosphorus inflow',rim_scale:'Rim Current',warming_offset:'Warming offset, °C',
-  kz_scale:'Interior mixing',production_scale:'Production',martin_b:'Sinking depth (Martin b)',sediment_scale:'Sediment fluxes',
+  kz_scale:'Interior mixing',production_scale:'Production',martin_b:'Sinking depth (Martin b)',sediment_scale:'Sediment fluxes',winterless_share:'Oxygen in mild winters',halocline_shift_m:'Future halocline depth, m',
   temp:'Temperature, °C',sal:'Salinity',o2:'Oxygen, '+UM,h2s:'Sulfide, '+UM};
 const nm=k=>NAMES[k]||k.replace('umol','µmol').replace('O2','O₂').replace('H2S','H₂S');
 $('backBtn').onclick=()=>{ location.href='/'; };

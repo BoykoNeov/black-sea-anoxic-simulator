@@ -179,6 +179,8 @@ fn table_json(results: &[MemberResult], retained: Option<&[usize]>) -> String {
     let rows = [
         row("Shelf bottom O₂, µmol/kg", pick(&|m| m.diag.shelf_bottom_o2)),
         row("Chemocline, m", pick(&|m| m.diag.chemocline_m)),
+        row("Chemocline change since 2025, m (− is shallower)",
+            pick(&|m| m.chemocline_change().unwrap_or(f64::NAN))),
         row("Fish habitat down to, m", pick(&|m| m.diag.fish_habitat_m)),
         row("Bottom H₂S, µmol/kg", pick(&|m| m.diag.bottom_h2s)),
         row("Water without oxygen, %", pick(&|m| 100.0 * m.diag.anoxic_volume_fraction)),

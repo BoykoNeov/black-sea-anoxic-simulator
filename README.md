@@ -47,7 +47,7 @@ No network access is needed after the toolchain is installed
 | `run --scenario NAME --years N [--out profile.csv]` | Fixed-forcing scenario; prints diagnostics + wreck preservation |
 | `timeline --path recovery\|middle\|fossil [--out series.csv]` | 1950–2100 with historical forcing |
 | `compare [--rim X]` | All three futures side by side |
-| `ensemble [--path P \| --scenario NAME] [--members N] [--seed S] [--out members.csv] [--bands bands.csv]` | Parameter-uncertainty ensemble: Latin hypercube over 9 uncertain parameters, p10/median/p90 bands + Spearman sensitivities |
+| `ensemble [--path P \| --scenario NAME] [--members N] [--seed S] [--out members.csv] [--bands bands.csv]` | Parameter-uncertainty ensemble: Latin hypercube over 11 uncertain parameters, p10/median/p90 bands + Spearman sensitivities |
 | `validate` | 300-year modern spin-up checked against observed anchors |
 | `history-match [--members N] [--waves 1\|2] [--cutoff I] [--out retained.csv]` | Optional: constrain the ensemble against observed anchors (implausibility / NROY) |
 | `gui [--port N] [--no-open]` | Local GUI in your browser (same as `black-sea-gui.exe`) |
@@ -116,9 +116,10 @@ Diagnostics::of(&m).print("modern:");
 
 ## Ensembles / uncertainty
 
-`ensemble` samples nine uncertain parameters (nutrient load, mixing,
+`ensemble` samples eleven uncertain parameters (nutrient load, mixing,
 Bosphorus inflow, Rim Current, warming offset, interior Kz, production,
-Martin-curve b, sediment fluxes) by Latin hypercube over plausible
+Martin-curve b, sediment fluxes, how much oxygen still goes down in mild
+winters, future halocline depth) by Latin hypercube over plausible
 ranges, integrates every member (in parallel across cores), and
 reports p10/median/p90 for the September diagnostics, the fraction of
 members with a hypoxic shelf, and Spearman rank sensitivities — which
@@ -128,9 +129,11 @@ bands for timeline mode. Same seed + member count = same ensemble, on
 any machine. Ranges and caveats: `docs/PHYSICS.md`.
 
 Example (Middle road, 64 members, seed 42): September 2099 shelf-bottom
-O2 median 11 umol/kg, p10-p90 1-91, with 73% of members hypoxic;
-chemocline median 95 m (88-141). Shelf O2 is most sensitive to
-sediment fluxes; chemocline depth to deep mixing and the Rim Current.
+O2 median 10 umol/kg, p10-p90 1-94, with 73% of members hypoxic;
+chemocline median 99 m (84-140). Most of that range is there in 2025
+already; the change from 2025 to 2099 is -13 m (-22 to -1). Shelf O2 is
+most sensitive to sediment fluxes, chemocline depth to deep mixing, and
+its change to the future depth of the halocline.
 
 ## GUI
 

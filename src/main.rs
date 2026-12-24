@@ -213,7 +213,7 @@ fn cmd_ensemble(args: &Args) -> Result<(), String> {
             format!("{} timeline 1950-2099 (September)", path.name()),
     };
     println!("Ensemble: {members} members, seed {seed}, {label}");
-    println!("Latin hypercube over 9 uncertain parameters (see docs/PHYSICS.md).");
+    println!("Latin hypercube over {} uncertain parameters (see docs/PHYSICS.md).", Uncertain::N);
     let t0 = std::time::Instant::now();
     let results = run_ensemble(mode, members, seed);
     let det = deterministic(mode);
@@ -231,6 +231,10 @@ fn cmd_ensemble(args: &Args) -> Result<(), String> {
     let f0 = |v: f64| format!("{v:.0}");
     row("shelf bottom O2 (umol/kg)", get(&|m| m.diag.shelf_bottom_o2), det.diag.shelf_bottom_o2, &f0);
     row("chemocline (m)", get(&|m| m.diag.chemocline_m), det.diag.chemocline_m, &f0);
+    if let Some(change) = det.chemocline_change() {
+        row("chemocline change, 2025-2099", get(&|m| m.chemocline_change().unwrap_or(0.0)),
+            change, &|v| format!("{v:+.0}"));
+    }
     row("fish habitat depth (m)", get(&|m| m.diag.fish_habitat_m), det.diag.fish_habitat_m, &f0);
     row("bottom H2S (umol/kg)", get(&|m| m.diag.bottom_h2s), det.diag.bottom_h2s, &f0);
     row("anoxic volume (%)", get(&|m| 100.0 * m.diag.anoxic_volume_fraction),
@@ -243,10 +247,15 @@ fn cmd_ensemble(args: &Args) -> Result<(), String> {
     println!("\nMembers with hypoxic shelf bottom (O2 < 60): {hypoxic}/{} ({:.0}%)",
              results.len(), 100.0 * hypoxic as f64 / results.len() as f64);
 
-    for (title, sens) in [
+    let mut rankings = vec![
         ("shelf bottom O2", sensitivities(&results, |m| m.diag.shelf_bottom_o2)),
         ("chemocline depth", sensitivities(&results, |m| m.diag.chemocline_m)),
-    ] {
+    ];
+    if det.diag_2025.is_some() {
+        rankings.push(("chemocline change 2025-2099",
+                       sensitivities(&results, |m| m.chemocline_change().unwrap_or(0.0))));
+    }
+    for (title, sens) in rankings {
         println!("\nSensitivity of {title} (Spearman rho, sorted):");
         for (name, rho) in sens {
             let bar_len = (rho.abs() * 30.0).round() as usize;
@@ -258,14 +267,15 @@ fn cmd_ensemble(args: &Args) -> Result<(), String> {
     if let Some(out) = args.get("--out") {
         let mut csv = String::from("member,");
         csv.push_str(&Uncertain::RANGES.iter().map(|r| r.0).collect::<Vec<_>>().join(","));
-        csv.push_str(",shelf_o2_sep,chemocline_m,fish_habitat_m,bottom_h2s,anoxic_pct,cil_temp,roman_wreck_pct\n");
+        csv.push_str(",shelf_o2_sep,chemocline_m,fish_habitat_m,bottom_h2s,anoxic_pct,cil_temp,roman_wreck_pct,chemocline_change_m\n");
         for (i, m) in results.iter().enumerate() {
             csv.push_str(&format!("{i}"));
             for v in m.uncertain.values() { csv.push_str(&format!(",{v:.5}")); }
-            csv.push_str(&format!(",{:.2},{:.2},{:.2},{:.2},{:.2},{:.3},{:.2}\n",
+            csv.push_str(&format!(",{:.2},{:.2},{:.2},{:.2},{:.2},{:.3},{:.2},{}\n",
                 m.diag.shelf_bottom_o2, m.diag.chemocline_m, m.diag.fish_habitat_m,
                 m.diag.bottom_h2s, 100.0 * m.diag.anoxic_volume_fraction,
-                m.diag.cil_core_temp, 100.0 * m.roman_wreck));
+                m.diag.cil_core_temp, 100.0 * m.roman_wreck,
+                m.chemocline_change().map_or(String::new(), |v| format!("{v:.2}"))));
         }
         std::fs::write(&out, csv).map_err(|e| e.to_string())?;
         println!("\nWrote {out}");

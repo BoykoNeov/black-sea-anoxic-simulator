@@ -276,8 +276,9 @@ pub fn paleo_band(members: &[PaleoMember],
     band(&vals)
 }
 
-/// Spearman sensitivities of a member quantity to the 9 sampled
-/// parameters, sorted by |rho| descending.
+/// Spearman sensitivities of a member quantity to the sampled
+/// parameters, sorted by |rho| descending. The last one, the future
+/// depth of the halocline, has no part in a paleo run.
 pub fn paleo_sensitivities(members: &[PaleoMember],
                            f: impl Fn(&PaleoMember) -> Option<f64>)
     -> Vec<(&'static str, f64)>
@@ -286,7 +287,7 @@ pub fn paleo_sensitivities(members: &[PaleoMember],
         .filter_map(|m| f(m).map(|v| (m, v))).collect();
     if pairs.len() < 4 { return Vec::new(); }
     let y: Vec<f64> = pairs.iter().map(|p| p.1).collect();
-    let mut out: Vec<(&'static str, f64)> = (0..9).map(|dim| {
+    let mut out: Vec<(&'static str, f64)> = (0..Uncertain::N - 1).map(|dim| {
         let x: Vec<f64> = pairs.iter()
             .map(|p| p.0.uncertain.values()[dim]).collect();
         (Uncertain::RANGES[dim].0, spearman(&x, &y))

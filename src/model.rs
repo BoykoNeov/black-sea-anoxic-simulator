@@ -146,6 +146,9 @@ impl Model {
         } else {
             self.uncertain.apply(self.params)
         };
+        if self.timeline.is_some() {
+            self.uncertain.apply_future(&mut p, &self.params, self.calendar_year());
+        }
         // Interannual variability: redraw year factors each January.
         // Danube discharge lognormal (sigma 0.35), winter severity
         // drives mixing and a winter temperature offset. Amplitude 0
@@ -183,8 +186,9 @@ impl Model {
             }
         }
         let frac = self.year.rem_euclid(1.0);
-        // A recorded winter also sets how cold the surface gets.
-        let sst_offset = match p.cold_formed {
+        // A recorded winter also sets how cold the surface gets. The warming
+        // offset is added to it, so take the winter before that offset.
+        let sst_offset = match self.params.cold_formed {
             Some(formed) if frac < 0.25 || frac > 0.85 =>
                 p.warming - self.params.warming + physics::winter_offset(formed),
             _ => p.warming,
