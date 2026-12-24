@@ -25,14 +25,16 @@ values — a digitised composite, **not a single cast**. Point values
 the 300-year modern spin-up. GUI drive tab and the space overlay
 observed O2/H2S points on the model profile.
 
-## Winter cold and oxygen, 1955-2019
+## Winter cold and oxygen, 1955-2021
 
 - CIL cold content per year, 1956-2019: Capet et al. 2020 (Biogeosciences
   17, 6507), composite series from doi 10.5281/zenodo.3691960, CC BY 4.0.
   Copied into `src/config.rs` and used as the timeline's winters.
-- Basin oxygen stock and depth of O2 = 20 umol/kg, 1955-2015: Capet et al.
-  2016 (Biogeosciences 13, 1287). Only the 1955 and 2015 values are given
-  as numbers; period means in PHYSICS.md are read off their Fig. 6.
+- Basin oxygen stock and depth of O2 = 20 umol/kg, yearly means 1955-2021
+  with gaps: generated using E.U. Copernicus Marine Service Information,
+  product BLKSEA_OMI_HEALTH_oxygen_trend, doi 10.48670/moi-00213 (method:
+  Capet et al. 2016, Biogeosciences 13, 1287). Copied into
+  `tests/validation.rs`.
 
 ## Danube nutrient load forcing (timeline)
 

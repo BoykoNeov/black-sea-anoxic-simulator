@@ -457,7 +457,7 @@ $('scenCopy').onclick=async()=>{
   catch(err){ const t=document.createElement('textarea'); t.value=text; t.style.cssText='position:fixed;opacity:0'; document.body.appendChild(t); t.select();
     try{ ok=document.execCommand('copy'); }catch(e2){} t.remove(); }
   scenStatus(ok?(ownAddress?'Link copied.':'Copied. Add it to the end of this page’s address.'):'Copying is blocked here. Copy this: '+text); };
-const CAVEATS='A process model, not a forecast. Three linked water columns (basin, northwestern shelf, Bulgarian coast) plus boxes for Varna Lake and the Kamchia; currents are prescribed. From 1955 to 2015 the model loses 31 % of the basin’s oxygen; measurements show 44 %. Deep sulfide adjusts over centuries, so short runs show its direction, not its final value. No history matching was applied. The settings below reproduce the run exactly.';
+const CAVEATS='A process model, not a forecast. Three linked water columns (basin, northwestern shelf, Bulgarian coast) plus boxes for Varna Lake and the Kamchia; currents are prescribed. From 1955 to 2015 the model loses 38 % of the basin’s oxygen; measurements show 44 %. Deep sulfide adjusts over centuries, so short runs show its direction, not its final value. No history matching was applied. The settings below reproduce the run exactly.';
 const paramsLine=s=>'Nutrients '+times(s.nutrient)+', mixing '+times(s.mixing)+', Bosphorus '+times(s.bosphorus)+', warming '+signed(s.warming,1)+' °C, Rim Current '+times(s.rim)+', CO₂ '+num(s.co2)+' ppm, Mnemiopsis '+s.mnemiopsis.toFixed(2)+(s.variability?', variable weather seed '+s.seed:'')+', '+num(s.years)+' years, September values';
 function profileSvg(d,p){
   const X=v=>50+Math.min(1,v/400)*450, Y=z=>30+Math.min(1,z/400)*330;

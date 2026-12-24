@@ -1073,3 +1073,27 @@ fitted instead of assumed.
   +1 C after 60 years, was -7 m). The test bound for +3 C went from 95 to
   85 m, since the old one rested on the assumed share, not on data.
 - The coastal ring lacked the eddy source on its deep nodes; added.
+
+## D87 — Fit to the yearly oxygen record; no lag of the open sea (v0.53.0)
+v0.52 was fitted to period means read off a figure. The yearly series behind
+it is public (Copernicus Marine), so the fit now uses that, to 2021.
+- Tested first: does the open sea feel the river load late? Its plankton
+  and nitrogen (Mikaelyan et al. 2013) both imply about 9 years. With all
+  settings fitted on 1955-1996 only, the lag halved the error of 2001-2021.
+  But those early years hold almost no mild winters, so they cannot fix how
+  much the sea depends on winter; the model without a lag failed for that
+  reason. Fitted on all years, with the modern profile and the 1,000-year
+  redoxcline as conditions, it beats the lag (misfit 317-347 against
+  376-392; v0.52: 509). The lag is not used.
+- Changed instead: the dissolved carbon reaches deeper (33 m), the eddy
+  renewal is broader (58 +/- 31 m), and 8% instead of 20% of it goes on
+  without cold winters. Loss 1955-2015: 38% (31% before, 44% measured).
+- The 33 m depth scale was rejected in D86 because the chemocline then rose
+  too far in 1,000 years. With the weaker, broader renewal it stays at 139 m.
+- Several settings fit slightly better (304 against 344 here) but sit at the
+  edge of the searched range and give the strongest warming response; a
+  middle one was taken.
+- Test bounds changed: chemocline at +3 C from 85 to 70 m, oxygen lost at
+  +3 C from 12 to 13.5 mol/m2. Neither rests on a measurement. The settings
+  that fit the record put the first at 68-82 m; those above 85 m fit worse.
+- Consequence: 2099 chemoclines of 129, 83 and 63 m (138, 99 and 84 before).
