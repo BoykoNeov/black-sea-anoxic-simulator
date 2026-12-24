@@ -20,7 +20,7 @@ pub fn mixed_layer_depth(f: &Forcing, p: &Params, kind: ColumnKind) -> f64 {
         // Vanishes as surface salinity approaches modern.
         let lake = (8.0 - p.surface_sal).max(0.0) * 95.0 * f.winter;
         // Cold winters mix deeper than mild ones.
-        let depth = 35.0 * (1.0 + 0.5 * (cold_formed(p) - 1.0)).clamp(0.3, 2.0);
+        let depth = 28.0 * (1.0 + 0.5 * (cold_formed(p) - 1.0)).clamp(0.3, 2.0);
         12.0 + depth * p.mixing * f.winter.powf(0.7) + lake
     }
 }
@@ -31,7 +31,7 @@ pub fn mixed_layer_depth(f: &Forcing, p: &Params, kind: ColumnKind) -> f64 {
 /// temperature of the World Ocean Database casts of 1985-1999, D89.)
 const KZ_DEEP: f64 = 5.3e-6;
 const KZ_UPPER: f64 = 4.3e-5;
-const KZ_N2: f64 = 5.9e-5;
+const KZ_N2: f64 = 6.7e-5;
 
 /// Vertical eddy diffusivity at interfaces, m2/yr.
 ///
@@ -240,17 +240,17 @@ const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline and on
 /// the oxygen record of 1955-2021, D91.)
-const PERIPHERAL_RATE: f64 = 0.15;
+const PERIPHERAL_RATE: f64 = 0.16;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
 /// Share of that renewal that goes on however warm the winter is: the
 /// eddies then stir down whatever oxygen the water above still has.
 /// It counts for winters milder than today's: oxygen on density layers,
-/// nitrate and the sulfide depth since 2010 fix it (D92).
-const WINTERLESS_SHARE: f64 = 0.35;
-/// The same for winters colder than today's (D91).
-const WINTERLESS_SHARE_COLD: f64 = 0.15;
+/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D94).
+const WINTERLESS_SHARE: f64 = 0.32;
+/// The same for winters colder than today's (D91, D94).
+const WINTERLESS_SHARE_COLD: f64 = 0.07;
 /// Heat deficit of today's coldest surface water (7 degC) against the
 /// 8.35 degC that bounds the Cold Intermediate Layer (Capet et al. 2020).
 const WINTER_DEFICIT: f64 = 1.35;
@@ -338,39 +338,60 @@ pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
 
 /// Salinity that marks the middle of the halocline.
 const HALOCLINE_SALINITY: f64 = 20.5;
+/// Salinity at the top of the halocline.
+const HALOCLINE_TOP_SALINITY: f64 = 19.0;
+/// Depth from which the water takes part in that rise, m.
+const HEAVE_FROM_M: f64 = 10.0;
 /// Time in which the halocline is brought to its recorded depth, years.
 const HEAVE_YR: f64 = 1.0;
 
-/// Depth of the halocline (salinity 20.5), m; the bed if there is none.
-pub fn halocline_depth(col: &Column) -> f64 {
+/// Depth at which the salinity first exceeds `sal`, m; the bed if nowhere.
+pub fn salinity_depth(col: &Column, sal: f64) -> f64 {
     let z = &col.grid.z;
-    let Some(i) = (1..col.grid.n()).find(|&i| col.sal[i] > HALOCLINE_SALINITY) else {
+    let Some(i) = (1..col.grid.n()).find(|&i| col.sal[i] > sal) else {
         return col.grid.depth_max;
     };
-    let t = (HALOCLINE_SALINITY - col.sal[i - 1]) / (col.sal[i] - col.sal[i - 1]);
+    let t = (sal - col.sal[i - 1]) / (col.sal[i] - col.sal[i - 1]);
     z[i - 1] + t.max(0.0) * (z[i] - z[i - 1])
 }
 
 /// Rise and fall of the density layers. Wind-driven circulation lifts the
 /// layers of the deep basin by tens of metres; a single column cannot
-/// produce that, so it follows the record. Every tracer moves with the
-/// water: at a given density nothing changes. The water comes from and goes
-/// to the basin margin at its own depth, so column totals do change.
+/// produce that, so it follows the record at two salinities, the halocline
+/// and its top (D89, D94). Every tracer moves with the water: at a given
+/// density nothing changes. The water comes from and goes to the basin
+/// margin at its own depth, so column totals do change.
 pub fn heave(col: &mut Column, p: &Params, dt: f64) {
-    let Some(target) = p.halocline_m else { return };
-    let w = ((halocline_depth(col) - target) / HEAVE_YR).clamp(-30.0, 30.0); // up, m/yr
+    let (Some(target), Some(top_target)) = (p.halocline_m, p.halocline_top_m) else { return };
+    // Upward velocity, m/yr, at each of the two.
+    let rise = |depth: f64, target: f64| ((depth - target) / HEAVE_YR).clamp(-30.0, 30.0);
+    let (deep, top) = (salinity_depth(col, HALOCLINE_SALINITY),
+                       salinity_depth(col, HALOCLINE_TOP_SALINITY));
+    let (w_deep, w_top) = (rise(deep, target), rise(top, top_target));
     let (grid, fields) = col.split_mut();
-    let (z, shape) = (&grid.z, &grid.shape.heave);
-    for f in fields {
-        // Upwind: each cell takes from the side the water comes from.
-        if w > 0.0 {
-            for i in 0..z.len() - 1 {
-                f[i] += dt * w * shape[i] * (f[i + 1] - f[i]) / (z[i + 1] - z[i]);
-            }
+    let z = &grid.z;
+    // Linear between the two, fading out to 10 m and from 400 to 1000 m.
+    let w: Vec<f64> = z.iter().map(|&z| {
+        if z >= deep {
+            w_deep * ((1000.0 - z) / 600.0).clamp(0.0, 1.0)
+        } else if z > top {
+            w_top + (w_deep - w_top) * (z - top) / (deep - top)
         } else {
-            for i in (1..z.len()).rev() {
-                f[i] += dt * w * shape[i] * (f[i] - f[i - 1]) / (z[i] - z[i - 1]);
+            w_top * ((z - HEAVE_FROM_M) / (top - HEAVE_FROM_M).max(5.0)).clamp(0.0, 1.0)
+        }
+    }).collect();
+    for f in fields {
+        // Upwind: each cell takes from the side the water comes from, and
+        // from values not yet changed in this step.
+        let mut above = f[0];
+        for i in 0..z.len() {
+            let old = f[i];
+            if w[i] > 0.0 && i + 1 < z.len() {
+                f[i] += dt * w[i] * (f[i + 1] - old) / (z[i + 1] - z[i]);
+            } else if w[i] < 0.0 && i > 0 {
+                f[i] += dt * w[i] * (old - above) / (z[i] - z[i - 1]);
             }
+            above = old;
         }
     }
 }

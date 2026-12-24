@@ -28,7 +28,7 @@ const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
 /// Strength of the particle layer at the pycnocline, and the depth above
 /// which it takes its carbon. Deeper water gets the plain Martin flux.
-const PYCNOCLINE_BUMP: f64 = 12.0;
+const PYCNOCLINE_BUMP: f64 = 11.0;
 const BUMP_REACH_M: f64 = 450.0;
 /// Share of the phosphate carried by Mn/Fe oxides that comes back when
 /// they dissolve in sulfidic water. (Calibrated; each percent less costs
@@ -48,11 +48,11 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// It follows the river load of nine years before (`Params::past_load`),
 /// less than in proportion: the load tripled from the 1960s to the 1980s.
 /// (All fitted to the 1955-2021 oxygen record and to oxygen on density
-/// layers, D91.)
-const DISSOLVED_CARBON: f64 = 1950.0;
-const DISSOLVED_REACH_M: f64 = 52.0;
-const DISSOLVED_TOP_M: f64 = 70.0;
-const DISSOLVED_LOAD_POWER: f64 = 0.75;
+/// layers, D91; refitted D94.)
+const DISSOLVED_CARBON: f64 = 2200.0;
+const DISSOLVED_REACH_M: f64 = 57.0;
+const DISSOLVED_TOP_M: f64 = 74.0;
+const DISSOLVED_LOAD_POWER: f64 = 0.82;
 
 /// Oxygen, umol/kg, below which bacteria switch from breathing oxygen to
 /// breathing nitrate and then sulfate. Nitrate use is half inhibited at
@@ -62,8 +62,8 @@ const O2_SWITCH: f64 = 0.2;
 /// The same for anammox: e-folding O2, umol/kg.
 const ANAMMOX_O2: f64 = 1.0;
 /// Oxygen at which nitrification runs at half speed, umol/kg. (Fitted to the
-/// nitrate maximum of 1977-2019, D90.)
-const NITRIFICATION_O2: f64 = 1.5;
+/// nitrate maximum of 1977-2019, D90, D94.)
+const NITRIFICATION_O2: f64 = 1.2;
 /// Oxidation rate of sulfide by plentiful oxygen, 1/yr: a few days, so the
 /// two hardly overlap.
 const SULFIDE_BY_O2: f64 = 100.0;

@@ -1240,3 +1240,39 @@ Asked for a layer-by-layer comparison with the casts (docs/OBSERVED.md).
 - Next step: prescribe the measured surface salinity and the depth of the upper
   halocline, then refit mixing and the eddy renewal. The target for the stock
   after 2015 is uncertain by about 2 mol/m2.
+
+## D94 — Measured surface salinity and halocline top, refitted (v0.58.0)
+Follows D93.
+- Changed: the timelines take the surface salinity from the casts and hold
+  salinity 19.0 at its measured depth, besides 20.5. Both are inputs, like the
+  rise of D89; the last values are kept after 2022.
+- Refitted together against the targets of D90-D92 plus the depths of six
+  salinities in 14 periods: winter mixing reaches 40 m (was 47), eddy renewal
+  16% a year (15), its share without cold water 32% and 7% (35 and 15),
+  dissolved carbon 2.2 mol/m2/yr (1.95) with load power 0.82 (0.75), plus small
+  changes to mixing, nitrification and the particle layer.
+- Result, rms against the casts of nine periods:
+
+  | | v0.57 | v0.58 |
+  |---|---|---|
+  | O2 on sigma-t 14.4, umol/kg | 41 | 17 |
+  | O2 on sigma-t 14.7 | 50 | 21 |
+  | O2 on sigma-t 15.0 | 31 | 15 |
+  | Depth of sigma-t 14.4, m | 18 | 8 |
+  | Composite O2 profile, constant conditions | 14.7 | 8.6 |
+
+- Not solved: the total. The stock in 2012-2021 is still 2.2 mol/m2 above the
+  Copernicus series and the loss 1955-2015 still 30% (44% measured). No setting
+  tried brought both down without spoiling the density layers or 1993-1996.
+  Against the casts it is +2.0, +0.5 and +2.3 in 2010-14, 2015-19 and 2020-24,
+  so part of the gap is disagreement between the two data sets.
+- Costs: nitrate in 2017-2019 is 4.2 (was 4.8, measured 4-5.7) and in 1977-84
+  5.4 (6.2, measured 7.3); 1993-1996 lacks 2.4 mol/m2 (was 1.9, limit 2.5);
+  sigma-t 16.2 lies about 5 m too deep since 2015 (was 2); phosphate after 10,000 years is
+  6.4 (6.6).
+- The futures hardly move: chemoclines of 119, 104 and 94 m in 2099 (117, 103
+  and 92), at +3 degC 113 m (111).
+- Fitting note: winter mixing acts in steps of the 5 m grid, so a search by
+  slopes does not see it. It has to be scanned.
+- Tests: a new one checks the depth of salinity 19.0 (within 5 m) and oxygen on
+  sigma-t 14.7 (rms 32); v0.57 fails it. No limit was loosened.

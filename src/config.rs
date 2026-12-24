@@ -38,6 +38,8 @@ pub struct Params {
     /// Depth the halocline is held at, m (salinity 20.5); None = it finds
     /// its own balance. The timeline sets it from the record.
     pub halocline_m: Option<f64>,
+    /// The same for the top of the halocline (salinity 19.0).
+    pub halocline_top_m: Option<f64>,
     /// Mnemiopsis leidyi abundance 0-1 (0 = absent, 1 = late-1980s
     /// outbreak peak). Grazing release raises export fraction.
     pub mnemiopsis: f64,
@@ -57,6 +59,7 @@ impl Default for Params {
             co2_ppm: 420.0,
             surface_sal: 18.1,
             halocline_m: None,
+            halocline_top_m: None,
             mnemiopsis: 0.0,
             sill_depth_m: 35.0,
             strait_width_m: 700.0,
@@ -108,6 +111,7 @@ impl Uncertain {
             co2_ppm: base.co2_ppm,
             surface_sal: base.surface_sal,
             halocline_m: base.halocline_m,
+            halocline_top_m: base.halocline_top_m,
             mnemiopsis: base.mnemiopsis,
             sill_depth_m: base.sill_depth_m,
             strait_width_m: base.strait_width_m,
@@ -290,6 +294,25 @@ const HALOCLINE: &[(f64, f64)] = &[
     (2017.5, 107.0), (2022.5, 99.0),
 ];
 
+/// The same for salinity 19.0, the top of the halocline (D94).
+const HALOCLINE_TOP: &[(f64, f64)] = &[
+    (1957.5, 71.0), (1962.5, 72.0), (1967.5, 68.0), (1972.5, 77.0),
+    (1977.5, 75.0), (1982.5, 77.0), (1987.5, 73.0), (1992.5, 70.0),
+    (1997.5, 69.0), (2002.5, 73.0), (2007.5, 70.0), (2012.5, 66.0),
+    (2017.5, 66.0), (2022.5, 56.0),
+];
+
+/// Salinity at 10 m in the deep basin from the same casts (D94). The last
+/// value is kept here too.
+const SURFACE_SALINITY: &[(f64, f64)] = &[
+    (1957.5, 18.23), (1962.5, 18.18), (1967.5, 18.23), (1972.5, 18.30),
+    (1977.5, 18.29), (1982.5, 18.02), (1987.5, 18.07), (1992.5, 18.07),
+    (1997.5, 18.11), (2002.5, 17.93), (2007.5, 17.96), (2012.5, 18.08),
+    (2017.5, 18.30), (2022.5, 18.62),
+];
+/// The model's water at 10 m is this much fresher than `Params::surface_sal`.
+const SURFACE_SALINITY_OFFSET: f64 = 0.06;
+
 /// Years by which the open sea lags the river load. Its plankton and nitrogen
 /// imply about 9 (Mikaelyan et al. 2013); the oxygen record gives 8.7 (D91).
 const OPEN_SEA_LAG_YR: f64 = 9.0;
@@ -358,6 +381,8 @@ pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Para
         cold_formed: Some(historical_cold_water((calendar_year + 0.15).floor() as i64, warming)),
         mixing: (1.0 - 0.07 * warming.max(0.0)).max(0.45),
         halocline_m: Some(halocline),
+        halocline_top_m: Some(interp(HALOCLINE_TOP, calendar_year)),
+        surface_sal: interp(SURFACE_SALINITY, calendar_year) + SURFACE_SALINITY_OFFSET,
         bosphorus: 1.0,
         rim,
         co2_ppm,

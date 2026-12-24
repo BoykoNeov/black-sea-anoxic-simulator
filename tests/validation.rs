@@ -565,3 +565,52 @@ fn suboxic_layer_and_nitrate_match_the_casts() {
         assert!((peak - seen).abs() < limit, "{from}-{to}: nitrate {peak} vs {seen}");
     }
 }
+
+/// Depth of salinity 19.0, the top of the halocline, m (first of five years,
+/// World Ocean Database), and oxygen on sigma-t 14.7, umol/kg, by period
+/// (docs/OBSERVED.md).
+const HALOCLINE_TOP: [(i64, f64); 14] = [
+    (1955, 71.0), (1960, 72.0), (1965, 68.0), (1970, 77.0), (1975, 75.0),
+    (1980, 77.0), (1985, 73.0), (1990, 70.0), (1995, 69.0), (2000, 73.0),
+    (2005, 70.0), (2010, 66.0), (2015, 66.0), (2020, 56.0),
+];
+const O2_ON_14_7: [(i64, i64, f64); 9] = [
+    (1955, 1969, 239.0), (1970, 1976, 241.0), (1977, 1984, 184.0),
+    (1985, 1989, 203.0), (1990, 1992, 182.0), (1993, 1999, 228.0),
+    (2010, 2014, 118.0), (2015, 2019, 137.0), (2020, 2024, 184.0),
+];
+
+/// The oxygen-rich upper layers lie as deep as measured and hold the measured
+/// oxygen. Up to v0.57 the water above the halocline was too fresh and too
+/// thick: oxygen on sigma-t 14.7 was off by 51 umol/kg rms, now by 23 (D94).
+#[test]
+fn upper_layers_match_the_casts() {
+    use black_sea::{config::TimelinePath, physics::salinity_depth};
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    let mut years = Vec::new();
+    for year in 1955..2025 {
+        let (mut depth, mut o2) = (0.0, 0.0);
+        for season in [0.2, 0.7] {
+            m.run_until(year as f64 + season);
+            let b = &m.basin;
+            let sigma = b.sigma();
+            let i = (1..sigma.len()).find(|&i| sigma[i] > 14.7).unwrap();
+            let t = ((14.7 - sigma[i - 1]) / (sigma[i] - sigma[i - 1])).max(0.0);
+            depth += 0.5 * salinity_depth(b, 19.0);
+            o2 += 0.5 * (b.o2[i - 1] + t * (b.o2[i] - b.o2[i - 1]));
+        }
+        years.push((year, depth, o2));
+    }
+    let mean = |from: i64, to: i64, f: &dyn Fn(&(i64, f64, f64)) -> f64| {
+        let v: Vec<f64> = years.iter().filter(|r| (from..=to).contains(&r.0)).map(f).collect();
+        v.iter().sum::<f64>() / v.len() as f64
+    };
+    for (from, seen) in HALOCLINE_TOP {
+        let depth = mean(from, from + 4, &|r| r.1);
+        assert!((depth - seen).abs() < 5.0, "{from}: salinity 19 at {depth} m vs {seen}");
+    }
+    let misses: Vec<f64> = O2_ON_14_7.iter()
+        .map(|&(from, to, seen)| mean(from, to, &|r| r.2) - seen).collect();
+    let rms = (misses.iter().map(|x| x * x).sum::<f64>() / misses.len() as f64).sqrt();
+    assert!(rms < 32.0, "oxygen on sigma-t 14.7 off by {rms}: {misses:?}");
+}

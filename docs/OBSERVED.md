@@ -39,8 +39,9 @@ observed O2/H2S points on the model profile.
   and winter, ships and floats give the same rise.
 - Depth of sigma-t 16.2, five-year means from 1955-59 to 2020-24: 164, 167,
   156, 165, 162, 162, 148, 142, 143, 140, 140, 135, 134, 127 m.
-- Depth of salinity 20.5: the table `HALOCLINE` in `src/config.rs`, which
-  drives the timelines.
+- Depth of salinities 19.0 and 20.5 and salinity at 10 m: the tables
+  `HALOCLINE_TOP`, `HALOCLINE` and `SURFACE_SALINITY` in `src/config.rs`, which
+  drive the timelines.
 - Up to v0.53 the composite had salinity 21.3 at 100 m; the casts give 20.0.
 - Oxygen has to be averaged along density layers. The layers lie at a
   different depth in every cast, so a mean at fixed depth smears the steep
@@ -93,7 +94,9 @@ observed O2/H2S points on the model profile.
   2005, 17.5 +/- 1.6 in 2010; sigma-t 15.85-15.89 in 1995-1996, 15.54-15.67 in
   2001-2005 and 15.31 in 2012.
 
-## Where the model's extra oxygen sits (v0.57.0)
+## Where the model's extra oxygen sat (v0.57.0)
+
+This comparison led to the refit of v0.58 (D94).
 
 Each deep-basin oxygen cast against the model in the same year and month, with
 the effect of place removed. Stock down to O2 = 20 umol/kg; ships corrected
