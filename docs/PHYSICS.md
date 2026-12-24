@@ -322,7 +322,7 @@ timeline forcing at every step:
 | nutrient load scale | 0.7-1.4 | log-uniform | Danube load budget uncertainty |
 | mixing scale | 0.7-1.3 | uniform | winter convection / wind |
 | Bosphorus scale | 0.6-1.6 | log-uniform | lower-layer transport estimates |
-| Rim Current scale | 0.5-1.8 | log-uniform | eddy exchange strength |
+| Rim Current scale | 0.5-1.8 | log-uniform | eddy exchange strength; the casts do not narrow it, because production, nutrients and Kz can make up for it (D97) |
 | warming offset | -0.5..+0.5 C | uniform | forcing offset |
 | interior Kz scale | 0.6-1.5 | log-uniform | outside it the suboxic layer or the sulfide depth misses the casts, whatever the other parameters are (D96); the paleo ensemble keeps 0.35-2.8, the scatter of microstructure measurements |
 | production scale | 0.7-1.4 | uniform | pmax / export production |

@@ -1328,3 +1328,29 @@ chemocline of 2025 at 159 and 95 m (measured 117-127).
   Kz (+0.52 and -0.53) and has not been checked against the casts.
 - The mode of D14 is kept: history matching stays opt-in. It no longer narrows
   the depth (87-124 m), since the range already covers what it could rule out.
+
+## D97 — The casts do not narrow the Rim Current range (comparison only, no model change)
+Follows D96: the same check for the Rim Current scale, x0.5-1.8.
+- Alone it looks well fixed. Oxygen on the density layers and its stock fit best
+  at 0.85-1.0; at 1.8 oxygen on sigma-t 15.6 is 1.5 to 4 times too high since
+  1977, at 0.3 it is nearly gone. Chemocline in 2025: 102 m at 0.5, 134 at 1.8.
+- With all eleven parameters varying (192 runs, seed 21, Kz x0.6-1.5) that no
+  longer holds. 52 runs match the suboxic layer, the sulfide density of 2022 (as
+  in D96) and oxygen on six layers in nine periods (rms misfit below 2, in units
+  of 4 umol/kg + 20%). Their Rim Current runs from 0.50 to 1.74.
+- Cause: a strong current brings more oxygen down, and more production,
+  nutrients and mixing use it up again. In the matching runs the Rim Current goes
+  with Kz (+0.51), nutrients (+0.49) and production (+0.36). In the 15 runs that
+  pass much stricter limits it still spans 0.60-1.74.
+- So the range stays 0.5-1.8. Narrowing it would claim a certainty the casts do
+  not give.
+- What the casts do fix is the combination. Middle road, p10-p90:
+
+  | Runs | Chemocline 2025, m | 2099, m | Change, m |
+  |---|---|---|---|
+  | All 192 | 98-137 | 83-126 | -24 to -6 |
+  | The 52 that match | 113-129 | 91-112 | -30 to -9 |
+
+- Not done: history matching could use these measures. Its anchors hold neither
+  oxygen on density layers nor the suboxic layer, which is why it does not narrow
+  the depth (D96). It stays opt-in either way.
