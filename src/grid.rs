@@ -30,7 +30,7 @@ pub struct Shape {
     pub plume_deep: Vec<f64>,    // deep-limb detrainment density, 1/m
     pub plume_dilute: Vec<f64>,  // extra dilution of the deep limb, 1 at 300 m to 0 at the bed
     pub entrain: Vec<f64>,       // CIL entrainment weight, 44 +/- 14 m
-    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 63 +/- 27 m
+    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 58 +/- 31 m
     pub lateral: Vec<f64>,       // shelf-basin exchange, exp(-z/32)
     pub light_basin: Vec<f64>,   // exp(-0.075 z)
     pub light_shelf: Vec<f64>,   // exp(-0.16 z)
@@ -62,7 +62,7 @@ impl Shape {
             plume_deep: at(z, &|z| ((z - 300.0) / 500.0).clamp(0.0, 1.0) / 1650.0),
             plume_dilute: at(z, &|z| (1.0 - ((z - 300.0) / 1900.0).clamp(0.0, 1.0)).powi(2)),
             entrain: at(z, &|z| gauss(z, 44.0, 14.0)),
-            peripheral: at(z, &|z| gauss(z, 63.0, 27.0)),
+            peripheral: at(z, &|z| gauss(z, 58.0, 31.0)),
             lateral: at(z, &|z| (-z / 32.0).exp()),
             light_basin: at(z, &|z| (-0.075 * z).exp()),
             light_shelf: at(z, &|z| (-0.16 * z).exp()),
