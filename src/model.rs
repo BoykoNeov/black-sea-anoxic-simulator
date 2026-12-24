@@ -1,5 +1,5 @@
 //! The coupled model: operator-split time stepping.
-//! Order per step: surface forcing -> Bosphorus plume -> Rim exchange
+//! Order per step: surface forcing -> Bosphorus plume -> heave -> Rim exchange
 //! -> implicit vertical diffusion -> convective adjustment ->
 //! biogeochemistry. Default dt = 2 days.
 
@@ -199,6 +199,7 @@ impl Model {
         self.book(&mut last, |b| &mut b.air_sea);
         physics::bosphorus_plume(&mut self.basin, &p, dt);
         self.book(&mut last, |b| &mut b.plume);
+        physics::heave(&mut self.basin, &p, dt);
         physics::rim_exchange(&mut self.shelf, &mut self.basin, &p, dt);
         physics::exchange_columns(&mut self.coast, &mut self.basin, &p, dt, 0.05, 0.55);
         self.coastal.step(&mut self.coast, &f, &p, dt);

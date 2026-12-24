@@ -484,3 +484,47 @@ fn oxygen_follows_the_record_1955_to_2021() {
     let (model, data) = (loss(&|r| r.1), loss(&|r| r.2));
     assert!((model - data).abs() < 0.08, "loss {model} vs {data}");
 }
+
+/// Salinity must match the casts, also after the slow layers below 200 m have
+/// had centuries to drift. (Up to v0.53 it was 1.5 too high at 100 m.)
+#[test]
+fn salinity_matches_the_casts() {
+    let mut m = Model::new(Params::default());
+    m.dt = 5.0 / 365.25;
+    for _ in 0..2 {
+        m.run_years(300.0);
+        for row in black_sea::observed::OBSERVED.iter().filter(|r| r.0 >= 50.0 && r.0 <= 2000.0) {
+            let s = m.basin.grid.interp(&m.basin.sal, row.0);
+            assert!((s - row.2).abs() < 0.25, "S at {} m: {s} vs {}", row.0, row.2);
+        }
+    }
+}
+
+/// Depth of sigma-t 16.2 in the deep basin, m: five-year means from the World
+/// Ocean Database (docs/OBSERVED.md).
+const SIGMA_16_2: [(i64, f64); 9] = [
+    (1957, 164.0), (1962, 167.0), (1972, 165.0), (1977, 162.0), (1987, 148.0),
+    (1992, 142.0), (2007, 140.0), (2017, 134.0), (2022, 127.0),
+];
+
+/// The density layers rise as measured and carry the sulfide with them. Its
+/// boundary (3 umol/kg) stays near sigma-t 16.10-16.15, as cruises find.
+#[test]
+fn sulfide_rises_with_its_density_layer() {
+    use black_sea::config::TimelinePath;
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    for (year, depth) in SIGMA_16_2 {
+        m.run_until(year as f64 + 0.7);
+        let b = &m.basin;
+        let sigma = b.sigma();
+        let first = |v: &[f64], limit: f64| {
+            let i = (1..v.len()).find(|&i| b.grid.z[i] > 40.0 && v[i] > limit).unwrap();
+            let t = (limit - v[i - 1]) / (v[i] - v[i - 1]);
+            b.grid.z[i - 1] + t * (b.grid.z[i] - b.grid.z[i - 1])
+        };
+        let layer = first(&sigma, 16.2);
+        assert!((layer - depth).abs() < 15.0, "{year}: sigma 16.2 at {layer} m vs {depth}");
+        let at = b.grid.interp(&sigma, first(&b.h2s, 3.0));
+        assert!((15.93..16.27).contains(&at), "{year}: sulfide starts at sigma {at}");
+    }
+}

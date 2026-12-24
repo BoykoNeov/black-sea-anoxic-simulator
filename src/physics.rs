@@ -25,6 +25,14 @@ pub fn mixed_layer_depth(f: &Forcing, p: &Params, kind: ColumnKind) -> f64 {
     }
 }
 
+/// Interior diffusivity without stratification, m2/s: far below the surface,
+/// and what the upper layers add. N2 (1/s2) at which it is halved.
+/// (All three fitted, with the plume constants below, to the salinity and
+/// temperature of the World Ocean Database casts of 1985-1999, D89.)
+const KZ_DEEP: f64 = 5.3e-6;
+const KZ_UPPER: f64 = 4.3e-5;
+const KZ_N2: f64 = 5.9e-5;
+
 /// Vertical eddy diffusivity at interfaces, m2/yr.
 ///
 /// Interior values follow microstructure observations (Gregg &
@@ -48,7 +56,7 @@ pub fn kz_interfaces(col: &Column, f: &Forcing, p: &Params, kind: ColumnKind) ->
             let cap = 1.0 - 0.96 * f.summer * shape.thermocline[i];
             (1.2e-6 + 7.0e-6 * shape.shelf_kz[i]) * cap
         } else {
-            (2.5e-6 + 3.9e-5 * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / 3.0e-5)
+            (KZ_DEEP + KZ_UPPER * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / KZ_N2)
         };
         k *= p.kz_scale; // ensemble uncertainty on interior mixing
         if z < mld {
@@ -218,13 +226,13 @@ pub fn hydraulic_factor(p: &Params) -> f64 {
 const MED_INFLOW_M_YR: f64 = 0.71;
 /// Share of the inflow that gets through the permanent halocline; the
 /// rest mixes away in the upper layer. (Calibrated.)
-const BELOW_HALOCLINE: f64 = 0.79;
+const BELOW_HALOCLINE: f64 = 0.45;
 /// Dilution of the densest, deepest-reaching plume water today.
 /// (Calibrated; it fixes the deep salinity near 22.3.)
-const MIN_DILUTION: f64 = 4.37;
+const MIN_DILUTION: f64 = 4.47;
 /// Share of the plume volume in the deep limb, below 300 m. (Calibrated;
 /// a larger share shoals the chemocline over centuries.)
-const DEEP_SHARE: f64 = 0.29;
+const DEEP_SHARE: f64 = 0.33;
 /// The least diluted water runs deepest: the Mediterranean share of the
 /// deep limb is lower by this fraction at its top than at the bed. Water
 /// detrained higher up is then never denser than the water below it.
@@ -232,7 +240,7 @@ const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline and on
 /// the oxygen record of 1955-2021, D87.)
-const PERIPHERAL_RATE: f64 = 1.2;
+const PERIPHERAL_RATE: f64 = 0.225;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
@@ -240,7 +248,7 @@ const CIL_O2: f64 = 290.0;
 /// eddies then stir down whatever oxygen the water above still has.
 /// (Fitted to the 1955-2021 oxygen record. Only the mild winters after
 /// 2000 pin it down; 0.04-0.12 fit about equally well, D87.)
-const WINTERLESS_SHARE: f64 = 0.08;
+const WINTERLESS_SHARE: f64 = 0.21;
 /// Heat deficit of today's coldest surface water (7 degC) against the
 /// 8.35 degC that bounds the Cold Intermediate Layer (Capet et al. 2020).
 const WINTER_DEFICIT: f64 = 1.35;
@@ -286,7 +294,7 @@ pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
     // that could hold it up: all of it runs to the bed. This is how the
     // basin fills after the reconnection; at steady state it is off.
     let s_mix = m_max * s_med + (1.0 - m_max) * s_cil;
-    let sinking = ((s_mix - col.sal[n - 1] - 1.5) / 1.5).clamp(0.0, 1.0);
+    let sinking = ((s_mix - col.sal[n - 1] - 0.4) / 1.0).clamp(0.0, 1.0);
     let below = BELOW_HALOCLINE + (1.0 - BELOW_HALOCLINE) * sinking;
     let deep_share = DEEP_SHARE + (1.0 - DEEP_SHARE) * sinking;
     let total = strength * below * MED_INFLOW_M_YR * dilution;
@@ -326,6 +334,45 @@ pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
     }
 }
 
+/// Salinity that marks the middle of the halocline.
+const HALOCLINE_SALINITY: f64 = 20.5;
+/// Time in which the halocline is brought to its recorded depth, years.
+const HEAVE_YR: f64 = 1.0;
+
+/// Depth of the halocline (salinity 20.5), m; the bed if there is none.
+pub fn halocline_depth(col: &Column) -> f64 {
+    let z = &col.grid.z;
+    let Some(i) = (1..col.grid.n()).find(|&i| col.sal[i] > HALOCLINE_SALINITY) else {
+        return col.grid.depth_max;
+    };
+    let t = (HALOCLINE_SALINITY - col.sal[i - 1]) / (col.sal[i] - col.sal[i - 1]);
+    z[i - 1] + t.max(0.0) * (z[i] - z[i - 1])
+}
+
+/// Rise and fall of the density layers. Wind-driven circulation lifts the
+/// layers of the deep basin by tens of metres; a single column cannot
+/// produce that, so it follows the record. Every tracer moves with the
+/// water: at a given density nothing changes. The water comes from and goes
+/// to the basin margin at its own depth, so column totals do change.
+pub fn heave(col: &mut Column, p: &Params, dt: f64) {
+    let Some(target) = p.halocline_m else { return };
+    let w = ((halocline_depth(col) - target) / HEAVE_YR).clamp(-30.0, 30.0); // up, m/yr
+    let (grid, fields) = col.split_mut();
+    let (z, shape) = (&grid.z, &grid.shape.heave);
+    for f in fields {
+        // Upwind: each cell takes from the side the water comes from.
+        if w > 0.0 {
+            for i in 0..z.len() - 1 {
+                f[i] += dt * w * shape[i] * (f[i + 1] - f[i]) / (z[i + 1] - z[i]);
+            }
+        } else {
+            for i in (1..z.len()).rev() {
+                f[i] += dt * w * shape[i] * (f[i] - f[i - 1]) / (z[i] - z[i - 1]);
+            }
+        }
+    }
+}
+
 /// Rim-Current / eddy exchange between shelf and basin columns.
 /// Approximately volume-conservative: what the shelf gains, the
 /// basin loses, scaled by the shelf:basin layer-volume ratio.
@@ -336,9 +383,9 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
 
 /// Peripheral ventilation: Rim-Current eddies and anticyclones inject
 /// oxygenated CIL/shelf water laterally into the basin interior just
-/// below the CIL, 45-90 m (observed O2 intrusions in the suboxic zone,
-/// Glazer et al. 2006). Without a lateral O2 source, a correctly sharp
-/// halocline starves the oxycline.
+/// below the CIL (observed O2 intrusions in the suboxic zone,
+/// Glazer et al. 2006). The fitted rate is a fifth
+/// of what the too shallow halocline before D89 needed.
 ///
 /// Most of that oxygen is brought down by winter cooling, so the rate
 /// follows the amount of cold water formed.

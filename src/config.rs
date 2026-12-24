@@ -32,6 +32,9 @@ pub struct Params {
     /// Basin surface salinity target (freshwater balance); shelf is
     /// ~1.9 lower. Paleo mode ramps this from lake to modern.
     pub surface_sal: f64,
+    /// Depth the halocline is held at, m (salinity 20.5); None = it finds
+    /// its own balance. The timeline sets it from the record.
+    pub halocline_m: Option<f64>,
     /// Mnemiopsis leidyi abundance 0-1 (0 = absent, 1 = late-1980s
     /// outbreak peak). Grazing release raises export fraction.
     pub mnemiopsis: f64,
@@ -50,6 +53,7 @@ impl Default for Params {
             kz_scale: 1.0, production_scale: 1.0, martin_b: 0.62, sediment_scale: 1.0,
             co2_ppm: 420.0,
             surface_sal: 18.1,
+            halocline_m: None,
             mnemiopsis: 0.0,
             sill_depth_m: 35.0,
             strait_width_m: 700.0,
@@ -99,6 +103,7 @@ impl Uncertain {
             sediment_scale: self.sediment_scale,
             co2_ppm: base.co2_ppm,
             surface_sal: base.surface_sal,
+            halocline_m: base.halocline_m,
             mnemiopsis: base.mnemiopsis,
             sill_depth_m: base.sill_depth_m,
             strait_width_m: base.strait_width_m,
@@ -269,6 +274,17 @@ pub fn historical_cold_water(year: i64, warming: f64) -> f64 {
     }
 }
 
+/// Depth of salinity 20.5 in the deep basin, m, five-year means from 42,000
+/// casts of the World Ocean Database, corrected for where and in which month
+/// they were taken (docs/OBSERVED.md). No projection exists, so the last
+/// value is kept.
+const HALOCLINE: &[(f64, f64)] = &[
+    (1957.5, 132.0), (1962.5, 132.0), (1967.5, 124.0), (1972.5, 133.0),
+    (1977.5, 132.0), (1982.5, 131.0), (1987.5, 120.0), (1992.5, 115.0),
+    (1997.5, 115.0), (2002.5, 115.5), (2007.5, 114.5), (2012.5, 108.0),
+    (2017.5, 107.0), (2022.5, 99.0),
+];
+
 /// Stylised historical forcing: Danube nutrient load rising to a late-1980s
 /// peak then collapsing after 1989; Black Sea warming; three futures.
 /// (Shape from the literature; not a data-assimilated hindcast.)
@@ -322,6 +338,7 @@ pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Para
         (1995.0, 0.75), (2000.0, 0.45), (2025.0, 0.35), (2100.0, 0.35),
     ];
     let mnemiopsis = interp(MNEM, calendar_year);
+    let halocline = interp(HALOCLINE, calendar_year);
     Params {
         mnemiopsis,
         nutrient,
@@ -329,6 +346,7 @@ pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Para
         // A winter starts in the last weeks of the year before.
         cold_formed: Some(historical_cold_water((calendar_year + 0.15).floor() as i64, warming)),
         mixing: (1.0 - 0.07 * warming.max(0.0)).max(0.45),
+        halocline_m: Some(halocline),
         bosphorus: 1.0,
         rim,
         co2_ppm,

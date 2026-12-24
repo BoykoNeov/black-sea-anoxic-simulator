@@ -65,11 +65,9 @@ impl Column {
         };
         for i in 0..n {
             let z = c.grid.z[i];
-            c.temp[i] = 9.0 - 2.2 * (-((z - 70.0) / 55.0).powi(2)).exp()
-                - 1.2 * (-z / 25.0).exp();
-            // The abyss is slightly saltier than the water above it; a
-            // uniform start would convect for centuries.
-            c.sal[i] = 18.0 + 4.24 * logistic(z, 115.0, 38.0) + 0.06 * (z / 2000.0).min(1.0);
+            // The start is January: no warm surface layer.
+            c.temp[i] = crate::observed::at(z.max(50.0), 1);
+            c.sal[i] = crate::observed::at(z, 2);
             c.o2[i] = 300.0 * (1.0 - logistic(z, 88.0, 17.0));
             c.h2s[i] = if z < 130.0 { 0.0 } else { 390.0 * (1.0 - (-(z - 130.0) / 620.0).exp()) };
             // Nutrients start on the observed composite. Excess surface

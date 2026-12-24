@@ -28,7 +28,7 @@ const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
 /// Strength of the particle layer at the pycnocline, and the depth above
 /// which it takes its carbon. Deeper water gets the plain Martin flux.
-const PYCNOCLINE_BUMP: f64 = 9.0;
+const PYCNOCLINE_BUMP: f64 = 6.2;
 const BUMP_REACH_M: f64 = 450.0;
 /// Share of the phosphate carried by Mn/Fe oxides that comes back when
 /// they dissolve in sulfidic water. (Calibrated; each percent less costs
@@ -47,10 +47,10 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// carbon-rich dissolved matter explains the rest (Konovalov et al. 2006).
 /// It follows the river load, which tripled from the 1960s to the 1980s
 /// like the open-sea primary production (Konovalov & Murray 2001).
-/// (Amount and depth calibrated on the 1955-2021 oxygen record, D87.)
-const DISSOLVED_CARBON: f64 = 2700.0;
-const DISSOLVED_REACH_M: f64 = 33.0;
-const DISSOLVED_TOP_M: f64 = 46.0;
+/// (Amount and depth calibrated on the 1955-2021 oxygen record, D87, D89.)
+const DISSOLVED_CARBON: f64 = 2250.0;
+const DISSOLVED_REACH_M: f64 = 60.0;
+const DISSOLVED_TOP_M: f64 = 64.0;
 
 /// Respiration of that dissolved carbon. Its nitrogen and phosphorus stay
 /// in the surface water; carbon and oxygen are booked where it is made.

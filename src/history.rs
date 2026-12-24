@@ -38,8 +38,11 @@ impl Anchor {
     }
 }
 
+// The chemocline is the sulfide boundary at sigma-t 16.10-16.20, which lies
+// at 117-127 m in the float profiles of 2020-2024; the cold layer is their
+// mean at 60-75 m (docs/OBSERVED.md).
 pub const ANCHORS: &[Anchor] = &[
-    Anchor { name: "chemocline 2025 (m)", observed: 150.0,
+    Anchor { name: "chemocline 2025 (m)", observed: 125.0,
              sigma_obs: 15.0, sigma_discrepancy: 12.0,
              extract: |m| m.diag_2025.map(|d| d.chemocline_m) },
     Anchor { name: "bottom H2S 2025 (umol/kg)", observed: 375.0,
@@ -48,7 +51,7 @@ pub const ANCHORS: &[Anchor] = &[
     Anchor { name: "anoxic volume 2025 (%)", observed: 90.0,
              sigma_obs: 1.5, sigma_discrepancy: 1.5,
              extract: |m| m.diag_2025.map(|d| 100.0 * d.anoxic_volume_fraction) },
-    Anchor { name: "CIL core temp 2025 (C)", observed: 7.5,
+    Anchor { name: "CIL core temp 2025 (C)", observed: 8.6,
              sigma_obs: 0.4, sigma_discrepancy: 0.35,
              extract: |m| m.diag_2025.map(|d| d.cil_core_temp) },
     Anchor { name: "deep temp 2025 (C)", observed: 9.0,
