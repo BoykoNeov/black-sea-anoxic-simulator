@@ -1193,3 +1193,29 @@ far more casts, rises by 0.48 degC in the same years (docs/OBSERVED.md).
   constant conditions is 22 m (was 24); phosphate after 10,000 years is 6.6.
 - The years 2001-2010 are now part of the test that had left them out. No
   limit was loosened.
+
+## D92 — Mild winters still bring oxygen down (v0.57.0)
+Nitrate in 2017-2019 was too low (3.5) and the sulfide started too high.
+- Cause: oxygen. On the density layers where nitrate forms the model had
+  far less oxygen than measured after 2015 (3 umol/kg on sigma-t
+  15.6 against 12), so ammonium was no longer turned into nitrate and the
+  sulfide moved up. The eddies nearly stopped in the mild winters after 2013.
+- Changed: one number. The share of the renewal that goes on without cold
+  water is 35% (was 15%) in winters milder than today's. Colder winters keep
+  15%: with 35-40% there too, 1993-1996 lose more oxygen than the test allows.
+- Why not more: above 38% the oxygen loss since 1955 falls outside its test.
+- Result: nitrate 4.8 in 2017-2019, sulfide at sigma-t 16.04-16.09 (was
+  15.93-16.05), oxygen on sigma-t 15.4 in 2015-2019 14 (was 8, measured 23).
+- The target is less certain than thought: a float gives 5.7, cruises at most
+  4. The test therefore asks for 4.85 +/- 0.9.
+- Rejected: sulfur that is not reduced while nitrate is left (+0.3 at most,
+  no better fit overall); respiration, mixing or eddies that move with the
+  density layers (no gain, or oxygen of the 1960s far off).
+- Costs: the oxygen stock since 2012 is 2.2 mol/m2 too high (was 1.9), the
+  loss 1955-2015 is 30% (was 31%, measured 44%), the suboxic layer in
+  2020-2024 is 33 m (was 31, measured 27).
+- Large effect on the future: chemoclines in 2099 are 117, 103 and 92 m (108,
+  86 and 78 before), at +3 degC 111 m (was 88). No measurement covers winters
+  that warm, so this shows how uncertain those depths are.
+- Tests tightened: nitrate in 2017-2019 within 0.9 (was 2.5), sulfide not above
+  sigma-t 16.0 (was 15.93). No limit was loosened.

@@ -68,7 +68,10 @@ observed O2/H2S points on the model profile.
   6), then 38, 34 and 27 m in 2010-14, 2015-19 and 2020-24 from floats. The
   casts hold no sulfide, so its density is taken from the cruise papers.
 - Highest nitrate, umol/kg: 7.3 in 1977-84, 5.4 in 1985-89, 5.3 in 1993-98
-  (ships), 5.7 in 2018 (floats). Later float nitrate reads 3-6 in sulfidic
+  (ships), 5.7 in 2018 (one float with a nitrate sensor). Cruises of 2016-2019
+  in the deep basin report no more than 4 uM, at sigma-t 15.2-15.5 (Physical
+  Oceanography, 2021-2023; read only as search excerpts, the journal's site did
+  not answer). The two disagree, so 4-5.7 is taken as the range. Later float nitrate reads 3-6 in sulfidic
   water and is not used. For the 1960s papers give 2-3, the casts up to 8.
 - Rasse et al. (2020, Biogeosciences 17, 6491): O2 falls to 3 umol/kg at
   sigma-t 15.79, nitrate starts to fall there and is gone at 16.30, where

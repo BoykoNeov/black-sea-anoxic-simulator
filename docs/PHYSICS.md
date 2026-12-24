@@ -160,17 +160,21 @@ Winter cooling is what carries most of the oxygen down, so the eddy
 renewal and the winter mixed-layer depth follow the cold water formed per
 winter (`cold_water_formation`): the mean winter heat deficit of surface
 water against 8.35 °C, the CIL limit of Capet et al. (2020), over winters
-that vary by ±1.3 °C. It is 1 today, 0.48 at +1 °C and 0.05 at +3 °C. 15%
-of the renewal does not depend on winter. Warming alone, 60 years:
+that vary by ±1.3 °C. It is 1 today, 0.48 at +1 °C and 0.05 at +3 °C. In
+winters milder than today's, 35% of the renewal goes on however little cold
+water forms (15% up to v0.56, and still 15% for colder winters; D92). The
+measurements reach down to mild winters like 2014–2019; what lies beyond is
+extrapolated, and there the depths depend strongly on this share. Warming
+alone, 60 years:
 
 | Warming | Cold formed | O2 stock, mol/m2 | O2 = 20 at | Chemocline |
 |---|---|---|---|---|
 | -1 °C | 1.64 | 25.4 | 128 m | 152 m |
 | 0 | 1.00 | 21.3 | 106 m | 139 m |
-| +1 °C | 0.48 | 18.5 | 85 m | 123 m |
-| +2 °C | 0.17 | 17.0 | 78 m | 102 m |
-| +3 °C | 0.05 | 16.2 | 75 m | 88 m |
-| +4 °C | 0.01 | 15.6 | 73 m | 84 m |
+| +1 °C | 0.48 | 18.8 | 87 m | 128 m |
+| +2 °C | 0.17 | 17.5 | 81 m | 118 m |
+| +3 °C | 0.05 | 17.0 | 79 m | 111 m |
+| +4 °C | 0.01 | 16.3 | 77 m | 109 m |
 
 (The stock counts oxygen above the depth where O2 = 20 umol/kg, as in
 Capet et al. 2016.)
@@ -188,19 +192,19 @@ Against the 53 yearly means of the Copernicus Marine series for 1955–2021
 | Period | Years with data | Stock, model | Measured | O2 = 20, model | Measured |
 |---|---|---|---|---|---|
 | 1955–1959 | 5 | 27.5 | 26.9 | 138 m | 138 m |
-| 1960–1969 | 9 | 25.1 | 26.3 | 131 m | 133 m |
-| 1970–1976 | 6 | 24.7 | 26.2 | 129 m | 134 m |
-| 1977–1984 | 8 | 23.2 | 22.8 | 121 m | 113 m |
-| 1985–1991 | 7 | 23.6 | 22.6 | 118 m | 107 m |
-| 1993–1996 | 4 | 24.7 | 26.6 | 121 m | 125 m |
-| 2001–2010 | 4 | 20.5 | 18.6 | 96 m | 98 m |
-| 2012–2016 | 5 | 18.5 | 16.7 | 83 m | 88 m |
-| 2017–2021 | 5 | 17.8 | 15.8 | 80 m | 89 m |
+| 1960–1969 | 9 | 25.3 | 26.3 | 132 m | 133 m |
+| 1970–1976 | 6 | 25.0 | 26.2 | 130 m | 134 m |
+| 1977–1984 | 8 | 23.3 | 22.8 | 122 m | 113 m |
+| 1985–1991 | 7 | 23.7 | 22.6 | 119 m | 107 m |
+| 1993–1996 | 4 | 24.6 | 26.6 | 121 m | 125 m |
+| 2001–2010 | 4 | 20.7 | 18.6 | 97 m | 98 m |
+| 2012–2016 | 5 | 18.8 | 16.7 | 86 m | 88 m |
+| 2017–2021 | 5 | 18.1 | 15.8 | 82 m | 89 m |
 
-- From 1955 to 2015 the stock falls from 26.2 to 18.0 mol/m2, by 31% (44%
+- From 1955 to 2015 the stock falls from 26.2 to 18.3 mol/m2, by 30% (44%
   measured, 27 to 15). The yearly rms error is 2.2 mol/m2 and 10 m. With the
   nutrient load alone the stock falls by 15%, with the measured winters alone
-  by 15% (22% to 2021), with the rising density layers alone by 7%.
+  by 11% (16% to 2021), with the rising density layers alone by 8%.
 - Check that was not fitted: at a fixed nutrient load the stock goes from
   18 to 30 mol/m2 between the mildest and coldest winters at the 1960s load
   and from 17 to 24 at the 1980s load. Capet et al. (2016, Fig. 7) find
@@ -210,10 +214,11 @@ Against the 53 yearly means of the Copernicus Marine series for 1955–2021
   condition that the redoxcline holds for 1,000 years: diffusion, the plume,
   dissolved carbon, the eddy renewal and its depth.
 - The drop after 1996 is real (docs/OBSERVED.md). On sigma-t 15.4 the model
-  has 85 umol/kg in 1994, 30 in 2001 and 32 in 2003; measured are 65, 22
+  has 81 umol/kg in 1994, 26 in 2001 and 34 in 2003; measured are 65, 22
   and 36 (v0.55: 60 and 52 in 2001 and 2003).
-- Still wrong: since 2001 the stock is about 2 mol/m2 too high. In 1988 the
-  model has 69 umol/kg on that layer, against roughly 25–52 measured. The layers also warm too slowly after cold winters: by
+- Still wrong: since 2001 the stock is about 2.2 mol/m2 too high, since 2010
+  oxygen on the density layers is still too low (15 umol/kg on sigma-t 15.4 in
+  2018, about 23 measured). In 1988 the model has 66 umol/kg on that layer, against roughly 25–52 measured. The layers also warm too slowly after cold winters: by
   0.04 °C on sigma-t 15.4 from 1994 to 2001, against 0.48 °C.
 - Tested and not used: eddies that carry cold and warmth as well as oxygen.
   The fits turned them off (D91).
@@ -239,17 +244,19 @@ Nitrate and manganese oxides keep the two apart there.
 |---|---|---|---|
 | 1980–1989 | 25 m | 31 m | ~27 m |
 | 1990–1999 | 22 m | 18 m | ~26 m |
-| 2010–2014 | 38 m | 29 m | 38 m |
-| 2015–2019 | 36 m | 33 m | 34 m |
-| 2020–2024 | 31 m | 28 m | 27 m |
+| 2010–2014 | 36 m | 29 m | 38 m |
+| 2015–2019 | 38 m | 33 m | 34 m |
+| 2020–2024 | 33 m | 28 m | 27 m |
 | Constant conditions, 300 years | 22 m | 17 m | – |
 
-Nitrate peaks at 6.1, 6.4, 6.9, 6.8 and 3.5 umol/kg in 1977–84, 1985–89,
-1993–98, 2001–03 and 2017–19; measured are 7.3, 5.4, 5.3, about 4 and 5.7
-(v0.54: 6.4, 5.2, 6.9, 7.7 and 2.2).
-The layer is widest in 2010–2014 because oxygen fell so fast before. The low
-nitrate since 2017 is the weakest point. By 2099 the model's layer is
-19, 9 and 6 m thick on the three paths.
+Nitrate peaks at 6.2, 6.4, 6.9, 6.8 and 4.8 umol/kg in 1977–84, 1985–89,
+1993–98, 2001–03 and 2017–19; measured are 7.3, 5.4, 5.3, about 4 and 4–5.7
+(v0.56: 6.1, 6.4, 6.9, 6.8 and 3.5). The last range is wide because a float
+gives 5.7 and cruises report at most 4 (docs/OBSERVED.md).
+The layer is widest in 2010–2014 because oxygen fell so fast before. Nitrate
+runs low when oxygen does, because ammonium is then no longer turned into it.
+It is now 1.5 to 3 too high in 1993–2003. By 2099 the model's layer is
+20, 22 and 17 m thick on the three paths.
 
 ## Rising density layers
 
@@ -263,15 +270,14 @@ nitrate since 2017 is the weakest point. By 2099 the model's layer is
   (`physics::heave`). All tracers move with it. The rise is an input: the
   model does not explain it. After 2022 the depth stays at 99 m, since no
   projection was found.
-- The sulfide boundary (3 umol/kg) then rises from 158 m in 1955 to 118 m in
-  2015 and 111 m in 2020, at sigma-t 16.12, 16.01 and 15.96. Cruises find it
+- The sulfide boundary (3 umol/kg) then rises from 158 m in 1955 to 123 m in
+  2015 and 118 m in 2020, at sigma-t 16.12, 16.08 and 16.06. Cruises find it
   at 16.10–16.15 for about 20 years and in 10 of 11 surveys of 2017–2019
-  (papers read as abstracts and search excerpts). Up to 2016 the model is
-  within 0.1 of that range; from 2017 it is 0.1–0.2 too light, 6–9 m too
-  shallow, because its nitrate runs lower than measured.
-- Without the rise the chemocline of 2021 lies at 139 m instead of 114 m.
+  (papers read as abstracts and search excerpts). The model
+  stays within 0.1 of that range (v0.56: up to 0.2 too light from 2017).
+- Without the rise the chemocline of 2021 lies at 144 m instead of 121 m.
 - No published projection of the chemocline was found, so the depths in 2099
-  (108, 86 and 78 m) have nothing to be tested against. A 5 km model also
+  (117, 103 and 92 m) have nothing to be tested against. A 5 km model also
   loses the CIL after 2040 under RCP8.5 (Ilicak & Tutak, EGU26-2209).
 
 ## Validation anchors (modern, 300-year spin-up)
@@ -297,7 +303,7 @@ Scenario sanity (60 years): 1970s eutrophication takes September
 shelf-bottom O2 to 2 and the coast to 61; pre-industrial keeps the
 shelf at 209; the "warming +3 °C" scenario (with 20% more nutrients and
 weaker mixing) suffocates the shelf (1) and lifts the chemocline from 139
-to 85 m. Eutrophication lifts it to 134 m.
+to 110 m. Eutrophication lifts it to 134 m.
 
 ## Parameter ensembles / uncertainty
 
@@ -330,14 +336,14 @@ could plausible parameter choices move the answer", not as confidence
 intervals.
 
 Reference results (seed 42, September 2099 shelf-bottom O2):
-Recovery (48 members) median 111, p10-p90 6-180 umol/kg, 19% hypoxic;
-Middle road (64) median 7, 0-81, 80% hypoxic; Fossil & fertiliser
-(48) median 0, 0-3, 100% hypoxic. Median chemocline: 101, 81 and 74 m. On
-the Middle road, chemocline depth follows interior Kz (Spearman rho -0.77),
-the Rim Current (+0.47) and Bosphorus inflow (-0.40), then the nutrient
-load (-0.33); shelf O2 follows sediment fluxes (-0.60), mixing (+0.52), Kz
-(+0.35) and Rim exchange (+0.30), with nutrient-load uncertainty weak
-(-0.17) because the shelf is already near the hypoxia floor.
+Recovery (48 members) median 119, p10-p90 7-185 umol/kg, 19% hypoxic;
+Middle road (64) median 9, 0-86, 78% hypoxic; Fossil & fertiliser
+(48) median 0, 0-3, 100% hypoxic. Median chemocline: 111, 96 and 84 m. On
+the Middle road, chemocline depth follows interior Kz (Spearman rho -0.89),
+the Rim Current (+0.41), the nutrient load (-0.34), then Bosphorus inflow
+(-0.23); shelf O2 follows sediment fluxes (-0.61), mixing (+0.50), Kz
+(+0.36) and Rim exchange (+0.31), with nutrient-load uncertainty weak
+(-0.18) because the shelf is already near the hypoxia floor.
 
 ## History matching (optional constraint)
 
@@ -401,7 +407,7 @@ with salinity squared — a freshwater lake has almost no sulfate and
 cannot go euxinic. The catastrophic variant seals the lake until a
 7.6 ka flood pulse (Ryan hypothesis).
 
-Results (gradual): deep salinity 3.5 -> 22.4, chemocline ~77 m at
+Results (gradual): deep salinity 3.5 -> 22.4, chemocline ~79 m at
 6 ka and 152 m at the end, bottom H2S passes 300 umol/kg around
 4.7 ka and ends at 442, sapropel burial proxy peaks at ~2.7 near 6.5 ka
 against 1.2 at present. The lake mud starts with 14 mol/m2 of iron-bound
@@ -440,7 +446,7 @@ scales as discharge^0.7), winter severity drives mixing (x0.35-2.2)
 and a winter temperature offset. Seeded SplitMix64; amplitude 0
 (default) is bit-identical to deterministic. `run --variability`
 reports hypoxic-September frequency over the last 30 years (modern
-forcing, seed 7: NW shelf 2/30, coast 0/30). Ensemble members get
+forcing, seed 7: NW shelf 5/30, coast 0/30). Ensemble members get
 independent weather seeds and report `hypoxic_year_frac`
 (Septembers 2070-2099 below 60 umol/kg).
 
@@ -455,5 +461,5 @@ and an anchovy relative index combines Mnemiopsis pressure with
 shelf hypoxia. Trophic parameters are deliberately simple and
 documented as mushy; the module exists to reproduce the sign and
 rough magnitude of the 1980s crash and its biogeochemical feedback,
-not to forecast fish stocks. Sep-2099 shelf O2 is 142 / 7 / 0 on
+not to forecast fish stocks. Sep-2099 shelf O2 is 145 / 9 / 0 on
 the three paths; the anchovy index is 0.85 / 0.35 / 0.33.

@@ -416,7 +416,7 @@ fn warm_winters_starve_the_oxycline() {
         (oxygen_stock(&m).0, Diagnostics::of(&m).chemocline_m)
     };
     let (now, mild, warm) = (run(0.0), run(1.0), run(3.0));
-    // No measurement covers +3 C; the fit of D89 puts the chemocline at 88 m.
+    // No measurement covers +3 C; the fit of D92 puts the chemocline at 111 m.
     assert!(now.0 > mild.0 + 0.5 && mild.0 > warm.0 + 0.5, "O2 {now:?} {mild:?} {warm:?}");
     assert!(now.0 - warm.0 < 12.0, "O2 {now:?} {warm:?}");
     assert!(now.1 > mild.1 && mild.1 > warm.1 && warm.1 > 80.0, "chemocline {now:?} {mild:?} {warm:?}");
@@ -523,7 +523,7 @@ fn sulfide_rises_with_its_density_layer() {
         let layer = first(&sigma, 16.2);
         assert!((layer - depth).abs() < 15.0, "{year}: sigma 16.2 at {layer} m vs {depth}");
         let at = b.grid.interp(&sigma, first(&b.h2s, 3.0));
-        assert!((15.93..16.27).contains(&at), "{year}: sulfide starts at sigma {at}");
+        assert!((16.0..16.27).contains(&at), "{year}: sulfide starts at sigma {at}");
     }
 }
 
@@ -534,9 +534,11 @@ const SUBOXIC: [(i64, i64, f64); 5] = [
     (1980, 1989, 27.0), (1990, 1999, 26.0), (2010, 2014, 38.0),
     (2015, 2019, 34.0), (2020, 2024, 27.0),
 ];
-/// Highest nitrate in the water column, umol/kg.
-const NITRATE_MAXIMUM: [(i64, i64, f64); 4] = [
-    (1977, 1984, 7.3), (1985, 1989, 5.4), (1993, 1998, 5.3), (2017, 2019, 5.7),
+/// Highest nitrate in the water column, umol/kg, and the allowed miss. For
+/// 2017-2019 a float gives 5.7 and cruises at most 4 (docs/OBSERVED.md).
+const NITRATE_MAXIMUM: [(i64, i64, f64, f64); 4] = [
+    (1977, 1984, 7.3, 2.5), (1985, 1989, 5.4, 2.5), (1993, 1998, 5.3, 2.5),
+    (2017, 2019, 4.85, 0.9),
 ];
 
 /// The layer without oxygen or sulfide is as thick as measured, and nitrate,
@@ -558,8 +560,8 @@ fn suboxic_layer_and_nitrate_match_the_casts() {
         let layer = mean(from, to, &|r| r.1);
         assert!((layer - seen).abs() < 13.0, "{from}-{to}: {layer} m vs {seen}");
     }
-    for (from, to, seen) in NITRATE_MAXIMUM {
+    for (from, to, seen, limit) in NITRATE_MAXIMUM {
         let peak = mean(from, to, &|r| r.2);
-        assert!((peak - seen).abs() < 2.5, "{from}-{to}: nitrate {peak} vs {seen}");
+        assert!((peak - seen).abs() < limit, "{from}-{to}: nitrate {peak} vs {seen}");
     }
 }
