@@ -123,9 +123,9 @@ timeline 310 ppm in 1950 to 430/600/850 ppm in 2100 by path).
 pH/pCO2/aragonite saturation are solved from DIC+TA including
 sulfide and ammonium alkalinity (Hiscock & Millero 2006), with
 Mehrbach/Dickson-Millero K1/K2, Dickson KB, Millero Kw, Weiss K0.
-After 300 modern years: surface pH 8.19 (observed ~8.2), surface
-pCO2 ~480 uatm in September (420 in the air), deep DIC 4128 /
-TA 4557 umol/kg (observed ~4100 / ~4400), deep in-situ pH 7.80
+After 300 modern years: surface pH 8.20 (observed ~8.2), surface
+pCO2 ~470 uatm in September (420 in the air), deep DIC 4133 /
+TA 4561 umol/kg (observed ~4100 / ~4400), deep in-situ pH 7.80
 (literature ~7.45 is at 25 C on the seawater scale). Surface pH
 in September 2099: Recovery 8.17, Middle 8.07, Fossil 7.96.
 
@@ -136,7 +136,7 @@ Parameterised horizontal exchange between shelf and basin columns
 a weak Rim traps Danube nutrients on the shelf, a strong Rim exports
 them offshore and spreads Cold Intermediate Layer water basin-wide.
 Eddies also renew oxygen just below the Cold Intermediate Layer
-(76 ± 60 m) with water at 290 umol/kg, at 6% a year at most, which gives
+(67 ± 52 m) with water at 290 umol/kg, at 15% a year at most, which gives
 the steep oxycline at 80–110 m and leaves room for the suboxic layer.
 
 ## Oxygen use below the mixed layer
@@ -144,12 +144,15 @@ the steep oxycline at 80–110 m and leaves room for the suboxic layer.
 Sinking particles take up only 3–13 umol/kg of oxygen a year at 50–120 m,
 too little for the oxygen there to react to anything. Dissolved organic
 carbon carries the rest: Konovalov et al. (2006) need it to explain the
-extra oxygen use in the upper oxycline. The model respires 1.0 mol
-C/m2/yr of it at today's river load, below 68 m with an e-folding depth of
-45 m. It is poor in nitrogen and phosphorus, so only carbon and oxygen
+extra oxygen use in the upper oxycline. The model respires 1.95 mol
+C/m2/yr of it at today's river load, below 70 m with an e-folding depth of
+52 m. It is poor in nitrogen and phosphorus, so only carbon and oxygen
 move, and both are booked at the surface where the matter is made. It
-scales with the river load, which triples from 1960 to 1988; open-sea
-primary production tripled too (Konovalov & Murray 2001).
+follows the river load of nine years before (`Params::past_load`), to the
+power 0.75; the load triples from 1960 to 1988. Nine years is what plankton
+and nitrogen of the open sea imply (Mikaelyan et al. 2013), and the oxygen
+record on its own gives 8.7. Only the timelines know past loads: runs with a
+fixed load, and changes made with the sliders, act at once.
 
 ## Warming response
 
@@ -157,17 +160,17 @@ Winter cooling is what carries most of the oxygen down, so the eddy
 renewal and the winter mixed-layer depth follow the cold water formed per
 winter (`cold_water_formation`): the mean winter heat deficit of surface
 water against 8.35 °C, the CIL limit of Capet et al. (2020), over winters
-that vary by ±1.3 °C. It is 1 today, 0.48 at +1 °C and 0.05 at +3 °C. 26%
+that vary by ±1.3 °C. It is 1 today, 0.48 at +1 °C and 0.05 at +3 °C. 15%
 of the renewal does not depend on winter. Warming alone, 60 years:
 
 | Warming | Cold formed | O2 stock, mol/m2 | O2 = 20 at | Chemocline |
 |---|---|---|---|---|
-| -1 °C | 1.64 | 24.9 | 130 m | 156 m |
-| 0 | 1.00 | 21.0 | 103 m | 140 m |
-| +1 °C | 0.48 | 18.5 | 86 m | 121 m |
-| +2 °C | 0.17 | 17.2 | 80 m | 100 m |
-| +3 °C | 0.05 | 16.4 | 77 m | 90 m |
-| +4 °C | 0.01 | 15.8 | 75 m | 87 m |
+| -1 °C | 1.64 | 25.4 | 128 m | 152 m |
+| 0 | 1.00 | 21.3 | 106 m | 139 m |
+| +1 °C | 0.48 | 18.5 | 85 m | 123 m |
+| +2 °C | 0.17 | 17.0 | 78 m | 102 m |
+| +3 °C | 0.05 | 16.2 | 75 m | 88 m |
+| +4 °C | 0.01 | 15.6 | 73 m | 84 m |
 
 (The stock counts oxygen above the depth where O2 = 20 umol/kg, as in
 Capet et al. 2016.)
@@ -184,33 +187,36 @@ Against the 53 yearly means of the Copernicus Marine series for 1955–2021
 
 | Period | Years with data | Stock, model | Measured | O2 = 20, model | Measured |
 |---|---|---|---|---|---|
-| 1955–1959 | 5 | 28.1 | 26.9 | 148 m | 138 m |
-| 1960–1969 | 9 | 25.6 | 26.3 | 140 m | 133 m |
-| 1970–1976 | 6 | 24.1 | 26.2 | 133 m | 134 m |
-| 1977–1984 | 8 | 21.8 | 22.8 | 113 m | 113 m |
-| 1985–1991 | 7 | 22.1 | 22.6 | 104 m | 107 m |
-| 1993–1996 | 4 | 24.4 | 26.6 | 122 m | 125 m |
-| 2001–2010 | 4 | 21.6 | 18.6 | 111 m | 98 m |
-| 2012–2016 | 5 | 18.9 | 16.7 | 88 m | 88 m |
-| 2017–2021 | 5 | 18.1 | 15.8 | 83 m | 89 m |
+| 1955–1959 | 5 | 27.5 | 26.9 | 138 m | 138 m |
+| 1960–1969 | 9 | 25.1 | 26.3 | 131 m | 133 m |
+| 1970–1976 | 6 | 24.7 | 26.2 | 129 m | 134 m |
+| 1977–1984 | 8 | 23.2 | 22.8 | 121 m | 113 m |
+| 1985–1991 | 7 | 23.6 | 22.6 | 118 m | 107 m |
+| 1993–1996 | 4 | 24.7 | 26.6 | 121 m | 125 m |
+| 2001–2010 | 4 | 20.5 | 18.6 | 96 m | 98 m |
+| 2012–2016 | 5 | 18.5 | 16.7 | 83 m | 88 m |
+| 2017–2021 | 5 | 17.8 | 15.8 | 80 m | 89 m |
 
-- From 1955 to 2015 the stock falls from 27.2 to 18.4 mol/m2, by 32% (44%
-  measured, 27 to 15). The yearly rms error is 2.4 mol/m2 and 11 m. With the
-  nutrient load alone the stock falls by 17%, with the rising density layers
-  alone by 11%, with the measured winters alone by 7% (13% to 2021).
+- From 1955 to 2015 the stock falls from 26.2 to 18.0 mol/m2, by 31% (44%
+  measured, 27 to 15). The yearly rms error is 2.2 mol/m2 and 10 m. With the
+  nutrient load alone the stock falls by 15%, with the measured winters alone
+  by 15% (22% to 2021), with the rising density layers alone by 7%.
 - Check that was not fitted: at a fixed nutrient load the stock goes from
-  19 to 30 mol/m2 between the mildest and coldest winters at the 1960s load
-  and from 17 to 23 at the 1980s load. Capet et al. (2016, Fig. 7) find
+  18 to 30 mol/m2 between the mildest and coldest winters at the 1960s load
+  and from 17 to 24 at the 1980s load. Capet et al. (2016, Fig. 7) find
   about 20 to 30 for 1955–1975 and 16 to 26 for 1986–1998.
 - Fitted together, to the cast means of temperature, salinity and oxygen,
   to this record and to the rest of the composite profile, under the
   condition that the redoxcline holds for 1,000 years: diffusion, the plume,
   dissolved carbon, the eddy renewal and its depth.
-- Still missing: more than half of the drop in 2001–2010. Only four years
-  there have data, from few ship casts. Since 2012 the stock is about
-  2.3 mol/m2 too high.
-- Tested and not used: an open sea that lags the river load by 9 years
-  (Mikaelyan et al. 2013; D87).
+- The drop after 1996 is real (docs/OBSERVED.md). On sigma-t 15.4 the model
+  has 85 umol/kg in 1994, 30 in 2001 and 32 in 2003; measured are 65, 22
+  and 36 (v0.55: 60 and 52 in 2001 and 2003).
+- Still wrong: since 2001 the stock is about 2 mol/m2 too high. In 1988 the
+  model has 69 umol/kg on that layer, against roughly 25–52 measured. The layers also warm too slowly after cold winters: by
+  0.04 °C on sigma-t 15.4 from 1994 to 2001, against 0.48 °C.
+- Tested and not used: eddies that carry cold and warmth as well as oxygen.
+  The fits turned them off (D91).
 
 ## Suboxic layer
 
@@ -231,19 +237,19 @@ Nitrate and manganese oxides keep the two apart there.
 
 | Period | Suboxic layer, model | v0.54 | Measured |
 |---|---|---|---|
-| 1980–1989 | 35 m | 31 m | ~27 m |
-| 1990–1999 | 24 m | 18 m | ~26 m |
-| 2010–2014 | 34 m | 29 m | 38 m |
+| 1980–1989 | 25 m | 31 m | ~27 m |
+| 1990–1999 | 22 m | 18 m | ~26 m |
+| 2010–2014 | 38 m | 29 m | 38 m |
 | 2015–2019 | 36 m | 33 m | 34 m |
-| 2020–2024 | 29 m | 28 m | 27 m |
-| Constant conditions, 300 years | 24 m | 17 m | – |
+| 2020–2024 | 31 m | 28 m | 27 m |
+| Constant conditions, 300 years | 22 m | 17 m | – |
 
-Nitrate peaks at 6.3, 6.4, 6.7, 7.0 and 4.6 umol/kg in 1977–84, 1985–89,
+Nitrate peaks at 6.1, 6.4, 6.9, 6.8 and 3.5 umol/kg in 1977–84, 1985–89,
 1993–98, 2001–03 and 2017–19; measured are 7.3, 5.4, 5.3, about 4 and 5.7
 (v0.54: 6.4, 5.2, 6.9, 7.7 and 2.2).
-The measured layer is widest in 2010–2014 because oxygen fell so fast before;
-the model misses part of that drop. By 2099 the model's layer is
-15, 8 and 6 m thick on the three paths.
+The layer is widest in 2010–2014 because oxygen fell so fast before. The low
+nitrate since 2017 is the weakest point. By 2099 the model's layer is
+19, 9 and 6 m thick on the three paths.
 
 ## Rising density layers
 
@@ -257,42 +263,41 @@ the model misses part of that drop. By 2099 the model's layer is
   (`physics::heave`). All tracers move with it. The rise is an input: the
   model does not explain it. After 2022 the depth stays at 99 m, since no
   projection was found.
-- The sulfide boundary (3 umol/kg) then rises from 169 m in 1955 to 123 m in
-  2015 and 113 m in 2020, at sigma-t 16.20, 16.08 and 16.00. Cruises find it
+- The sulfide boundary (3 umol/kg) then rises from 158 m in 1955 to 118 m in
+  2015 and 111 m in 2020, at sigma-t 16.12, 16.01 and 15.96. Cruises find it
   at 16.10–16.15 for about 20 years and in 10 of 11 surveys of 2017–2019
-  (papers read as abstracts and search excerpts). Up to 2018 the model is
-  within 0.1 of that range; from 2019 it is 0.1–0.15 too light, 6–9 m too
+  (papers read as abstracts and search excerpts). Up to 2016 the model is
+  within 0.1 of that range; from 2017 it is 0.1–0.2 too light, 6–9 m too
   shallow, because its nitrate runs lower than measured.
-- Without the rise the chemocline of 2021 lies at 149 m instead of 116 m. The
-  sudden rise of 18 m in 2018–2020 in v0.53 is now 6 m.
+- Without the rise the chemocline of 2021 lies at 139 m instead of 114 m.
 - No published projection of the chemocline was found, so the depths in 2099
-  (105, 86 and 78 m) have nothing to be tested against. A 5 km model also
+  (108, 86 and 78 m) have nothing to be tested against. A 5 km model also
   loses the CIL after 2040 under RCP8.5 (Ilicak & Tutak, EGU26-2209).
 
 ## Validation anchors (modern, 300-year spin-up)
 
 | Quantity | Model | Observed |
 |---|---|---|
-| Chemocline depth | 142 m | ~130–170 m interior |
-| Suboxic layer | 24 m | ~20–40 m |
+| Chemocline depth | 140 m | ~130–170 m interior |
+| Suboxic layer | 22 m | ~20–40 m |
 | O2 at 150 m | 0 umol/kg | ~0 |
 | Bottom H2S | 407 umol/kg | ~350–400 |
 | Deep T / S | 9.1 °C / 22.33 | 8.9–9.1 °C / 22.3 |
 | S at 100 / 200 / 500 m | 20.16 / 21.37 / 22.01 | 20.01 / 21.36 / 22.03 |
 | Anoxic volume | 91% | ~90% |
 | CIL core | 7.8 °C at 58 m | 7–8 °C, 50–100 m |
-| Shelf bottom O2 (Sep) | 88 umol/kg | hypoxic in bad years, esp. NW shelf |
+| Shelf bottom O2 (Sep) | 89 umol/kg | hypoxic in bad years, esp. NW shelf |
 | Coast bottom O2 (Sep) | 201 umol/kg | rarely hypoxic |
-| Surface / deep pH | 8.19 / 7.80 | ~8.2 / 7.6–7.8 |
-| Deep DIC / alkalinity | 4128 / 4557 umol/kg | ~4100 / ~4400 |
+| Surface / deep pH | 8.20 / 7.80 | ~8.2 / 7.6–7.8 |
+| Deep DIC / alkalinity | 4133 / 4561 umol/kg | ~4100 / ~4400 |
 | Deep Mn2+ | 9.7 umol/kg | ~8–10 |
 | MnO2 peak | ~80 nmol/kg at 132 m | ~50 nmol/kg, upper redoxcline |
 
 Scenario sanity (60 years): 1970s eutrophication takes September
-shelf-bottom O2 to 2 and the coast to 60; pre-industrial keeps the
-shelf at 208; the "warming +3 °C" scenario (with 20% more nutrients and
-weaker mixing) suffocates the shelf (1) and lifts the chemocline from 140
-to 86 m. Eutrophication lifts it to 132 m.
+shelf-bottom O2 to 2 and the coast to 61; pre-industrial keeps the
+shelf at 209; the "warming +3 °C" scenario (with 20% more nutrients and
+weaker mixing) suffocates the shelf (1) and lifts the chemocline from 139
+to 85 m. Eutrophication lifts it to 134 m.
 
 ## Parameter ensembles / uncertainty
 
@@ -325,12 +330,12 @@ could plausible parameter choices move the answer", not as confidence
 intervals.
 
 Reference results (seed 42, September 2099 shelf-bottom O2):
-Recovery (48 members) median 110, p10-p90 6-177 umol/kg, 21% hypoxic;
-Middle road (64) median 7, 0-82, 83% hypoxic; Fossil & fertiliser
-(48) median 0, 0-3, 100% hypoxic. Median chemocline: 95, 81 and 74 m. On
-the Middle road, chemocline depth follows interior Kz (Spearman rho -0.67),
-the Rim Current (+0.47) and Bosphorus inflow (-0.47), then the nutrient
-load (-0.29); shelf O2 follows sediment fluxes (-0.60), mixing (+0.52), Kz
+Recovery (48 members) median 111, p10-p90 6-180 umol/kg, 19% hypoxic;
+Middle road (64) median 7, 0-81, 80% hypoxic; Fossil & fertiliser
+(48) median 0, 0-3, 100% hypoxic. Median chemocline: 101, 81 and 74 m. On
+the Middle road, chemocline depth follows interior Kz (Spearman rho -0.77),
+the Rim Current (+0.47) and Bosphorus inflow (-0.40), then the nutrient
+load (-0.33); shelf O2 follows sediment fluxes (-0.60), mixing (+0.52), Kz
 (+0.35) and Rim exchange (+0.30), with nutrient-load uncertainty weak
 (-0.17) because the shelf is already near the hypoxia floor.
 
@@ -370,14 +375,14 @@ remains the default everywhere; history matching is opt-in.
 - Production is a bulk rate law; fish are an index. Mn(III),
   thiosulfate and CaCO3 precipitation in surface water are not
   explicit.
-- Under constant modern forcing the chemocline is at 139, 142 and 141 m
-  after 60, 1,000 and 5,000 years and the suboxic layer 21–24 m thick.
+- Under constant modern forcing the chemocline is at 138, 140 and 139 m
+  after 60, 1,000 and 5,000 years; the suboxic layer thins from 23 to 20 m.
   O2 is 20–30% low at 70–90 m; H2S is
-  30–35% low at 200–300 m and 15% low at 1,000 m; PO4 at 60–120 m is too
+  about 30% low at 200–300 m and 15% low at 1,000 m; PO4 at 60–120 m is too
   high.
-- The paleo run ends with a mean PO4 of 6.7 umol/kg (7–8 observed), deep
-  NH4 near 104 but only ~35 at 500 m (80 observed), and a chemocline at
-  158 m. Its lake-mud phosphate store is an assumption.
+- The paleo run ends with a mean PO4 of 6.6 umol/kg (7–8 observed), deep
+  NH4 near 103 but only ~34 at 500 m (80 observed), and a chemocline at
+  152 m. Its lake-mud phosphate store is an assumption.
 - Deep H2S inventory responds on millennial timescales; 150-year
   timeline runs show its direction, not its equilibrium.
 
@@ -396,13 +401,13 @@ with salinity squared — a freshwater lake has almost no sulfate and
 cannot go euxinic. The catastrophic variant seals the lake until a
 7.6 ka flood pulse (Ryan hypothesis).
 
-Results (gradual): deep salinity 3.5 -> 22.4, chemocline ~58 m at
-6 ka and 158 m at the end, bottom H2S passes 300 umol/kg around
-4.7 ka and ends at 442, sapropel burial proxy peaks at ~2.8 near 6.5 ka
+Results (gradual): deep salinity 3.5 -> 22.4, chemocline ~77 m at
+6 ka and 152 m at the end, bottom H2S passes 300 umol/kg around
+4.7 ka and ends at 442, sapropel burial proxy peaks at ~2.7 near 6.5 ka
 against 1.2 at present. The lake mud starts with 14 mol/m2 of iron-bound
 phosphate, about a metre of sediment at 17 umol/g (total P measured in
 Black Sea mud is ~18), and releases most of it. Sustained anoxia starts
-at ~7,650 BP (gradual) or ~7,200 BP (flood), against ~7.5-7.8 ka observed (Arthur & Dean
+at ~7,750 BP (gradual) or ~7,250 BP (flood), against ~7.5-7.8 ka observed (Arthur & Dean
 1998). In the synthetic core Unit II starts at ~7,600 BP, but Unit I
 at ~3,350 BP, close to the ~3 ka of real cores. Deep pH ends too
 high (~8.2) because deep DIC is still catching up. Forcing shapes are
@@ -450,5 +455,5 @@ and an anchovy relative index combines Mnemiopsis pressure with
 shelf hypoxia. Trophic parameters are deliberately simple and
 documented as mushy; the module exists to reproduce the sign and
 rough magnitude of the 1980s crash and its biogeochemical feedback,
-not to forecast fish stocks. Sep-2099 shelf O2 is 142 / 8 / 0 on
+not to forecast fish stocks. Sep-2099 shelf O2 is 142 / 7 / 0 on
 the three paths; the anchovy index is 0.85 / 0.35 / 0.33.

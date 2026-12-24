@@ -1167,3 +1167,29 @@ lay at 77 m instead of 142 m.
 - Tests: the suboxic layer must be 20–34 m under constant conditions, and a
   new test compares thickness and nitrate with the casts by period. No limit
   was loosened.
+
+## D91 — The oxygen drop after 1996 is real; the open sea lags (v0.56.0)
+The model missed more than half of the drop in 2001-2010. Checked first: is it
+an artefact of few casts? No. A published series on density layers falls from
+60-67 to 22 uM between 1994-95 and 2001, and temperature on the same layer, from
+far more casts, rises by 0.48 degC in the same years (docs/OBSERVED.md).
+- Changed: the eddies renew more than twice as much oxygen (15% a year at most, was
+  6.3%), respiration of dissolved carbon is about twice as large, and that carbon follows
+  the river load of nine years before, to the power 0.75. Oxygen therefore
+  reacts to winters within a few years.
+- This reverses D87, which rejected a lag. That fit used the total stock
+  only. With oxygen on density layers in the fit, a free lag comes out at 8.7
+  years, the 9 years of Mikaelyan et al. (2013) found independently; without a
+  lag the misfit is a third larger (233 against 177; v0.55: 296).
+- Rejected: eddies that carry heat as well as oxygen. Two fits set that
+  term to almost nothing (0.9% and 0.1% a year). Refitting the diffusion as
+  well was dropped too: it cost nitrate and the sulfide depth.
+- Result: stock in 2001-2010 20.5 mol/m2 (was 21.6, measured 18.6), depth of
+  the oxygen limit 96 m (was 111, measured 98), yearly error 2.2 mol/m2 (2.4).
+  The suboxic layer of the 1980s is 25 m (was 35, measured 27). Anoxia starts
+  7,750 years ago (was 7,650; 7,500-7,800 observed).
+- Costs: nitrate in 2017-2019 is 3.5 (was 4.6, measured 5.7); 1985-1991 holds
+  1 mol/m2 too much, with its oxygen limit 11 m too deep; the suboxic layer under
+  constant conditions is 22 m (was 24); phosphate after 10,000 years is 6.6.
+- The years 2001-2010 are now part of the test that had left them out. No
+  limit was loosened.

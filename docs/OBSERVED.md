@@ -85,6 +85,26 @@ observed O2/H2S points on the model profile.
   Capet et al. 2016, Biogeosciences 13, 1287). Copied into
   `tests/validation.rs`.
 
+- That product also gives a standard error per year, and the density at which
+  O2 = 20: 18.5 +/- 1.8 mol/m2 in 2001, 21.9 +/- 0.7 in 2003, 16.4 +/- 1.2 in
+  2005, 17.5 +/- 1.6 in 2010; sigma-t 15.85-15.89 in 1995-1996, 15.54-15.67 in
+  2001-2005 and 15.31 in 2012.
+
+## Was the oxygen drop after 1996 real?
+
+Our archive holds nine deep oxygen casts for 1997-2009, all of 2001 and from
+the south-west, so other evidence was used:
+
+- Oxygen on sigma-t 15.4, read off Fig. 6 of Konovalov et al. (2005,
+  Oceanography 18(2)): 60-67 uM in 1994-1995, 22 in 2001, 36 in 2003.
+- Masevich & Konovalov (2022, doi 10.22449/0233-7584-2022-1-89-104):
+  2010 had the lowest oxygen of 1980-2019, from a data bank of their own.
+- Temperature on sigma-t 15.4, yearly means of the archive casts
+  (605, 82, 84 and 345 casts): 7.48 degC in 1994, 7.96 in 2001, 8.04 in
+  2005, 8.37 in 2011. The same water lost cold and oxygen together.
+
+So the drop is real, and most of it came before 2001.
+
 ## Danube nutrient load forcing (timeline)
 
 Timeline nutrient forcing now follows published load history
