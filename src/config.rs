@@ -16,6 +16,9 @@ pub struct Params {
     /// Cold water formed this winter relative to today; None = the mean
     /// that belongs to `warming`. The timeline sets it from the record.
     pub cold_formed: Option<f64>,
+    /// Nutrient load the open sea still feels, relative to `nutrient`. 1 =
+    /// it has caught up. The timeline sets it from the load of past years.
+    pub load_memory: f64,
     /// Rim Current / eddy exchange multiplier.
     pub rim: f64,
     /// Interior vertical diffusivity scale (microstructure Kz is
@@ -46,7 +49,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
-            nutrient: 1.0, mixing: 1.0, bosphorus: 1.0, warming: 0.0, cold_formed: None, rim: 1.0,
+            nutrient: 1.0, mixing: 1.0, bosphorus: 1.0, warming: 0.0, cold_formed: None, load_memory: 1.0, rim: 1.0,
             kz_scale: 1.0, production_scale: 1.0, martin_b: 0.62, sediment_scale: 1.0,
             co2_ppm: 420.0,
             surface_sal: 18.1,
@@ -92,6 +95,7 @@ impl Uncertain {
             bosphorus: base.bosphorus * self.bosphorus_scale,
             warming: base.warming + self.warming_offset,
             cold_formed: base.cold_formed,
+            load_memory: base.load_memory,
             rim: base.rim * self.rim_scale,
             kz_scale: self.kz_scale,
             production_scale: self.production_scale,
@@ -117,6 +121,7 @@ impl Uncertain {
             bosphorus: base.bosphorus * self.bosphorus_scale,
             warming: base.warming + self.warming_offset,
             cold_formed: base.cold_formed,
+            load_memory: base.load_memory,
             rim: base.rim * self.rim_scale,
             kz_scale: base.kz_scale * self.kz_scale,
             production_scale: base.production_scale * self.production_scale,
@@ -269,6 +274,12 @@ pub fn historical_cold_water(year: i64, warming: f64) -> f64 {
     }
 }
 
+/// Years by which the open sea lags behind the river load. From the open-sea
+/// plankton biomass and the nitrogen of the Cold Intermediate Layer in
+/// 1969-83, 1984-95 and 1996-2008 (Mikaelyan et al. 2013): both give 9.
+/// The oxygen record was not used, but prefers the same value (D87).
+const OPEN_SEA_LAG_YR: f64 = 9.0;
+
 /// Stylised historical forcing: Danube nutrient load rising to a late-1980s
 /// peak then collapsing after 1989; Black Sea warming; three futures.
 /// (Shape from the literature; not a data-assimilated hindcast.)
@@ -303,6 +314,13 @@ pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Para
         }
     }
     let nutrient = interp2(NUT_HIST, nut_fut, calendar_year);
+    // Mean of the past loads, weighted by exp(-age / lag): the load at the
+    // ages that split those weights into equal parts.
+    const PARTS: usize = 40;
+    let felt = (0..PARTS).map(|k| {
+        let age = -OPEN_SEA_LAG_YR * ((k as f64 + 0.5) / PARTS as f64).ln();
+        interp2(NUT_HIST, nut_fut, calendar_year - age)
+    }).sum::<f64>() / PARTS as f64;
     let warming = interp2(WARM_HIST, warm_fut, calendar_year);
     const CO2_HIST: &[(f64, f64)] = &[
         (1950.0, 310.0), (1970.0, 325.0), (1990.0, 355.0),
@@ -328,6 +346,7 @@ pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Para
         warming,
         // A winter starts in the last weeks of the year before.
         cold_formed: Some(historical_cold_water((calendar_year + 0.15).floor() as i64, warming)),
+        load_memory: felt / nutrient,
         mixing: (1.0 - 0.07 * warming.max(0.0)).max(0.45),
         bosphorus: 1.0,
         rim,
@@ -393,5 +412,19 @@ mod tests {
         assert!((record / formula - 1.0).abs() < 0.03, "{record} {formula}");
         let next = timeline_params(TimelinePath::Middle, 2020.5, 1.0).cold_formed.unwrap();
         assert!((0.2..0.5).contains(&next), "after the record {next}");
+    }
+
+    #[test]
+    fn open_sea_lags_behind_the_river_load() {
+        let at = |year: f64| timeline_params(TimelinePath::Middle, year, 1.0);
+        assert!((at(1950.0).load_memory - 1.0).abs() < 1e-9);
+        assert!(at(1980.0).load_memory < 0.9, "the open sea is late on the way up");
+        // Plankton biomass and CIL nitrogen fell by a smaller part than they
+        // had risen: ln(late / early) / ln(peak / early) = 0.66 and 0.69.
+        let mean = |a: i64, b: i64| (a..=b).map(|y| at(y as f64 + 0.5))
+            .map(|p| p.nutrient * p.load_memory).sum::<f64>() / (b - a + 1) as f64;
+        let (early, peak, late) = (mean(1969, 1983), mean(1984, 1995), mean(1996, 2008));
+        let kept = (late / early).ln() / (peak / early).ln();
+        assert!((0.6..0.8).contains(&kept), "{early} {peak} {late}: {kept}");
     }
 }

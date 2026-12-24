@@ -45,10 +45,14 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// there, mmol C/m2/yr at today's river load, with its e-folding depth, m.
 /// Sinking particles alone use up too little oxygen in the upper oxycline;
 /// carbon-rich dissolved matter explains the rest (Konovalov et al. 2006).
-/// It follows the river load, which tripled from the 1960s to the 1980s
-/// like the open-sea primary production (Konovalov & Murray 2001).
-/// (Amount and depth calibrated on the 1955-2015 oxygen record, D86.)
-const DISSOLVED_CARBON: f64 = 2500.0;
+/// (Amount and depth calibrated on the 1955-2021 oxygen record, D86, D87.)
+const DISSOLVED_CARBON: f64 = 3500.0;
+/// The open sea answers more than in proportion to the load: from the 1970s
+/// to the late 1980s the load it feels rose 1.5 times, but plankton biomass
+/// 6 times and the nitrogen of the Cold Intermediate Layer 2.8 times
+/// (Mikaelyan et al. 2013). Production only tripled from the 1960s
+/// (Konovalov & Murray 2001), so the exponent stays at the low end.
+const OPEN_SEA_RESPONSE: f64 = 1.5;
 const DISSOLVED_REACH_M: f64 = 20.0;
 const DISSOLVED_TOP_M: f64 = 45.0;
 
@@ -78,6 +82,10 @@ fn p_quota(po4: f64) -> f64 { (6.0e-3 + 6.9e-3 * po4).min(2.0 * P_PER_C) }
 /// Effective nutrient load seen by each column: a weak Rim Current
 /// traps Danube nutrients on the shelf; a strong one exports them.
 pub fn nut_shelf(p: &Params) -> f64 { p.nutrient * (1.25 - 0.25 * p.rim).max(0.35) }
+/// Load that sets the oxygen use of the open sea: late and steeper than linear.
+fn open_sea_load(p: &Params) -> f64 {
+    nut_basin(p) / p.nutrient.max(1e-9) * (p.nutrient * p.load_memory).powf(OPEN_SEA_RESPONSE)
+}
 pub fn nut_basin(p: &Params) -> f64 { p.nutrient * (0.8 + 0.25 * p.rim) }
 
 fn clamp_nonnegative(col: &mut Column) {
@@ -132,7 +140,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     }
 
     if !shelf {
-        respire_dissolved(col, DISSOLVED_CARBON * load * p.production_scale
+        respire_dissolved(col, DISSOLVED_CARBON * open_sea_load(p) * p.production_scale
                           * (0.8 + 0.87 * f.decay), dt);
     }
 
