@@ -5,8 +5,8 @@
 //! ~9.0 ka BP (initial marine inflow; Soulet et al. 2011), salinising
 //! the deep basin over millennia; water-column anoxia and sapropel
 //! (Unit II) deposition begin ~7.5-7.8 ka BP (Arthur & Dean 1998),
-//! and surface salinity passes ~11 (Emiliania huxleyi blooms, Unit I)
-//! in the late Holocene.
+//! and surface salinity nears today's value about 4 ka BP, before the
+//! coccolith ooze (Emiliania huxleyi, Unit I) begins.
 //!
 //! Two reconnection styles are offered: gradual (inflow ramps up
 //! over ~2 kyr, peaking during basin filling) and catastrophic
@@ -79,19 +79,18 @@ pub fn paleo_params(bp: f64, catastrophic: bool, inflow_scale: f64) -> Params {
     let mixing = interp(&[(10000.0, 2.6), (9000.0, 2.4), (8000.0, 1.5),
                           (7000.0, 1.05), (0.0, 1.0)], bp);
     let co2_ppm = interp(&[(10000.0, 265.0), (6000.0, 275.0), (0.0, 280.0)], bp);
-    // Surface salinity lags deep salinisation: lake ~1.5, passing
-    // ~11 in the late Holocene (E. huxleyi / Unit I), modern 18.1.
-    // The 18.1 is reached by 2.2 ka: deep salinity can only follow the
-    // surface through plume entrainment, some 2 kyr behind, so a later
-    // rise would leave today's deep water far too fresh.
+    // Surface salinity lags deep salinisation: lake ~1.5, near today's
+    // value by ~4.1 ka (dinocyst record, Mertens et al. 2012). Deep
+    // salinity follows the surface some 2 kyr later, through plume
+    // entrainment.
     let surface_sal = if catastrophic {
         interp(&[(10000.0, 1.5), (7650.0, 1.6), (7500.0, 5.0),
                  (6500.0, 8.0), (5500.0, 10.0),
-                 (4200.0, 13.5), (3200.0, 16.5), (2200.0, 18.1), (0.0, 18.1)], bp)
+                 (5100.0, 13.5), (4100.0, 16.5), (3100.0, 18.1), (0.0, 18.1)], bp)
     } else {
         interp(&[(10000.0, 1.5), (9000.0, 1.8), (8000.0, 3.5),
                  (7000.0, 6.0), (5500.0, 9.5),
-                 (4200.0, 13.5), (3200.0, 16.5), (2200.0, 18.1), (0.0, 18.1)], bp)
+                 (5100.0, 13.5), (4100.0, 16.5), (3100.0, 18.1), (0.0, 18.1)], bp)
     };
     // The lake is weakly stratified and ventilates deeply; interior
     // diffusivity collapses as the halocline establishes.
@@ -174,7 +173,7 @@ fn run_paleo_inner(catastrophic: bool, inflow_scale: f64,
                 // spikes are discounted by low anoxic fraction and
                 // oxygenated bottom water (sapropel needs both
                 // production AND preservation).
-                burial_index: export_mean / 250.0
+                burial_index: export_mean / 340.0
                     * (0.05 + 0.95 * d.anoxic_volume_fraction.powi(2)),
                 surface_ph: d.surface_ph,
                 deep_mn2: d.deep_mn2,

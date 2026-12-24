@@ -194,15 +194,15 @@ fn paleo_holocene_reconnection() {
     let onset = onset.expect("anoxia establishes");
     assert!((6500.0..8500.0).contains(&onset), "onset {onset} BP");
     let last = samples.last().unwrap();
-    assert!(last.deep_sal > 21.0 && last.bottom_h2s > 200.0);
+    assert!(last.deep_sal > 21.9 && last.bottom_h2s > 200.0);
     assert!(samples[0].bottom_h2s < 20.0, "lake starts non-euxinic");
     // The deep phosphate store builds up and the chemocline ends near
     // today's depth. (It sank to 201 m while the store stayed at ~1.)
-    assert!((120.0..190.0).contains(&last.chemocline_m), "chemocline {}", last.chemocline_m);
+    assert!((130.0..172.0).contains(&last.chemocline_m), "chemocline {}", last.chemocline_m);
     let b = &m.basin;
     let po4 = b.po4.iter().zip(&b.grid.dz).map(|(c, dz)| c * dz).sum::<f64>()
         / b.grid.dz.iter().sum::<f64>();
-    assert!((3.0..9.0).contains(&po4), "mean PO4 {po4}");
+    assert!((5.0..9.0).contains(&po4), "mean PO4 {po4}");
 }
 
 #[test]
@@ -254,7 +254,7 @@ fn section_transect_sane() {
     // Shelf nodes oxygenated at bottom, basin centre sulfidic.
     assert!(d[0].1 > 60.0, "Danube shelf O2 {}", d[0].1);
     assert!(d[4].2 > 200.0, "centre H2S {}", d[4].2);
-    assert!((80.0..200.0).contains(&d[4].0), "centre chemocline {}", d[4].0);
+    assert!((120.0..200.0).contains(&d[4].0), "centre chemocline {}", d[4].0);
     // No tracer explosions anywhere.
     for node in &sec.nodes {
         assert!(node.col.sal.iter().all(|&v| (0.0..40.0).contains(&v)));
@@ -362,6 +362,24 @@ fn report_contains_diag_and_scenario() {
     let md = report_markdown(&d);
     assert!(md.contains("| Chemocline depth |"));
     assert!(md.contains("history matching is opt-in only"));
+}
+
+/// Constant modern forcing must hold the modern redoxcline: a run's
+/// result should not depend on how long it lasts.
+#[test]
+fn modern_redoxcline_holds_for_a_thousand_years() {
+    let mut m = Model::new(Params::default());
+    m.dt = 5.0 / 365.25;
+    let mut last = 0.0;
+    for until in [100.7, 300.7, 1000.7] {
+        m.run_years(until - last);
+        last = until;
+        let d = Diagnostics::of(&m);
+        assert!((135.0..=165.0).contains(&d.chemocline_m), "{until}: chemocline {}", d.chemocline_m);
+        assert!((16.0..=36.0).contains(&d.suboxic_thickness_m), "{until}: suboxic {}", d.suboxic_thickness_m);
+    }
+    let po4 = m.basin.grid.interp(&m.basin.po4, 150.0);
+    assert!((3.0..7.5).contains(&po4), "PO4 at 150 m {po4}");
 }
 
 /// The deep column must keep its observed vertical gradient instead of

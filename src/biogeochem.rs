@@ -15,13 +15,21 @@ const P_PER_C: f64 = 1.0 / 106.0;
 /// Molar N:P of river and atmospheric input (Danube DIN:DIP is well
 /// above Redfield since phosphate-free detergents).
 const RIVER_N_PER_P: f64 = 20.0;
+/// Phosphate released by river particles once they meet salt water, spread
+/// over the basin, mmol/m2/yr. It comes from rock weathering, so it does not
+/// follow the nutrient slider. (Calibrated; all river phosphorus together is
+/// about 3 mmol/m2/yr, Dijkstra et al. 2014.)
+const RIVER_PARTICLE_P: f64 = 0.6;
+/// Peak uptake rate of phosphate by sinking Mn/Fe oxides, 1/yr. (Calibrated;
+/// a faster rate piles phosphate up right below the chemocline.)
+const OXIDE_P_UPTAKE: f64 = 0.022;
 /// Sinking speed of MnO2 aggregates and Fe oxides, m/yr.
 const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
 /// Strength of the particle layer at the pycnocline, and the depth above
 /// which it takes its carbon. Deeper water gets the plain Martin flux.
-const PYCNOCLINE_BUMP: f64 = 6.0;
-const BUMP_REACH_M: f64 = 250.0;
+const PYCNOCLINE_BUMP: f64 = 9.0;
+const BUMP_REACH_M: f64 = 450.0;
 /// Share of the phosphate carried by Mn/Fe oxides that comes back when
 /// they dissolve in sulfidic water. (Calibrated; each percent less costs
 /// the deep store about 0.13 mmol/m2 every year.)
@@ -82,6 +90,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     } * load; // mmol/m2/yr
     col.no3[0] += dt * n_input / dz0;
     col.po4[0] += dt * n_input / dz0 / RIVER_N_PER_P;
+    if !shelf { col.po4[0] += dt * RIVER_PARTICLE_P * f.danube / dz0; }
     if shelf {
         // Danube water is alkalinity-rich (the reason Black Sea TA
         // is ~1.5x oceanic) and carries dissolved Mn/Fe.
@@ -254,7 +263,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         let eo6 = eo.powi(5);
 
         // --- Nitrification: NH4 + 2 O2 -> NO3 (suboxic-layer sink) ---
-        let nit = 1.6 * col.nh4[i] * (col.o2[i] / (col.o2[i] + 8.0));
+        let nit = 0.75 * col.nh4[i] * (col.o2[i] / (col.o2[i] + 8.0));
         let nit = nit.min(col.nh4[i] / dt).min(col.o2[i] / (2.0 * dt));
         col.nh4[i] -= nit * dt;
         col.no3[i] += nit * dt;
@@ -448,10 +457,12 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     } else {
         // Abyssal sediment: slow sulfide/ammonium/Mn source and
         // CaCO3 dissolution below the lysocline (DIC + 2x alkalinity).
-        col.ch4[last] += dt * 4.0 * load * p.sediment_scale; // methanogenesis
-        col.h2s[last] += dt * 1.0 * load * p.sediment_scale
+        // The mud holds centuries of carbon, so its fluxes do not follow
+        // this year's river load.
+        col.ch4[last] += dt * 4.0 * p.sediment_scale; // methanogenesis
+        col.h2s[last] += dt * 1.2 * p.sediment_scale
             * (col.sal[last] / 12.0).min(1.0).powi(2);
-        col.nh4[last] += dt * 0.2;
+        col.nh4[last] += dt * 0.3;
         col.mn2[last] += dt * 0.35 * p.sediment_scale;
         col.fe2[last] += dt * 0.06 * p.sediment_scale;
         col.dic[last] += dt * 3.0 * p.sediment_scale;
@@ -488,7 +499,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // Below the sulfide onset the oxides dissolve instead.
         if i >= top { continue; }
         let oxides = col.mno2[i] + col.feox[i];
-        let scav = dt * 0.15 * (oxides / (oxides + 0.002)) * col.po4[i];
+        let scav = dt * OXIDE_P_UPTAKE * (oxides / (oxides + 0.002)) * col.po4[i];
         col.po4[i] -= scav;
         scavenged += scav * col.grid.dz[i];
     }

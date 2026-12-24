@@ -100,6 +100,7 @@ impl Section {
             let kz = physics::kz_interfaces(col, &f, &p, kind);
             physics::diffuse_all(col, &kz, dt);
             physics::convective_adjustment(col);
+            if kind == ColumnKind::Basin { physics::eddy_ventilation(col, &p, dt); }
         });
         self.lateral_exchange(dt);
         // NOTE: prescribed advection was removed after testing: a

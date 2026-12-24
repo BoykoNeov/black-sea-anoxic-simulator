@@ -1008,3 +1008,23 @@ layer 106 m, eddy width 15 m); the cost is a thinner suboxic layer after
 1,000 constant modern years (11 m instead of 17).
 Making the plume sink sooner, to salt the deep water faster, was tried
 and dropped: it put the chemocline at 220 m.
+
+## D84 — One steady state for the modern and the 10,000-year run (v0.50.0)
+With constant modern forcing the chemocline moved 158 -> 126 m between
+years 300 and 1,000, while the paleo run ended at 175 m. Same causes:
+phosphate piled up below the chemocline and leaked out of the basin, and
+sulfide moved from 1,000 m up to 200-300 m. Settings were fitted to both
+runs at once (modern years 60-2,000 and the present end of the paleo run).
+- The deep mud's sulfide and methane no longer follow this year's river
+  load. That coupling alone split the two runs' bottom H2S by 120 umol/kg.
+- River particles supply phosphate independent of the nutrient slider.
+- Oxides take up phosphate more slowly; nitrification is slower; Kz below
+  the CIL is 2.5e-6 m2/s (1-4e-6 observed); more of the plume passes the
+  halocline and its deep limb arrives without oxygen.
+- Paleo surface salinity nears today's value at 4.1 ka (Mertens et al.
+  2012), 900 years earlier. The core's Unit I now starts when the surface
+  is as salty as today, not at 11, and lands at 3.4 ka (~3 ka observed).
+Rejected: raising past river nutrients by half. It fitted slightly better
+but put the preindustrial load above today's.
+The 2-D section, map and ring lacked the eddy oxygen supply; they now
+share it, and the section domes at 155 m instead of 90 m.

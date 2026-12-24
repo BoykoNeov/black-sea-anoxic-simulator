@@ -82,6 +82,7 @@ impl Ring {
         let kz = physics::kz_interfaces(&self.centre, &f, &p, ColumnKind::Basin);
         physics::diffuse_all(&mut self.centre, &kz, dt);
         physics::convective_adjustment(&mut self.centre);
+        physics::eddy_ventilation(&mut self.centre, &p, dt);
 
         // Alongshore exchange between ring neighbours (diffusive, the
         // same strength in both directions).

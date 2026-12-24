@@ -7,8 +7,8 @@
 //! lamination, apparent radiocarbon age with reservoir offset).
 //! The three classic Black Sea units should emerge: Unit III
 //! lacustrine, Unit II sapropel (anoxic, laminated, TOC-rich),
-//! Unit I coccolith ooze (Emiliania huxleyi after surface
-//! salinity passes ~11, late Holocene).
+//! Unit I coccolith ooze (Emiliania huxleyi, once surface salinity
+//! is close to today's, late Holocene).
 //!
 //! Stylised transfer functions from model state to proxies;
 //! sedimentation/compaction parameters are user controls with
@@ -76,9 +76,9 @@ pub struct CoreRun {
 const BRACKISH: f64 = 4.5;
 
 fn proxies(s: &PaleoSample) -> (f64, f64, f64, f64, f64) {
-    // CaCO3: coccolith production switches on as surface salinity
-    // passes ~11 (E. huxleyi), diluted by sapropel TOC.
-    let ehux = ((s.surface_sal - 10.0) / 4.0).clamp(0.0, 1.0);
+    // CaCO3: E. huxleyi tolerates a salinity of ~11, but the ooze of
+    // Unit I began only ~3 ka BP, once the surface was as salty as today.
+    let ehux = ((s.surface_sal - 17.0) / 1.0).clamp(0.0, 1.0);
     // TOC: burial index (modern ~1, sapropel peak ~2) mapped to wt%:
     // modern deep-basin TOC ~1-3%, sapropel 5-15%. Coccolith
     // carbonate dilutes the organic carbon of Unit I by about half.

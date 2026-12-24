@@ -46,7 +46,7 @@ pub fn kz_interfaces(col: &Column, f: &Forcing, p: &Params, kind: ColumnKind) ->
             let cap = 1.0 - 0.96 * f.summer * shape.thermocline[i];
             (1.2e-6 + 7.0e-6 * shape.shelf_kz[i]) * cap
         } else {
-            (0.8e-6 + 3.9e-5 * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / 3.0e-5)
+            (2.5e-6 + 3.9e-5 * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / 3.0e-5)
         };
         k *= p.kz_scale; // ensemble uncertainty on interior mixing
         if z < mld {
@@ -216,21 +216,17 @@ pub fn hydraulic_factor(p: &Params) -> f64 {
 const MED_INFLOW_M_YR: f64 = 0.71;
 /// Share of the inflow that gets through the permanent halocline; the
 /// rest mixes away in the upper layer. (Calibrated.)
-const BELOW_HALOCLINE: f64 = 0.53;
+const BELOW_HALOCLINE: f64 = 0.79;
 /// Dilution of the densest, deepest-reaching plume water today.
 /// (Calibrated; it fixes the deep salinity near 22.3.)
-const MIN_DILUTION: f64 = 4.75;
+const MIN_DILUTION: f64 = 4.37;
 /// Share of the plume volume in the deep limb, below 300 m. (Calibrated;
 /// a larger share shoals the chemocline over centuries.)
-const DEEP_SHARE: f64 = 0.28;
+const DEEP_SHARE: f64 = 0.29;
 /// The least diluted water runs deepest: the Mediterranean share of the
 /// deep limb is lower by this fraction at its top than at the bed. Water
 /// detrained higher up is then never denser than the water below it.
 const DEEP_LIMB_SPREAD: f64 = 0.04;
-/// Oxygen left in the deep limb after its descent through sulfidic water.
-/// (Calibrated; more would burn off the sulfide at 400-800 m that holds
-/// the chemocline up over millennia.)
-const DEEP_O2_KEPT: f64 = 0.2;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline.)
 const PERIPHERAL_RATE: f64 = 1.75;
@@ -289,7 +285,9 @@ pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
         let q = upper + deep;
         if q > 0.0 {
             inj[i] = (q, (upper * neutral + deep * m_deep) / q);
-            o2_kept[i] = (upper + deep * DEEP_O2_KEPT) / q;
+            // The deep limb loses its oxygen on the way down through
+            // sulfidic water.
+            o2_kept[i] = upper / q;
             entrained += q * (1.0 - inj[i].1);
         }
     }
@@ -316,11 +314,15 @@ pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
 /// basin loses, scaled by the shelf:basin layer-volume ratio.
 pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64) {
     exchange_columns(shelf, basin, p, dt, 0.18, 1.0);
-    // Peripheral ventilation: Rim-Current eddies and anticyclones
-    // inject oxygenated CIL/shelf water laterally into the basin
-    // interior just below the CIL, 50-90 m (observed O2 intrusions in the suboxic
-    // zone, Glazer et al. 2006). Without a lateral O2 source, a
-    // correctly sharp halocline starves the oxycline.
+    eddy_ventilation(basin, p, dt);
+}
+
+/// Peripheral ventilation: Rim-Current eddies and anticyclones inject
+/// oxygenated CIL/shelf water laterally into the basin interior just
+/// below the CIL, 55-90 m (observed O2 intrusions in the suboxic zone,
+/// Glazer et al. 2006). Without a lateral O2 source, a correctly sharp
+/// halocline starves the oxycline.
+pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
     for i in 0..basin.grid.n() {
         let rate = p.rim * PERIPHERAL_RATE * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }
