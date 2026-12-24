@@ -1028,3 +1028,22 @@ Rejected: raising past river nutrients by half. It fitted slightly better
 but put the preindustrial load above today's.
 The 2-D section, map and ring lacked the eddy oxygen supply; they now
 share it, and the section domes at 155 m instead of 90 m.
+
+## D85 — Warm winters bring less oxygen down (v0.51.0)
+At +3 C the chemocline moved by 1 m on warming alone and the oxygen stock
+of the timeline stayed flat from 1955 to 2015, where measurements show a
+fall of 44% (Capet et al. 2016). The eddy source below the CIL supplied
+water at 245 umol/kg at a constant rate, however little cold water the
+winters formed. The rate now follows the mean winter heat deficit against
+8.35 C over winters that vary by 1.3 C (the spread the variable-weather
+years already use); nothing changes at zero warming.
+- A share of 30% is independent of winter, for the Rim Current eddies and
+  slope exchange. Without it sulfide reaches 65-80 m within decades, which
+  no source supports. The number is a judgement; see PHYSICS for its effect.
+- Not done: tuning the response until it reproduces the full 1955-2015
+  loss. That needs the open-basin eutrophication signal and the cold
+  1985-1998 regime, which the smooth forcing does not contain.
+- `mixing` still leaves this source alone, or the scenarios that lower
+  mixing along with warming would count the same effect twice.
+Also corrected: page figures left over from before v0.50 (plume areas,
+base of Unit I, game score) and the Kz formula in PHYSICS.

@@ -1,7 +1,7 @@
 ; Inno Setup script (D71): packages CLI + localhost GUI exes.
 ; Build on Windows: iscc installer\black-sea.iss
 #define AppName "Black Sea Anoxic Simulator"
-#define AppVersion "0.50.0"
+#define AppVersion "0.51.0"
 [Setup]
 AppName={#AppName}
 AppVersion={#AppVersion}

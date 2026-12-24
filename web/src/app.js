@@ -961,7 +961,7 @@ const STORY=[
  ['Antiquity to today','The museum','sec-wrecks','Shipworm cannot live without oxygen. Ships that sank below the chemocline still stand with their masts, while those on the shelf have vanished.','Wood survives only below the bend in the curve.',modern],
  ['1970 to 1990','The dead zone','sec-history','Fertiliser and wastewater nearly doubled the nutrient load. The northwestern shelf lost its oxygen, a comb jelly took over, and the anchovy fishery collapsed.','The marker stands at 1990.',()=>{ loadTimeline('middle'); setYear(1990); }],
  ['1990 to 2025','Partial recovery','sec-map','Loads fell after 1989 and the shelf breathed again within years. The deep hardly noticed, and the Bulgarian coast never went as far as the shelf.','Varna is selected; click other places to compare.',()=>{ modern(); runPlace(2); }],
- ['2025 to 2100','Three futures','sec-history','How much oxygen the shelf has at the end of the century depends on nutrients first and warming second. The deep sulfide and the wrecks stay much as they are.','Compare the three lines.',()=>runComparison()]];
+ ['2025 to 2100','Three futures','sec-history','How much oxygen the shelf has at the end of the century depends on nutrients first and warming second. Warm winters also bring less oxygen down, so the boundary to the sulfide rises. The wrecks stay as they are.','Compare the three lines.',()=>runComparison()]];
 let storyAt=-1;
 STORY.forEach((c,i)=>$('storyDots').appendChild(button(i+1,c[1],()=>story(i))));
 function story(i){ storyAt=i; const c=STORY[i]; $('story').hidden=false; tourClose(); setText('storyEra',c[0]); setText('storyCount','Chapter '+(i+1)+' of '+STORY.length); setText('storyTitle',c[1]); setText('storyText',c[3]); setText('storyHint','Look for: '+c[4]);

@@ -28,7 +28,7 @@ Time step 2 days, operator-split: surface forcing → Bosphorus plume
   the Cold Intermediate Layer, 1–4×10^-6 m2/s below it, suppressed
   where N2 is large:
 
-      Kz = (0.8e-6 + 3.9e-5 cil(z)) / (1 + N2/3e-5)   [m2/s]
+      Kz = (2.5e-6 + 3.9e-5 cil(z)) / (1 + N2/3e-5)   [m2/s]
 
   plus a large Kz inside the seasonal mixed layer and a small
   Rim-eddy term across the chemocline; `cil(z)` is a tabulated decay
@@ -127,7 +127,7 @@ After 300 modern years: surface pH 8.18 (observed ~8.2), surface
 pCO2 ~490 uatm (supersaturated, as observed), deep DIC 4081 /
 TA 4510 umol/kg (observed ~4100 / ~4400), deep in-situ pH 7.81
 (literature ~7.45 is at 25 C on the seawater scale). Surface pH
-in 2100: Recovery 8.28, Middle 8.16, Fossil 8.03.
+in September 2099: Recovery 8.17, Middle 8.07, Fossil 7.96.
 
 ## Rim Current / eddies
 
@@ -138,6 +138,42 @@ them offshore and spreads Cold Intermediate Layer water basin-wide.
 Eddies also renew oxygen just below the Cold Intermediate Layer
 (72 ± 15 m); none is added deeper, which gives the steep oxycline at
 80–110 m and leaves room for the suboxic layer.
+
+## Warming response
+
+Winter cooling is what carries most of that oxygen down, so the eddy
+renewal follows the cold water formed per winter (`cold_water_formation`):
+the mean winter heat deficit of surface water against 8.35 °C, the CIL
+limit of Capet et al. (2020), over winters that vary by ±1.3 °C. It is 1
+today, 0.48 at +1 °C and 0.05 at +3 °C. 30% of the renewal does not
+depend on winter. Warming alone, 60 years:
+
+| Warming | Cold formed | O2 stock, mol/m2 | O2 = 20 at | Chemocline |
+|---|---|---|---|---|
+| -1 °C | 1.64 | 27.9 | 121 m | 156 m |
+| 0 | 1.00 | 26.7 | 116 m | 153 m |
+| +1 °C | 0.48 | 25.2 | 110 m | 146 m |
+| +2 °C | 0.17 | 23.7 | 104 m | 127 m |
+| +3 °C | 0.05 | 22.7 | 101 m | 119 m |
+| +4 °C | 0.01 | 22.1 | 99 m | 116 m |
+
+The 30% is a judgement; with 10, 20 and 40% the chemocline at +3 °C is at
+98, 110 and 127 m. Against published work:
+
+- Agrees: warmer winters mean less CIL and less oxygen (Capet et al. 2016,
+  2020). The oxygen limit rises first and the sulfide onset follows
+  decades later, so the suboxic layer widens before it narrows; the
+  widening by its upper boundary is observed (Konovalov & Murray 2001).
+  The CIL is gone by mid-century on the fossil path; a 5 km model loses it
+  after 2040 under RCP8.5 (Ilicak & Tutak, EGU26-2209).
+- Too weak: from 1955 to 2015 the stock fell from 27 to 15 mol/m2 and
+  O2 penetration from 140 to 90 m (Capet et al. 2016); the timeline gives
+  27.7 to 26.8 and no shoaling. CIL cold content fell from 191 to 60 MJ/m2
+  (Capet et al. 2020); here from 121 to 19. The model settles from its
+  1950 start during the same decades, and has no eutrophication signal in
+  the open basin of the size observed.
+- Unknown: no published projection of the chemocline was found, so the
+  depth on the fossil path (123 m in 2099) has nothing to be tested against.
 
 ## Validation anchors (modern, 300-year spin-up)
 
@@ -159,8 +195,9 @@ Eddies also renew oxygen just below the Cold Intermediate Layer
 
 Scenario sanity (60 years): 1970s eutrophication takes September
 shelf-bottom O2 to 3 and the coast to 62; pre-industrial keeps the
-shelf at 210; warming +3 °C suffocates the shelf (5) and moves the
-chemocline from 153 to 149 m. Eutrophication lifts it to 132 m.
+shelf at 211; the "warming +3 °C" scenario (with 20% more nutrients and
+weaker mixing) suffocates the shelf (4) and lifts the chemocline from 153
+to 116 m. Eutrophication lifts it to 132 m.
 
 ## Parameter ensembles / uncertainty
 
@@ -193,14 +230,14 @@ could plausible parameter choices move the answer", not as confidence
 intervals.
 
 Reference results (seed 42, September 2099 shelf-bottom O2):
-Recovery (48 members) median 158, p10-p90 31-218 umol/kg, 15% hypoxic;
-Middle road (64) median 27, 2-133, 61% hypoxic; Fossil & fertiliser
-(48) median 1, 0-9, 96% hypoxic. The futures separate cleanly despite
+Recovery (48 members) median 156, p10-p90 30-217 umol/kg, 15% hypoxic;
+Middle road (64) median 25, 1-129, 66% hypoxic; Fossil & fertiliser
+(48) median 1, 0-7, 96% hypoxic. Median chemocline: 165, 152 and 120 m. The futures separate cleanly despite
 parameter uncertainty. On the Middle road, chemocline depth follows the
-Rim Current (Spearman rho +0.51), then the Martin exponent (-0.38) and
-nutrient load (-0.35); shelf O2 follows sediment fluxes (-0.68), mixing
-(+0.39), Rim exchange (+0.37) and Kz (+0.36), with nutrient-load uncertainty
-weak (-0.24) because the shelf is already near the hypoxia floor.
+Rim Current (Spearman rho +0.60), then the Martin exponent (-0.40) and
+nutrient load (-0.31); shelf O2 follows sediment fluxes (-0.67), mixing
+(+0.41), Rim exchange (+0.38) and Kz (+0.36), with nutrient-load uncertainty
+weak (-0.22) because the shelf is already near the hypoxia floor.
 
 ## History matching (optional constraint)
 
@@ -239,7 +276,7 @@ remains the default everywhere; history matching is opt-in.
   260 umol/kg, and NO3 near 90 m is a little high (~10 against 8).
 - The paleo run ends with a mean PO4 of 6.0 umol/kg (7–8 observed), deep
   NH4 near 105 but only ~50 at 500 m (80 observed), and a chemocline at
-  159 m. Its lake-mud phosphate store is an assumption.
+  160 m. Its lake-mud phosphate store is an assumption.
 - Deep H2S inventory responds on millennial timescales; 150-year
   timeline runs show its direction, not its equilibrium.
 
@@ -259,14 +296,14 @@ cannot go euxinic. The catastrophic variant seals the lake until a
 7.6 ka flood pulse (Ryan hypothesis).
 
 Results (gradual): deep salinity 3.5 -> 22.2, chemocline ~105 m at
-6 ka and 159 m at the end, bottom H2S passes 300 umol/kg around
+6 ka and 160 m at the end, bottom H2S passes 300 umol/kg around
 6 ka and ends at 431, sapropel burial proxy peaks at ~2.3 near 7.0 ka
 against 1.2 at present. The lake mud starts with 12 mol/m2 of iron-bound
 phosphate, about a metre of sediment at 15 umol/g (total P measured in
 Black Sea mud is ~18), and releases most of it. Sustained anoxia starts
 at ~7,650 BP (gradual) or ~7,500 BP (flood), against ~7.5-7.8 ka observed (Arthur & Dean
 1998). In the synthetic core Unit II starts at ~7,550 BP, but Unit I
-at ~3,400 BP, close to the ~3 ka of real cores. Deep pH ends too
+at ~3,350 BP, close to the ~3 ka of real cores. Deep pH ends too
 high (~8.5) because deep DIC is still catching up. Forcing shapes are
 stylised; treat onset agreement as encouraging, not proof.
 

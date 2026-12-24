@@ -98,7 +98,7 @@
 </section>
 <section class="pane" id="sec-history" data-group="explore" data-nav="1950–2100" hidden>
   <h2 tabindex="-1">History and three futures, 1950–2100</h2>
-  <p class="intro">Danube nutrient loads rose to 1.85 times today’s by 1988 and fell after 1989, and the comb jelly <i>Mnemiopsis</i> broke out. From 2025 the three paths differ in nutrient load, warming and CO₂. By 2099 September shelf oxygen is about 170 µmol/kg on the recovery path, 21 on the middle road and near zero on the fossil path, while the chemocline hardly moves.</p>
+  <p class="intro">Danube nutrient loads rose to 1.85 times today’s by 1988 and fell after 1989, and the comb jelly <i>Mnemiopsis</i> broke out. From 2025 the three paths differ in nutrient load, warming and CO₂. By 2099 September shelf oxygen is about 170 µmol/kg on the recovery path, 18 on the middle road and near zero on the fossil path. Warm winters also carry less oxygen down: the chemocline stays near 165 m on the recovery path but rises to 155 m on the middle road and 123 m on the fossil path.</p>
   <div class="panel" id="panel-history">
     <div class="bar"><span id="timeline" class="seg"></span>
       <button id="cmpBtn" class="run">Compare all three</button></div>
@@ -106,7 +106,7 @@
     <div id="tlReadout" class="status" aria-live="polite">Choose a path to run 1950–2100.</div>
     <canvas id="hist" width="1000" height="300" role="img" aria-label="Nutrient load, shelf oxygen and chemocline depth, 1950 to 2100"></canvas>
     <div id="compare" hidden><h3>The three futures side by side</h3><canvas id="cmpChart" width="1000" height="360" role="img" aria-label="Shelf oxygen and chemocline depth in the three futures"></canvas><div id="cmpTable" class="scroll"></div></div>
-    <details class="about"><summary>Method and limits</summary><p>The nutrient history follows published Danube loads (Mee et al. 2005). The futures are illustrative, not predictions. The Rim Current setting of “The sea now” applies here too. Before 2025 the paths are identical.</p></details>
+    <details class="about"><summary>Method and limits</summary><p>The nutrient history follows published Danube loads (Mee et al. 2005). The futures are illustrative, not predictions. The measured oxygen loss of 1955–2015 is much larger than the model’s (see Method and validation). The Rim Current setting of “The sea now” applies here too. Before 2025 the paths are identical.</p></details>
   </div>
 </section>
 <section class="pane" id="sec-section" data-group="explore" data-nav="Section" hidden>
@@ -181,7 +181,7 @@
 </section>
 <section class="pane" id="sec-hysteresis" data-group="physics" data-nav="Tipping points" hidden>
   <h2 tabindex="-1">Is recovery the reverse of collapse?</h2>
-  <p class="intro">Raise the nutrient load step by step, then lower it again. The shelf retraces its path almost exactly: hypoxia starts at 1.28 times today’s load and ends at 1.26. The chemocline keeps a memory of about 4 m, stored as sulfide in the deep water.</p>
+  <p class="intro">Raise the nutrient load step by step, then lower it again. The shelf retraces its path almost exactly: hypoxia starts at 1.28 times today’s load and ends at 1.26. The chemocline keeps a memory of about 4 m, stored as sulfide in the deep water, and about 7 m when warming is the driver.</p>
   <div class="panel" id="panel-hysteresis">
     <div class="bar"><span class="grp"><span class="lab">Driver</span><span id="hyDriver" class="seg"></span></span>
       <button id="hyRun" class="run" title="About 220 model years">Run ramp</button>
@@ -345,7 +345,7 @@
 </section>
 <section class="pane" id="sec-plume" data-group="coasts" data-nav="Dead zone by month" hidden>
   <h2 tabindex="-1">The dead zone through the year</h2>
-  <p class="intro">The spring flood of the Danube feeds blooms, and the dead zone peaks in July and August. At the 1990 load the peak is about 37,900 km² (about 40,000 observed) with six months a year above 10,000 km². At today’s load it stays near 6,400 km², one grid cell.</p>
+  <p class="intro">The spring flood of the Danube feeds blooms, and the dead zone peaks in July and August. At the 1990 load the peak is about 43,100 km² (about 40,000 observed) with six months a year above 10,000 km². At today’s load it stays below 6,400 km², one grid cell.</p>
   <div class="panel" id="panel-plume">
     <div class="controls" id="plumeControls"></div>
     <div class="bar"><span class="grp"><span class="lab">Load</span><span id="plumePresets" class="seg"></span></span>
@@ -434,7 +434,7 @@
 </section>
 <section class="pane" id="sec-sedcore" data-group="past" data-nav="Sediment core" hidden>
   <h2 tabindex="-1">A sediment core from the model</h2>
-  <p class="intro">The history as a geologist would pull it up: grey lake mud (Unit III), dark laminated sapropel (Unit II) and pale ooze (Unit I). The model puts the base of Unit II at about 7,550 years, close to real cores, but starts Unit I near 4,600 years, earlier than the roughly 3,000 found in cores.</p>
+  <p class="intro">The history as a geologist would pull it up: grey lake mud (Unit III), dark laminated sapropel (Unit II) and pale ooze (Unit I). The model puts the base of Unit II at about 7,550 years, close to real cores, but starts Unit I near 3,350 years, against roughly 3,000 found in cores.</p>
   <div class="panel" id="panel-sedcore">
     <div class="bar"><span class="grp"><span class="lab">Reconnection</span><span id="sedCoreModes" class="seg"></span></span>
       <button id="sedCoreRun" class="run" title="Builds the core from the 10,000-year run">Run core</button></div>
@@ -454,7 +454,7 @@
 </section>
 <section class="pane" id="sec-floodtest" data-group="past" data-nav="Flood test" hidden>
   <h2 tabindex="-1">Flood or gradual inflow: can a core tell?</h2>
-  <p class="intro">Both histories written into a core. The dates barely differ (7,550 and 7,450 years). Organic carbon rises over 13 cm to a peak of 13.0 % with gradual inflow, and over 14 cm to 9.7 % after a flood, so a sharp boundary is no proof of a flood here. Burrowing animals blur both.</p>
+  <p class="intro">Both histories written into a core. The dates barely differ (7,550 and 7,450 years). Organic carbon rises over 13 cm to a peak of 13.0 % with gradual inflow, and over 37 cm to 9.7 % after a flood, so a sharp boundary is no proof of a flood here. Burrowing animals blur both.</p>
   <div class="panel" id="panel-floodtest">
     <div class="controls" id="floodControls"></div>
     <div class="bar"><button id="floodRun" class="run" title="Two 10,000-year runs">Run both cores</button></div>
@@ -539,7 +539,7 @@
 </section>
 <section class="pane" id="sec-game" data-group="play" data-nav="Manage the sea" hidden>
   <h2 tabindex="-1">Manage the sea, 2025–2100</h2>
-  <p class="intro">Fifteen turns of five years, 10 points each. Spend them on wastewater, fertiliser, fishing limits and comb-jelly control; unspent points carry over. Warming continues whatever you do. The highest possible score is 1,500; doing nothing scores about 800.</p>
+  <p class="intro">Fifteen turns of five years, 10 points each. Spend them on wastewater, fertiliser, fishing limits and comb-jelly control; unspent points carry over. Warming continues whatever you do. The highest possible score is 1,500; doing nothing scores about 870.</p>
   <div class="panel" id="panel-game">
     <div class="bar"><label class="num" title="The same seed always gives the same result">Seed <input type="number" id="gameSeed" value="42" min="1" max="999999" step="1"></label>
       <button id="gameStart" class="run">Start game</button>
@@ -598,7 +598,7 @@
 </section>
 <section class="pane" id="sec-sensitivity" data-group="checks" data-nav="Which knobs matter" hidden>
   <h2 tabindex="-1">Which knobs matter?</h2>
-  <p class="intro">One setting changed at a time, 60 years each. For the chemocline, 20 % more nutrients matters most (−2.1 m, shallower), then 20 % more Bosphorus inflow (+2.0 m). For shelf oxygen it is mixing (+40 µmol/kg, though the response is uneven: +10 to +40 for 10–30 % more), then nutrients (−33) and the Rim Current (+11).</p>
+  <p class="intro">One setting changed at a time, 60 years each. For the chemocline, 1 °C of warming matters most (−6.8 m, shallower), then 20 % more nutrients (−2.1 m) and 20 % more Bosphorus inflow (+2.0 m). For shelf oxygen it is mixing (+40 µmol/kg, though the response is uneven: +10 to +40 for 10–30 % more), then nutrients (−33) and the Rim Current (+11).</p>
   <div class="panel" id="panel-sensitivity">
     <div class="bar"><button id="sensRun" class="run" title="Eight 60-year runs">Run all seven</button>
       <span class="grp"><span class="lab">Show</span><span id="sensMetric" class="seg"></span></span></div>
@@ -667,7 +667,7 @@
       <tr><td>Deep DIC / alkalinity</td><td>4,081 / 4,510 µmol/kg</td><td>~4,100 / ~4,400</td></tr>
       <tr><td>Deep Mn²⁺</td><td>9.7 µmol/kg</td><td>~8–10</td></tr>
       <tr><td>Bosphorus out / in / net</td><td>588 / 311 / 277 km³/yr</td><td>~600 / ~310 / ~290</td></tr>
-      <tr><td>Dead zone, 1990 load</td><td>32,600 km²</td><td>~40,000 km²</td></tr>
+      <tr><td>Dead zone, 1990 load</td><td>43,100 km²</td><td>~40,000 km²</td></tr>
       <tr><td>Start of anoxia</td><td>7,500–7,650 years ago</td><td>7,500–7,800</td></tr>
       </tbody></table></div>
     <h3>How it works</h3>
@@ -678,6 +678,7 @@
     <ul>
       <li>A column model, not a circulation model: currents and eddies are prescribed.</li>
       <li>The chemocline still wanders between about 140 and 160 m over a thousand years, because the deep sulfide store adjusts slowly. The suboxic layer thins from about 30 to 20 m in that time, then holds.</li>
+      <li>Warming acts through winter: the less cold water forms, the less oxygen reaches the layer below. The model shows the direction seen in measurements but not the size. Between 1955 and 2015 the measured oxygen stock fell by 44 % and the model’s by 3 %. How much ventilation survives without cold winters (30 % here) is an assumption: between 10 and 40 %, the chemocline after 60 years at +3 °C lies between 98 and 127 m.</li>
       <li>Oxygen at 60–80 m is a little low, and sulfide at 150–200 m and near 1,000 m too low.</li>
       <li>The 10,000-year run ends with its chemocline near 160 m and about four fifths of the phosphate observed. How much phosphate the old lake mud held is an assumption.</li>
       <li>Deep sulfide changes over centuries, so a run of 60 or 150 years shows its direction, not where it ends.</li>

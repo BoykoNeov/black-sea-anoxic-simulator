@@ -400,3 +400,25 @@ fn deep_sea_stays_stratified_and_steady() {
     assert!((m.basin.sal.last().unwrap() - s1).abs() < 0.15);
     assert!((22.0..22.6).contains(m.basin.sal.last().unwrap()));
 }
+
+/// Warmer winters form less cold intermediate water, so the basin loses
+/// oxygen from below: it held 27 mol/m2 in 1955 and 15 in 2015, and the
+/// oxygen limit rose faster than the sulfide onset (Capet et al. 2016;
+/// Konovalov & Murray 2001).
+#[test]
+fn warm_winters_starve_the_oxycline() {
+    use black_sea::physics::cold_water_formation;
+    assert!((cold_water_formation(0.0) - 1.0).abs() < 1e-12);
+    assert!(cold_water_formation(3.0) < 0.25 && cold_water_formation(-1.0) > 1.4);
+    let run = |warming: f64| {
+        let mut m = Model::new(Params { warming, ..Params::default() });
+        m.run_years(60.7);
+        let b = &m.basin;
+        let o2: f64 = b.o2.iter().zip(&b.grid.dz).map(|(c, h)| c * h).sum::<f64>() * 1.015e-3;
+        (o2, Diagnostics::of(&m).chemocline_m)
+    };
+    let (now, mild, warm) = (run(0.0), run(1.0), run(3.0));
+    assert!(now.0 > mild.0 + 0.5 && mild.0 > warm.0 + 0.5, "O2 {now:?} {mild:?} {warm:?}");
+    assert!(now.0 - warm.0 < 12.0, "O2 {now:?} {warm:?}");
+    assert!(now.1 > mild.1 && mild.1 > warm.1 && warm.1 > 95.0, "chemocline {now:?} {mild:?} {warm:?}");
+}

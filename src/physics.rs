@@ -230,6 +230,16 @@ const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline.)
 const PERIPHERAL_RATE: f64 = 1.75;
+/// Share of that renewal that goes on however warm the winter is: the
+/// eddies then stir down whatever oxygen the water above still has.
+/// (Judgement; no published value. See D85.)
+const WINTERLESS_SHARE: f64 = 0.3;
+/// Heat deficit of today's coldest surface water (7 degC) against the
+/// 8.35 degC that bounds the Cold Intermediate Layer (Capet et al. 2020).
+const WINTER_DEFICIT: f64 = 1.35;
+/// Winter-to-winter spread of surface temperature, degC, the same as in
+/// the variable-weather years of `model.rs`.
+const WINTER_SPREAD: f64 = 1.3;
 /// Properties of the inflow at the strait, in `Column::fields_mut`
 /// order (T, S, O2, H2S, NO3, NH4, PO4, Mn2, MnO2, Fe2, FeOx, DIC, TA,
 /// S0, CH4, Si).
@@ -322,13 +332,28 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
 /// below the CIL, 55-90 m (observed O2 intrusions in the suboxic zone,
 /// Glazer et al. 2006). Without a lateral O2 source, a correctly sharp
 /// halocline starves the oxycline.
+///
+/// Most of that oxygen is brought down by winter cooling, so the rate
+/// follows the amount of cold water formed.
 pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
+    let supply = WINTERLESS_SHARE
+        + (1.0 - WINTERLESS_SHARE) * cold_water_formation(p.warming);
     for i in 0..basin.grid.n() {
-        let rate = p.rim * PERIPHERAL_RATE * basin.grid.shape.peripheral[i];
+        let rate = p.rim * PERIPHERAL_RATE * supply * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }
         let k = 1.0 - (-dt * rate).exp();
         basin.o2[i] += k * (245.0 - basin.o2[i]);
     }
+}
+
+/// Cold intermediate water formed per winter relative to today (1.0 at
+/// no warming): the mean heat deficit over many winters. Winters differ,
+/// so formation fades out with warming instead of stopping at a threshold.
+pub fn cold_water_formation(warming: f64) -> f64 {
+    // Mean of max(0, x) for a logistic spread around x.
+    let s = WINTER_SPREAD * 3f64.sqrt() / std::f64::consts::PI;
+    let mean_deficit = |x: f64| s * (x / s).exp().ln_1p();
+    mean_deficit(WINTER_DEFICIT - warming) / mean_deficit(WINTER_DEFICIT)
 }
 
 /// Exchange between two columns at matching depths, approximately
