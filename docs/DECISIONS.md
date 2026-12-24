@@ -1141,3 +1141,29 @@ lay at 77 m instead of 142 m.
   longer be reached.
 - Worse than before: the suboxic layer is thin (17 m), and the shelf-to-centre
   dome in the section is too flat (6 m).
+
+## D90 — A suboxic layer checked on density layers (v0.55.0)
+
+- Problem: 17 m of water with neither oxygen nor sulfide under constant
+  conditions, against 20–40 m in the literature.
+- Two causes. The composite oxygen profile was averaged at fixed depths,
+  which smears the steep drop (63 umol/kg at 100 m; 32 along density layers),
+  and the model was fitted to it. And bacteria used nitrate while plenty of
+  oxygen was left, so nitrate ran out too early.
+- Oxygen in `src/observed.rs` now comes from averages along density layers,
+  with 8 umol/kg taken off bottles near the sulfide (docs/OBSERVED.md).
+- The switch to nitrate and sulfate is at 0.2 umol/kg O2 (was 3). Sulfide
+  oxidation by oxygen, anammox, nitrification and N2 fixation, the eddy
+  renewal, dissolved carbon and the particle layer were refitted together to
+  oxygen in nine periods, nitrate, layer thickness and the oxygen record.
+- Result: 24 m under constant conditions. In the 1950–2100 runs the 1990s
+  (24 m, was 18, measured 26) and 2010–2014 (34, was 29, measured 38) improve;
+  the 1980s get worse (35, was 31, measured 27). Nitrate in 2017–2019 is 4.6
+  (was 2.2, measured 5.7).
+- The lake mud holds 14 mol P/m2 (was 12), because phosphate at the end of
+  the 10,000-year run fell. It ends at 6.7 umol/kg (7.2 in v0.54, 7–8
+  observed).
+- Costs: the oxygen loss 1955–2015 is 32% (35% in v0.54, 44% measured).
+- Tests: the suboxic layer must be 20–34 m under constant conditions, and a
+  new test compares thickness and nitrate with the casts by period. No limit
+  was loosened.

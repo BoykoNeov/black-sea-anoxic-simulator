@@ -239,8 +239,8 @@ const DEEP_SHARE: f64 = 0.33;
 const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline and on
-/// the oxygen record of 1955-2021, D89.)
-const PERIPHERAL_RATE: f64 = 0.225;
+/// the oxygen record of 1955-2021, D89, D90.)
+const PERIPHERAL_RATE: f64 = 0.063;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
@@ -248,7 +248,7 @@ const CIL_O2: f64 = 290.0;
 /// eddies then stir down whatever oxygen the water above still has.
 /// (Fitted to the 1955-2021 oxygen record, D89. Only the mild winters
 /// after 2000 pin it down.)
-const WINTERLESS_SHARE: f64 = 0.21;
+const WINTERLESS_SHARE: f64 = 0.26;
 /// Heat deficit of today's coldest surface water (7 degC) against the
 /// 8.35 degC that bounds the Cold Intermediate Layer (Capet et al. 2020).
 const WINTER_DEFICIT: f64 = 1.35;
@@ -384,7 +384,7 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
 /// Peripheral ventilation: Rim-Current eddies and anticyclones inject
 /// oxygenated CIL/shelf water laterally into the basin interior just
 /// below the CIL (observed O2 intrusions in the suboxic zone,
-/// Glazer et al. 2006). The fitted rate is a fifth
+/// Glazer et al. 2006). The fitted rate is a small part
 /// of what the too shallow halocline before D89 needed.
 ///
 /// Most of that oxygen is brought down by winter cooling, so the rate

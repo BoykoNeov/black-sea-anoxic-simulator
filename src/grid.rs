@@ -30,13 +30,13 @@ pub struct Shape {
     pub plume_deep: Vec<f64>,    // deep-limb detrainment density, 1/m
     pub plume_dilute: Vec<f64>,  // extra dilution of the deep limb, 1 at 300 m to 0 at the bed
     pub entrain: Vec<f64>,       // CIL entrainment weight, 57 +/- 14 m
-    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 53 +/- 60 m
+    pub peripheral: Vec<f64>,    // peripheral O2 ventilation, 76 +/- 60 m
     pub heave: Vec<f64>,         // share of the halocline's rise: 0 at 40 m, 1 at 150-400 m, 0 at 1000 m
     pub lateral: Vec<f64>,       // shelf-basin exchange, exp(-z/32)
     pub light_basin: Vec<f64>,   // exp(-0.075 z)
     pub light_shelf: Vec<f64>,   // exp(-0.16 z)
     pub ln_z50: Vec<f64>,        // ln(z/50) for the Martin curve
-    pub pycnocline: Vec<f64>,    // particle accumulation, 69 +/- 30 m
+    pub pycnocline: Vec<f64>,    // particle accumulation, 61 +/- 32 m
     pub shelf_remin: Vec<f64>,   // near-bottom shelf remin, 68 +/- 30 m
 }
 
@@ -63,13 +63,13 @@ impl Shape {
             plume_deep: at(z, &|z| ((z - 300.0) / 500.0).clamp(0.0, 1.0) / 1650.0),
             plume_dilute: at(z, &|z| (1.0 - ((z - 300.0) / 1900.0).clamp(0.0, 1.0)).powi(2)),
             entrain: at(z, &|z| gauss(z, 56.6, 14.0)),
-            peripheral: at(z, &|z| gauss(z, 53.0, 60.0)),
+            peripheral: at(z, &|z| gauss(z, 76.0, 60.0)),
             heave: at(z, &|z| ((z - 40.0) / 110.0).min((1000.0 - z) / 600.0).clamp(0.0, 1.0)),
             lateral: at(z, &|z| (-z / 32.0).exp()),
             light_basin: at(z, &|z| (-0.075 * z).exp()),
             light_shelf: at(z, &|z| (-0.16 * z).exp()),
             ln_z50: at(z, &|z| (z / 50.0).ln()),
-            pycnocline: at(z, &|z| gauss(z, 69.0, 30.0)),
+            pycnocline: at(z, &|z| gauss(z, 61.0, 32.0)),
             shelf_remin: at(z, &|z| gauss(z, 68.0, 30.0)),
         }
     }

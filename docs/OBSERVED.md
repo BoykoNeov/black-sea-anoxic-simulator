@@ -6,8 +6,9 @@ Representative central-basin summer profile compiled from published
 values — a digitised composite, **not a single cast**. Point values
 ±20%, feature depths ±20 m. Sources:
 
-- Temperature, salinity and oxygen: means of the deep-basin casts of
-  1985-1999, see the next section.
+- Temperature and salinity: means of the deep-basin casts of 1985-1999.
+  Oxygen from 60 m down: the same casts averaged along density layers and
+  corrected for the bottle offset, see the next section.
 - Suboxic zone structure, O2/H2S non-coexistence, ~30 m suboxic
   layer: Murray et al. 1989; Codispoti et al. 1991 (R/V Knorr 1988
   pump cast); Glazer et al. 2006 (Knorr 2001 voltammetry, H2S onset
@@ -41,6 +42,37 @@ observed O2/H2S points on the model profile.
 - Depth of salinity 20.5: the table `HALOCLINE` in `src/config.rs`, which
   drives the timelines.
 - Up to v0.53 the composite had salinity 21.3 at 100 m; the casts give 20.0.
+- Oxygen has to be averaged along density layers. The layers lie at a
+  different depth in every cast, so a mean at fixed depth smears the steep
+  drop: 63 umol/kg at 100 m instead of 32.
+- Bottles read 6-10 umol/kg at sigma-t 16.2-16.4, where there is sulfide and
+  no oxygen (air gets into the sample; a known fault of the Winkler method).
+  8 umol/kg are subtracted there, fading to nothing at 300. Float sensors
+  read about 1 there and are used as they are.
+- Oxygen on sigma-t 14.7 / 15.0 / 15.4 / 15.6 / 15.8 / 16.0, umol/kg:
+
+  | Years | 14.7 | 15.0 | 15.4 | 15.6 | 15.8 | 16.0 |
+  |---|---|---|---|---|---|---|
+  | 1955-1969 | 239 | 175 | 93 | 60 | 34 | 16 |
+  | 1970-1976 | 241 | 168 | 87 | 56 | 30 | 14 |
+  | 1977-1984 | 184 | 118 | 48 | 27 | 14 | 6 |
+  | 1985-1989 | 203 | 130 | 52 | 28 | 14 | 7 |
+  | 1990-1992 | 182 | 115 | 45 | 25 | 14 | 8 |
+  | 1993-1999 | 228 | 157 | 72 | 40 | 20 | 9 |
+  | 2010-2014 | 118 | 66 | 18 | 8 | 4 | 2 |
+  | 2015-2019 | 137 | 75 | 23 | 12 | 6 | 3 |
+  | 2020-2024 | 184 | 107 | 37 | 18 | 8 | 4 |
+
+- Suboxic layer, from O2 = 10 umol/kg down to sigma-t 16.15: about 27 m in
+  the 1980s, 26 m in the 1990s (both depend on the offset: 3 m less if it is
+  6), then 38, 34 and 27 m in 2010-14, 2015-19 and 2020-24 from floats. The
+  casts hold no sulfide, so its density is taken from the cruise papers.
+- Highest nitrate, umol/kg: 7.3 in 1977-84, 5.4 in 1985-89, 5.3 in 1993-98
+  (ships), 5.7 in 2018 (floats). Later float nitrate reads 3-6 in sulfidic
+  water and is not used. For the 1960s papers give 2-3, the casts up to 8.
+- Rasse et al. (2020, Biogeosciences 17, 6491): O2 falls to 3 umol/kg at
+  sigma-t 15.79, nitrate starts to fall there and is gone at 16.30, where
+  sulfide is 11 umol/kg.
 
 ## Winter cold and oxygen, 1955-2021
 

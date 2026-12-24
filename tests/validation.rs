@@ -30,7 +30,7 @@ fn modern_anchors_after_spinup() {
     assert!(d.o2_at_150m < 20.0, "O2@150 {}", d.o2_at_150m);
     assert!((280.0..=470.0).contains(&d.bottom_h2s), "H2S {}", d.bottom_h2s);
     assert!(d.anoxic_volume_fraction > 0.78);
-    assert!((14.0..=40.0).contains(&d.suboxic_thickness_m), "suboxic {}", d.suboxic_thickness_m);
+    assert!((20.0..=34.0).contains(&d.suboxic_thickness_m), "suboxic {}", d.suboxic_thickness_m);
     assert!(d.mno2_peak < 0.15, "MnO2 peak {}", d.mno2_peak);
 }
 
@@ -376,7 +376,7 @@ fn modern_redoxcline_holds_for_a_thousand_years() {
         last = until;
         let d = Diagnostics::of(&m);
         assert!((135.0..=165.0).contains(&d.chemocline_m), "{until}: chemocline {}", d.chemocline_m);
-        assert!((16.0..=36.0).contains(&d.suboxic_thickness_m), "{until}: suboxic {}", d.suboxic_thickness_m);
+        assert!((20.0..=34.0).contains(&d.suboxic_thickness_m), "{until}: suboxic {}", d.suboxic_thickness_m);
     }
     let po4 = m.basin.grid.interp(&m.basin.po4, 150.0);
     assert!((3.0..7.5).contains(&po4), "PO4 at 150 m {po4}");
@@ -526,5 +526,42 @@ fn sulfide_rises_with_its_density_layer() {
         assert!((layer - depth).abs() < 15.0, "{year}: sigma 16.2 at {layer} m vs {depth}");
         let at = b.grid.interp(&sigma, first(&b.h2s, 3.0));
         assert!((15.93..16.27).contains(&at), "{year}: sulfide starts at sigma {at}");
+    }
+}
+
+/// Suboxic layer, m, from the density at which O2 falls to 10 umol/kg down to
+/// sigma-t 16.15: ships until 1999, corrected for the 8 umol/kg they read in
+/// sulfidic water, then floats (docs/OBSERVED.md).
+const SUBOXIC: [(i64, i64, f64); 5] = [
+    (1980, 1989, 27.0), (1990, 1999, 26.0), (2010, 2014, 38.0),
+    (2015, 2019, 34.0), (2020, 2024, 27.0),
+];
+/// Highest nitrate in the water column, umol/kg.
+const NITRATE_MAXIMUM: [(i64, i64, f64); 4] = [
+    (1977, 1984, 7.3), (1985, 1989, 5.4), (1993, 1998, 5.3), (2017, 2019, 5.7),
+];
+
+/// The layer without oxygen or sulfide is as thick as measured, and nitrate,
+/// which keeps the two apart, is neither piled up nor used up.
+#[test]
+fn suboxic_layer_and_nitrate_match_the_casts() {
+    use black_sea::config::TimelinePath;
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    let years: Vec<_> = (1977..2025).map(|year| {
+        m.run_until(year as f64 + 0.7);
+        (year, Diagnostics::of(&m).suboxic_thickness_m,
+         m.basin.no3.iter().cloned().fold(0.0, f64::max))
+    }).collect();
+    let mean = |from: i64, to: i64, f: &dyn Fn(&(i64, f64, f64)) -> f64| {
+        let v: Vec<f64> = years.iter().filter(|r| (from..=to).contains(&r.0)).map(f).collect();
+        v.iter().sum::<f64>() / v.len() as f64
+    };
+    for (from, to, seen) in SUBOXIC {
+        let layer = mean(from, to, &|r| r.1);
+        assert!((layer - seen).abs() < 13.0, "{from}-{to}: {layer} m vs {seen}");
+    }
+    for (from, to, seen) in NITRATE_MAXIMUM {
+        let peak = mean(from, to, &|r| r.2);
+        assert!((peak - seen).abs() < 2.5, "{from}-{to}: nitrate {peak} vs {seen}");
     }
 }

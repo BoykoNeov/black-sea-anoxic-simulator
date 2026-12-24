@@ -163,10 +163,10 @@ impl Column {
             c.zoo[i] = if z < 60.0 { 0.6 } else { 0.0 };
         }
         // Iron-bound phosphate of the glacial lake mud, mol/m2: about a
-        // metre of sediment holding ~15 umol/g (total P ~18 umol/g,
+        // metre of sediment holding ~17 umol/g (total P ~18 umol/g,
         // Dijkstra et al. 2014). It feeds the deep store once the bed
         // turns sulfidic; rivers alone supply only a third of it.
-        c.sed_c = 12.0; c.sed_p = 12.0; c.sed_fes = 0.5;
+        c.sed_c = 12.0; c.sed_p = 14.0; c.sed_fes = 0.5;
         c
     }
 

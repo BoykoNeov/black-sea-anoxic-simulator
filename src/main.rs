@@ -405,7 +405,7 @@ fn cmd_validate() -> Result<(), String> {
     println!("  shelf bottom O2 (Sep) {sep:.0} umol/kg");
     let checks = [
         ("chemocline 120-210 m", (120.0..=210.0).contains(&d.chemocline_m)),
-        ("suboxic layer 14-40 m", (14.0..=40.0).contains(&d.suboxic_thickness_m)),
+        ("suboxic layer 20-40 m", (20.0..=40.0).contains(&d.suboxic_thickness_m)),
         ("O2 at 150 m < 15 umol/kg", d.o2_at_150m < 15.0),
         ("bottom H2S 300-450 umol/kg", (300.0..=450.0).contains(&d.bottom_h2s)),
         ("deep T 8.5-9.5 C", (8.5..=9.5).contains(&d.deep_temp)),

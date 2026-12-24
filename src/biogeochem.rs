@@ -28,7 +28,7 @@ const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
 /// Strength of the particle layer at the pycnocline, and the depth above
 /// which it takes its carbon. Deeper water gets the plain Martin flux.
-const PYCNOCLINE_BUMP: f64 = 6.2;
+const PYCNOCLINE_BUMP: f64 = 12.0;
 const BUMP_REACH_M: f64 = 450.0;
 /// Share of the phosphate carried by Mn/Fe oxides that comes back when
 /// they dissolve in sulfidic water. (Calibrated; each percent less costs
@@ -47,10 +47,27 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// carbon-rich dissolved matter explains the rest (Konovalov et al. 2006).
 /// It follows the river load, which tripled from the 1960s to the 1980s
 /// like the open-sea primary production (Konovalov & Murray 2001).
-/// (Amount and depth calibrated on the 1955-2021 oxygen record, D87, D89.)
-const DISSOLVED_CARBON: f64 = 2250.0;
-const DISSOLVED_REACH_M: f64 = 60.0;
-const DISSOLVED_TOP_M: f64 = 64.0;
+/// (Amount and depth calibrated on the 1955-2021 oxygen record, D87-D90.)
+const DISSOLVED_CARBON: f64 = 1000.0;
+const DISSOLVED_REACH_M: f64 = 45.0;
+const DISSOLVED_TOP_M: f64 = 68.0;
+
+/// Oxygen, umol/kg, below which bacteria switch from breathing oxygen to
+/// breathing nitrate and then sulfate. Nitrate use is half inhibited at
+/// 0.2-0.8 umol/kg O2 (Dalsgaard et al. 2014), and in the Black Sea nitrate
+/// starts to fall where O2 reaches 3 (Rasse et al. 2020).
+const O2_SWITCH: f64 = 0.2;
+/// The same for anammox: e-folding O2, umol/kg.
+const ANAMMOX_O2: f64 = 1.0;
+/// Oxygen at which nitrification runs at half speed, umol/kg. (Fitted to the
+/// nitrate maximum of 1977-2019, D90.)
+const NITRIFICATION_O2: f64 = 1.5;
+/// Oxidation rate of sulfide by plentiful oxygen, 1/yr: a few days, so the
+/// two hardly overlap.
+const SULFIDE_BY_O2: f64 = 100.0;
+/// Peak N2 fixation, umol N/kg/yr. (Fitted to the nitrate
+/// maximum and to the phosphate the 10,000-year run ends with, D90.)
+const N2_FIXATION: f64 = 3.0;
 
 /// Respiration of that dissolved carbon. Its nitrogen and phosphorus stay
 /// in the surface water; carbon and oxygen are booked where it is made.
@@ -61,7 +78,7 @@ fn respire_dissolved(col: &mut Column, supply: f64, dt: f64) {
         if below < 0.0 { continue; }
         if below > 10.0 * DISSOLVED_REACH_M { break; }
         let r = (dt * supply * (-below / DISSOLVED_REACH_M).exp() / DISSOLVED_REACH_M
-                 * col.o2[i] / (col.o2[i] + 10.0))
+                 * col.o2[i] / (col.o2[i] + 9.0))
             .min(col.o2[i] / O2_PER_C);
         col.o2[i] -= r * O2_PER_C;
         col.dic[i] += r;
@@ -206,7 +223,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         if prod[i] > 0.0 && !shelf {
             let din = col.no3[i] + col.nh4[i];
             let excess_p = (col.po4[i] - din / 16.0).max(0.0);
-            let fix = 7.0 * light[i] * f.light * (excess_p / (excess_p + 0.3))
+            let fix = N2_FIXATION * light[i] * f.light * (excess_p / (excess_p + 0.3))
                 * (1.2 / (din + 1.2)) * ((col.temp[i] - 8.0) / 12.0).clamp(0.0, 1.0);
             col.nh4[i] += fix * dt;
             col.alk[i] += fix * dt;
@@ -266,7 +283,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         } else { 0.0 };
         if remin_c > 0.0 {
             // Partition along the redox ladder by oxidant availability.
-            let f_aerobic = col.o2[i] / (col.o2[i] + 3.0);
+            let f_aerobic = col.o2[i] / (col.o2[i] + O2_SWITCH);
             let rest = 1.0 - f_aerobic;
             // Nitrate goes first: sulfate reduction waits until it is
             // nearly gone (free-energy order of the oxidants).
@@ -298,7 +315,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         let eo6 = eo.powi(5);
 
         // --- Nitrification: NH4 + 2 O2 -> NO3 (suboxic-layer sink) ---
-        let nit = 0.75 * col.nh4[i] * (col.o2[i] / (col.o2[i] + 8.0));
+        let nit = 0.75 * col.nh4[i] * (col.o2[i] / (col.o2[i] + NITRIFICATION_O2));
         let nit = nit.min(col.nh4[i] / dt).min(col.o2[i] / (2.0 * dt));
         col.nh4[i] -= nit * dt;
         col.no3[i] += nit * dt;
@@ -306,14 +323,14 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.alk[i] -= 2.0 * nit * dt; // NH4 + 2O2 -> NO3 + 2H+
 
         // --- Anammox / denitrification in the suboxic layer ---
-        let suboxic = eo.powi(7) * eo.sqrt() * (1.0 - (-col.h2s[i] / 3.0).exp().min(1.0) * 0.4);
+        let suboxic = (-col.o2[i] / ANAMMOX_O2).exp() * (1.0 - (-col.h2s[i] / 3.0).exp().min(1.0) * 0.4);
         let anam = 1.3 * col.nh4[i].min(col.no3[i]) * suboxic;
         let anam = anam.min(col.nh4[i] / dt).min(col.no3[i] / dt);
         col.nh4[i] -= anam * dt;
         col.no3[i] -= anam * dt;
 
         // --- Sulfide oxidation: by O2, and by nitrate at the interface ---
-        let ox_o2 = 8.0 * col.h2s[i] * (col.o2[i] / (col.o2[i] + 5.0));
+        let ox_o2 = SULFIDE_BY_O2 * col.h2s[i] * (col.o2[i] / (col.o2[i] + 5.0));
         // 65% stops at S0 (H2S + O2/2 -> S0 + H2O, no acid), 35% goes
         // to sulfate (H2S + 2O2 -> SO4 + 2H+).
         let ox_o2 = ox_o2.min(col.h2s[i] / dt).min(col.o2[i] / (1.025 * dt));
