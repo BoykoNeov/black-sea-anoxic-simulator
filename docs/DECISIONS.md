@@ -1219,3 +1219,24 @@ Nitrate in 2017-2019 was too low (3.5) and the sulfide started too high.
   that warm, so this shows how uncertain those depths are.
 - Tests tightened: nitrate in 2017-2019 within 0.9 (was 2.5), sulfide not above
   sigma-t 16.0 (was 15.93). No limit was loosened.
+
+## D93 — Where the extra oxygen since 2001 sits (comparison only, no model change)
+Asked for a layer-by-layer comparison with the casts (docs/OBSERVED.md).
+- Finding: the oxygen-rich layer above sigma-t 14.4 is too thick. Respiration
+  and the eddy renewal are not the main cause, so tuning them further would
+  hide the fault.
+- Tried in a scratch copy, nothing refitted:
+
+  | | O2 on sigma-t 14.4, rms | Stock against casts, rms | Stock 2012-2021 against Copernicus |
+  |---|---|---|---|
+  | v0.57.0 | 41 | 2.9 | +2.2 |
+  | Measured surface salinity | 15 | 3.0 | +2.4 |
+  | and the rise reaching up to 20 m, full at 70 m | 16 | 2.7 | +1.8 |
+  | and winter mixing 25 m instead of 35 m | 21 | 2.3 | +1.4 |
+
+- The measured surface salinity alone repairs the density layers but not the
+  stock, and the test of the oxygen loss then fails (31% against 39%, limit 8
+  points). The changes need a joint refit.
+- Next step: prescribe the measured surface salinity and the depth of the upper
+  halocline, then refit mixing and the eddy renewal. The target for the stock
+  after 2015 is uncertain by about 2 mol/m2.

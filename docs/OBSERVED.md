@@ -93,6 +93,36 @@ observed O2/H2S points on the model profile.
   2005, 17.5 +/- 1.6 in 2010; sigma-t 15.85-15.89 in 1995-1996, 15.54-15.67 in
   2001-2005 and 15.31 in 2012.
 
+## Where the model's extra oxygen sits (v0.57.0)
+
+Each deep-basin oxygen cast against the model in the same year and month, with
+the effect of place removed. Stock down to O2 = 20 umol/kg; ships corrected
+for the bottle offset. For 2000-2009 there are only 8 usable casts.
+
+| Model minus casts | 1955-69 | 1970-76 | 1977-84 | 1985-89 | 1990-92 | 1993-99 | 2010-14 | 2015-19 | 2020-24 |
+|---|---|---|---|---|---|---|---|---|---|
+| Stock, mol/m2 | +2.0 | +2.3 | +2.9 | +4.1 | +5.1 | -1.4 | +2.2 | +0.4 | +2.5 |
+| of it lighter than sigma-t 14.4 | +6.6 | +8.0 | +4.8 | +6.6 | +5.7 | +0.6 | +2.2 | +2.7 | +8.4 |
+| Depth of sigma-t 14.4, m | +20 | +27 | +17 | +20 | +17 | +2 | +6 | +9 | +27 |
+| O2 on sigma-t 14.4, umol/kg | -47 | -61 | -49 | -22 | -18 | -5 | +23 | -37 | -62 |
+| O2 on sigma-t 14.7, umol/kg | -58 | -77 | -55 | -47 | -34 | -42 | +8 | -23 | -68 |
+
+- The excess is in the oxygen-rich water above sigma-t 14.4. That layer is too
+  thick; its oxygen per litre is nearly right. Below it, down to 15.0, the
+  model has too little.
+- First cause: surface salinity. Measured at 10 m (basin mean) it is 18.23,
+  18.18, 18.23, 18.30, 18.29, 18.02, 18.07, 18.07, 18.11, 17.93, 17.96, 18.08,
+  18.30 and 18.62 in the five-year periods from 1955-59 to 2020-24. The model
+  stays at 18.04-18.08.
+- Second cause: only the salinity 20.5 is held at its measured depth. The
+  prescribed rise fades to nothing at 40 m, so in 2020-24 salinity 18.7 is at
+  60 m (measured 38) and 19.5 at 75 m (71).
+- The casts disagree with the Copernicus series: 1.9 mol/m2 higher in 2015-2021
+  and 1.2-2.4 lower in 1955-1991. In 1970-1992 the oxygen casts were taken where
+  the layers lie up to 15 m shallower than in all casts, so the excess of those
+  years is overstated. Floats read 94-95% saturation at 10 m since 2021
+  (98-101% in 2011-2019), so their oxygen may be about 5% low.
+
 ## Was the oxygen drop after 1996 real?
 
 Our archive holds nine deep oxygen casts for 1997-2009, all of 2001 and from
