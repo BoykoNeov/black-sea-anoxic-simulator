@@ -453,9 +453,7 @@ const OXYGEN_RECORD: [(i64, f64, f64); 53] = [
 ];
 
 /// The model follows the yearly record: the level, the trend and the low
-/// values since 2012. Single years scatter by 1-2 mol/m2 in the data. The
-/// four years with data in 2001-2010 are left out of the period means: the
-/// model holds 5 mol/m2 too much there (D87).
+/// values since 2001 (D91). Single years scatter by 1-2 mol/m2 in the data.
 #[test]
 fn oxygen_follows_the_record_1955_to_2021() {
     use black_sea::config::TimelinePath;
@@ -474,7 +472,7 @@ fn oxygen_follows_the_record_1955_to_2021() {
         let v: Vec<f64> = rows.iter().filter(|r| (from..=to).contains(&r.0)).map(f).collect();
         v.iter().sum::<f64>() / v.len() as f64
     };
-    for (from, to) in [(1955, 1976), (1977, 1991), (1993, 1996), (2012, 2021)] {
+    for (from, to) in [(1955, 1976), (1977, 1991), (1993, 1996), (2001, 2010), (2012, 2021)] {
         let miss = mean(from, to, &|r| r.1 - r.2);
         assert!(miss.abs() < 2.5, "{from}-{to}: off by {miss} mol/m2");
     }

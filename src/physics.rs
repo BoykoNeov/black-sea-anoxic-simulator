@@ -239,16 +239,16 @@ const DEEP_SHARE: f64 = 0.33;
 const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline and on
-/// the oxygen record of 1955-2021, D89, D90.)
-const PERIPHERAL_RATE: f64 = 0.063;
+/// the oxygen record of 1955-2021, D91.)
+const PERIPHERAL_RATE: f64 = 0.15;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
 /// Share of that renewal that goes on however warm the winter is: the
 /// eddies then stir down whatever oxygen the water above still has.
-/// (Fitted to the 1955-2021 oxygen record, D89. Only the mild winters
+/// (Fitted to the 1955-2021 oxygen record, D91. Only the mild winters
 /// after 2000 pin it down.)
-const WINTERLESS_SHARE: f64 = 0.26;
+const WINTERLESS_SHARE: f64 = 0.15;
 /// Heat deficit of today's coldest surface water (7 degC) against the
 /// 8.35 degC that bounds the Cold Intermediate Layer (Capet et al. 2020).
 const WINTER_DEFICIT: f64 = 1.35;

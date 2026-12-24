@@ -45,12 +45,14 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// there, mmol C/m2/yr at today's river load, with its e-folding depth, m.
 /// Sinking particles alone use up too little oxygen in the upper oxycline;
 /// carbon-rich dissolved matter explains the rest (Konovalov et al. 2006).
-/// It follows the river load, which tripled from the 1960s to the 1980s
-/// like the open-sea primary production (Konovalov & Murray 2001).
-/// (Amount and depth calibrated on the 1955-2021 oxygen record, D87-D90.)
-const DISSOLVED_CARBON: f64 = 1000.0;
-const DISSOLVED_REACH_M: f64 = 45.0;
-const DISSOLVED_TOP_M: f64 = 68.0;
+/// It follows the river load of nine years before (`Params::past_load`),
+/// less than in proportion: the load tripled from the 1960s to the 1980s.
+/// (All fitted to the 1955-2021 oxygen record and to oxygen on density
+/// layers, D91.)
+const DISSOLVED_CARBON: f64 = 1950.0;
+const DISSOLVED_REACH_M: f64 = 52.0;
+const DISSOLVED_TOP_M: f64 = 70.0;
+const DISSOLVED_LOAD_POWER: f64 = 0.75;
 
 /// Oxygen, umol/kg, below which bacteria switch from breathing oxygen to
 /// breathing nitrate and then sulfate. Nitrate use is half inhibited at
@@ -149,7 +151,8 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     }
 
     if !shelf {
-        respire_dissolved(col, DISSOLVED_CARBON * load * p.production_scale
+        respire_dissolved(col, DISSOLVED_CARBON * p.production_scale
+                          * (load * p.past_load).powf(DISSOLVED_LOAD_POWER)
                           * (0.8 + 0.87 * f.decay), dt);
     }
 

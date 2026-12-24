@@ -7,6 +7,9 @@
 pub struct Params {
     /// Danube nutrient load multiplier (1 = ~2020).
     pub nutrient: f64,
+    /// River load `OPEN_SEA_LAG_YR` years ago relative to today's (1 = steady).
+    /// The timeline sets it; the open sea's dissolved carbon follows it.
+    pub past_load: f64,
     /// Winter convection / wind-mixing multiplier.
     pub mixing: f64,
     /// Bosphorus lower-layer inflow multiplier (1 = ~310 km3/yr).
@@ -49,7 +52,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
-            nutrient: 1.0, mixing: 1.0, bosphorus: 1.0, warming: 0.0, cold_formed: None, rim: 1.0,
+            nutrient: 1.0, past_load: 1.0, mixing: 1.0, bosphorus: 1.0, warming: 0.0, cold_formed: None, rim: 1.0,
             kz_scale: 1.0, production_scale: 1.0, martin_b: 0.62, sediment_scale: 1.0,
             co2_ppm: 420.0,
             surface_sal: 18.1,
@@ -92,6 +95,7 @@ impl Uncertain {
     pub fn apply(&self, base: Params) -> Params {
         Params {
             nutrient: base.nutrient * self.nutrient_scale,
+            past_load: base.past_load,
             mixing: base.mixing * self.mixing_scale,
             bosphorus: base.bosphorus * self.bosphorus_scale,
             warming: base.warming + self.warming_offset,
@@ -118,6 +122,7 @@ impl Uncertain {
     pub fn apply_relative(&self, base: Params) -> Params {
         Params {
             nutrient: base.nutrient * self.nutrient_scale,
+            past_load: base.past_load,
             mixing: base.mixing * self.mixing_scale,
             bosphorus: base.bosphorus * self.bosphorus_scale,
             warming: base.warming + self.warming_offset,
@@ -285,6 +290,10 @@ const HALOCLINE: &[(f64, f64)] = &[
     (2017.5, 107.0), (2022.5, 99.0),
 ];
 
+/// Years by which the open sea lags the river load. Its plankton and nitrogen
+/// imply about 9 (Mikaelyan et al. 2013); the oxygen record gives 8.7 (D91).
+const OPEN_SEA_LAG_YR: f64 = 9.0;
+
 /// Stylised historical forcing: Danube nutrient load rising to a late-1980s
 /// peak then collapsing after 1989; Black Sea warming; three futures.
 /// (Shape from the literature; not a data-assimilated hindcast.)
@@ -339,7 +348,9 @@ pub fn timeline_params(path: TimelinePath, calendar_year: f64, rim: f64) -> Para
     ];
     let mnemiopsis = interp(MNEM, calendar_year);
     let halocline = interp(HALOCLINE, calendar_year);
+    let past = interp2(NUT_HIST, nut_fut, calendar_year - OPEN_SEA_LAG_YR);
     Params {
+        past_load: past / nutrient,
         mnemiopsis,
         nutrient,
         warming,
