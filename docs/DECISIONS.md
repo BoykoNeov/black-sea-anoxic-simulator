@@ -1332,7 +1332,7 @@ chemocline of 2025 at 159 and 95 m (measured 117-127).
 ## D97 — The casts do not narrow the Rim Current range (comparison only, no model change)
 Follows D96: the same check for the Rim Current scale, x0.5-1.8.
 - Alone it looks well fixed. Oxygen on the density layers and its stock fit best
-  at 0.85-1.0; at 1.8 oxygen on sigma-t 15.6 is 1.5 to 4 times too high since
+  at 0.85-1.0; at 1.8 oxygen on sigma-t 15.6 is 1.5 to 5 times too high since
   1977, at 0.3 it is nearly gone. Chemocline in 2025: 102 m at 0.5, 134 at 1.8.
 - With all eleven parameters varying (192 runs, seed 21, Kz x0.6-1.5) that no
   longer holds. 52 runs match the suboxic layer, the sulfide density of 2022 (as
