@@ -431,17 +431,52 @@ fn oxygen_stock(m: &Model) -> (f64, f64) {
     (stock * 1.015e-3, b.grid.z[i - 1] + t * (b.grid.z[i] - b.grid.z[i - 1]))
 }
 
-/// The oxygen record: 27 mol/m2 down to 140 m in 1955, 15 down to 90 m in
-/// 2015, with a pause around 1993 when cold winters hid the higher oxygen
-/// use. The model gets the course and about two thirds of the loss.
+/// Measured oxygen above the 20 umol/kg limit (mol/m2) and the depth of that
+/// limit (m), yearly means of the open basin. Generated using E.U. Copernicus
+/// Marine Service Information, doi 10.48670/moi-00213 (Capet et al. 2016).
+const OXYGEN_RECORD: [(i64, f64, f64); 53] = [
+    (1955, 27.2, 138.0), (1956, 27.4, 138.0), (1957, 28.4, 151.0), (1958, 28.1, 139.0),
+    (1959, 23.3, 123.0), (1961, 26.7, 139.0), (1962, 26.7, 138.0), (1963, 25.6, 124.0),
+    (1964, 26.8, 136.0), (1965, 25.9, 131.0), (1966, 25.5, 130.0), (1967, 23.8, 130.0),
+    (1968, 25.9, 124.0), (1969, 29.8, 146.0), (1970, 27.9, 150.0), (1972, 26.1, 141.0),
+    (1973, 27.6, 134.0), (1974, 26.6, 136.0), (1975, 25.0, 127.0), (1976, 24.2, 114.0),
+    (1977, 26.0, 125.0), (1978, 19.7, 102.0), (1979, 25.2, 125.0), (1980, 22.2, 108.0),
+    (1981, 21.0, 113.0), (1982, 22.2, 111.0), (1983, 23.0, 106.0), (1984, 22.8, 118.0),
+    (1985, 22.9, 105.0), (1986, 21.9, 103.0), (1987, 23.0, 102.0), (1988, 23.8, 112.0),
+    (1989, 24.0, 115.0), (1990, 21.6, 107.0), (1991, 21.3, 103.0), (1993, 27.3, 122.0),
+    (1994, 23.8, 118.0), (1995, 27.8, 127.0), (1996, 27.3, 132.0), (2001, 18.5, 105.0),
+    (2003, 21.9, 100.0), (2005, 16.4, 100.0), (2010, 17.5, 86.0), (2012, 20.5, 101.0),
+    (2013, 16.7, 91.0), (2014, 15.8, 91.0), (2015, 15.9, 83.0), (2016, 14.7, 73.0),
+    (2017, 16.9, 83.0), (2018, 17.4, 92.0), (2019, 14.9, 86.0), (2020, 16.5, 98.0),
+    (2021, 13.1, 84.0),
+];
+
+/// The model follows the yearly record: the level, the trend and the low
+/// values since 2000. Single years scatter by 1-2 mol/m2 in the data.
 #[test]
-fn oxygen_declines_from_1955_to_2015() {
+fn oxygen_follows_the_record_1955_to_2021() {
     use black_sea::config::TimelinePath;
     let mut m = Model::timeline(TimelinePath::Middle, 1.0);
-    let mut at = |year: f64| { m.run_until(year + 0.7); oxygen_stock(&m) };
-    let (y1955, y1980, y1993, y2015) = (at(1955.0), at(1980.0), at(1993.0), at(2015.0));
-    assert!((25.0..31.0).contains(&y1955.0) && (130.0..150.0).contains(&y1955.1), "1955 {y1955:?}");
-    assert!(y1980.0 < y1955.0 - 2.0, "1980 {y1980:?}");
-    assert!(y1993.0 > y1980.0 + 1.0, "1993 {y1993:?}");
-    assert!(y2015.0 < 0.75 * y1955.0 && y2015.1 < y1955.1 - 20.0, "2015 {y2015:?}");
+    let rows: Vec<_> = OXYGEN_RECORD.iter().map(|&(year, stock, depth)| {
+        m.run_until(year as f64 + 0.7);
+        let (s, z) = oxygen_stock(&m);
+        (year, s, stock, z - depth)
+    }).collect();
+    let n = rows.len() as f64;
+    let rms = |f: &dyn Fn(&(i64, f64, f64, f64)) -> f64|
+        (rows.iter().map(|r| f(r).powi(2)).sum::<f64>() / n).sqrt();
+    let (stock, depth) = (rms(&|r| r.1 - r.2), rms(&|r| r.3));
+    assert!(stock < 2.5 && depth < 14.0, "rms {stock} mol/m2, {depth} m");
+    let mean = |from: i64, to: i64, f: &dyn Fn(&(i64, f64, f64, f64)) -> f64| {
+        let v: Vec<f64> = rows.iter().filter(|r| (from..=to).contains(&r.0)).map(f).collect();
+        v.iter().sum::<f64>() / v.len() as f64
+    };
+    for (from, to) in [(1955, 1976), (1977, 1991), (1993, 1996), (2012, 2021)] {
+        let miss = mean(from, to, &|r| r.1 - r.2);
+        assert!(miss.abs() < 2.5, "{from}-{to}: off by {miss} mol/m2");
+    }
+    let loss = |f: &dyn Fn(&(i64, f64, f64, f64)) -> f64|
+        1.0 - mean(2012, 2021, f) / mean(1955, 1964, f);
+    let (model, data) = (loss(&|r| r.1), loss(&|r| r.2));
+    assert!((model - data).abs() < 0.08, "loss {model} vs {data}");
 }
