@@ -4,9 +4,8 @@
 //! Nine coupled columns along the transect, each with real
 //! bathymetry, sharing the same physics/biogeochemistry as the
 //! 3-column model. Coupling is lateral exchange at matching depths
-//! plus prescribed Rim-Current advection along the section
-//! (southward surface flow along the western boundary, weak deep
-//! return). Danube nutrients enter at the NW node, the Bosphorus
+//! plus a wind-driven overturning that lifts the density layers in the
+//! centre and lowers them along the slopes (D99). Danube nutrients enter at the NW node, the Bosphorus
 //! plume at the southern nodes and cascades through the coupling.
 //!
 //! What this resolves that the column model parameterised: chemocline
@@ -65,6 +64,27 @@ fn init_column(depth: f64, kind: ColumnKind) -> Column {
     }
 }
 
+/// Depth, m, of the top (salinity 19.0) and the middle (20.5) of the
+/// halocline in the four deep columns, "W slope" to "Anatolian slope":
+/// casts of 1985-1999 over the same bed depths west of 33 E
+/// (docs/OBSERVED.md). Only their differences are used.
+const FIRST_DEEP: usize = 3;
+const MEASURED_HALOCLINE: [(f64, f64); 4] =
+    [(89.9, 139.5), (60.4, 96.3), (66.4, 104.5), (79.5, 126.4)];
+/// Time in which the overturning restores that tilt, years.
+const TILT_YR: f64 = 1.0;
+/// Depths over which the overturning fades out, m.
+const OVERTURN_FADE: (f64, f64) = (250.0, 450.0);
+/// Surface salinity of each column relative to what its kind gets in the
+/// three-column model, whose shelf is fresher than these casts.
+const SALINITY_OFFSET: [f64; 9] = [1.2, 1.4, 1.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+
+/// Pairs (first column of each) that meet at the shelf edge, where up- and
+/// downwelling renew the water over the bed about once a year (assumed;
+/// 0.3 per year gives nearly the same section).
+const SHELF_EDGES: [usize; 2] = [2, 6];
+const EDGE_RENEWAL: f64 = 1.0;
+
 pub struct Section {
     pub nodes: Vec<Node>,
     pub params: Params,
@@ -85,11 +105,14 @@ impl Section {
         let p = self.params;
         let f = Forcing::at(self.year, p.warming);
         let dt = self.dt;
-        const PLUME_ALL: [f64; 9] = [0.0, 0.0, 0.15, 0.5, 0.6, 0.8, 0.7, 1.0, 1.2];
+        // The four deep columns average 1.0, the inflow per area of the
+        // three-column model; with less, their halocline sinks for centuries.
+        const PLUME_ALL: [f64; 9] = [0.0, 0.0, 0.15, 0.76, 0.91, 1.22, 1.07, 1.0, 1.2];
         crate::par::par_for_each_indexed_mut(&mut self.nodes, |i, node| {
             let kind = node.kind;
             let col = &mut node.col;
-            physics::surface_forcing(col, &f, &p, dt, kind);
+            let ps = Params { surface_sal: p.surface_sal + SALINITY_OFFSET[i], ..p };
+            physics::surface_forcing(col, &f, &ps, dt, kind);
             // Bosphorus plume enters in the south and spreads
             // basin-wide at depth, weakening northward.
             if PLUME_ALL[i] > 0.0 {
@@ -102,12 +125,13 @@ impl Section {
             physics::convective_adjustment(col);
             if kind == ColumnKind::Basin { physics::eddy_ventilation(col, &p, dt); }
         });
+        self.overturn(dt);
         self.lateral_exchange(dt);
         // NOTE: prescribed advection was removed after testing: a
         // uniform u(z) violates volume continuity where bathymetry
         // shallows, causing tracer pile-up at slope nodes. Lateral
         // exchange (diffusive, conservative) carries the Rim-Current
-        // coupling; see D28.
+        // coupling; see D28. The overturning above closes its loop.
         crate::par::par_for_each_mut(&mut self.nodes, |node| {
             biogeochem::step(&mut node.col, &f, &p, dt, node.kind);
             let c = &mut node.col;
@@ -116,6 +140,75 @@ impl Section {
             for v in c.h2s.iter_mut() { *v = v.clamp(0.0, 1200.0); }
         });
         self.year += dt;
+    }
+
+    /// Wind-driven overturning. The cyclonic wind lifts the water in the
+    /// centre and presses it down along the slopes, which tilts the
+    /// density layers in balance with the Rim Current. The flow is the one
+    /// that keeps the measured tilt, scaled by the Rim Current; the mean
+    /// depth of the halocline is left to the model. What rises in one
+    /// column sinks in the others and the loop closes sideways, so volume
+    /// and every tracer are conserved.
+    fn overturn(&mut self, dt: f64) {
+        let deep = &mut self.nodes[FIRST_DEEP..FIRST_DEEP + MEASURED_HALOCLINE.len()];
+        let width: Vec<f64> = deep.iter().map(|n| n.width_km).collect();
+        let mean = |v: &[f64]| v.iter().zip(&width).map(|(a, b)| a * b).sum::<f64>()
+            / width.iter().sum::<f64>();
+        let tilt = self.params.rim.clamp(0.0, 2.0);
+        // Mean depth of a salinity and the upward velocity (m/yr) that
+        // brings each column to its place around that mean.
+        let level = |sal: f64, measured: Vec<f64>| {
+            let now: Vec<f64> = deep.iter().map(|n| physics::salinity_depth(&n.col, sal)).collect();
+            let (m_now, m_obs) = (mean(&now), mean(&measured));
+            let w = now.iter().zip(&measured)
+                .map(|(d, o)| ((d - m_now) - tilt * (o - m_obs)) / TILT_YR).collect::<Vec<f64>>();
+            (m_now, w)
+        };
+        let (top, mut w_top) = level(19.0, MEASURED_HALOCLINE.iter().map(|m| m.0).collect());
+        let (mid, mut w_mid) = level(20.5, MEASURED_HALOCLINE.iter().map(|m| m.1).collect());
+        // Without a halocline in the upper sea there is nothing to tilt.
+        if mid > OVERTURN_FADE.0 || mid - top < 5.0 { return; }
+        // One factor for all columns, so that the sum stays zero.
+        let fastest = w_top.iter().chain(&w_mid).fold(0.0f64, |a, w| a.max(w.abs()));
+        let slow = (30.0 / fastest.max(1e-9)).min(1.0);
+        w_top.iter_mut().chain(w_mid.iter_mut()).for_each(|w| *w *= slow);
+        // The columns share their levels down to the lower end of the flow.
+        let grid = deep[0].col.grid.clone();
+        let n = grid.z_face.iter().position(|&z| z >= OVERTURN_FADE.1).unwrap();
+        // Upward transport through the top of each cell, km m/yr.
+        let up = |j: usize, k: usize| {
+            let z = grid.z_face[k];
+            width[j] * if z >= mid {
+                w_mid[j] * ((OVERTURN_FADE.1 - z) / (OVERTURN_FADE.1 - OVERTURN_FADE.0)).clamp(0.0, 1.0)
+            } else if z > top {
+                w_top[j] + (w_mid[j] - w_top[j]) * (z - top) / (mid - top)
+            } else {
+                w_top[j] * ((z - 10.0) / (top - 10.0).max(5.0)).clamp(0.0, 1.0)
+            }
+        };
+        // (from column, from cell, to column, to cell, transport)
+        let mut flows = Vec::with_capacity(8 * n);
+        for k in 0..n {
+            let mut side = 0.0;
+            for j in 0..width.len() {
+                if k > 0 { flows.push((j, k, j, k - 1, up(j, k))); }
+                side += up(j, k + 1) - up(j, k);
+                if j + 1 < width.len() { flows.push((j, k, j + 1, k, side)); }
+            }
+        }
+        let mut cols: Vec<_> = deep.iter_mut().map(|n| n.col.fields_mut()).collect();
+        let mut change = vec![0.0; n * width.len()];
+        for field in 0..cols[0].len() {
+            change.fill(0.0);
+            for &(ja, ka, jb, kb, q) in &flows {
+                let moved = dt * q * if q > 0.0 { cols[ja][field][ka] } else { cols[jb][field][kb] };
+                change[ja * n + ka] -= moved;
+                change[jb * n + kb] += moved;
+            }
+            for (j, col) in cols.iter_mut().enumerate() {
+                for k in 0..n { col[field][k] += change[j * n + k] / (width[j] * grid.dz[k]); }
+            }
+        }
     }
 
     /// Diffusive lateral exchange between neighbours at matching
@@ -131,7 +224,8 @@ impl Section {
                 let z = a.col.grid.z[ia];
                 if z > b.depth_m { break; }
                 let ib = b.col.grid.index_at(z);
-                let k = 0.002 + 0.035 * rim * (-z / 70.0).exp();
+                let edge = if SHELF_EDGES.contains(&i) { EDGE_RENEWAL } else { 0.0 };
+                let k = 0.002 + 0.035 * rim * (-z / 70.0).exp() + edge;
                 let frac = 1.0 - (-dt * k).exp();
                 // Conservative exchange: mass gained by a = mass
                 // lost by b, with layer volumes width*dz.
@@ -168,5 +262,30 @@ impl Section {
             let chemo = crate::diagnostics::chemocline(&c.grid, &c.o2, &c.h2s);
             (chemo, *c.o2.last().unwrap(), *c.h2s.last().unwrap(), c.sal[0])
         }).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overturning_conserves_and_keeps_uniform_fields_uniform() {
+        let mut s = Section::new(Params::default());
+        for n in s.nodes.iter_mut() {
+            n.col.dic.fill(2000.0);
+            let depth = n.depth_m;
+            n.col.o2.fill(depth);
+        }
+        let total = |s: &Section| s.nodes.iter()
+            .map(|n| n.width_km * crate::model::inventory(&n.col, &n.col.o2)).sum::<f64>();
+        let before = total(&s);
+        let centre = s.nodes[4].col.o2.clone();
+        for _ in 0..100 { s.overturn(s.dt); }
+        assert_ne!(centre, s.nodes[4].col.o2, "nothing moved");
+        assert!((total(&s) / before - 1.0).abs() < 1e-9);
+        for n in &s.nodes {
+            assert!(n.col.dic.iter().all(|v| (v - 2000.0).abs() < 1e-6), "{}", n.name);
+        }
     }
 }

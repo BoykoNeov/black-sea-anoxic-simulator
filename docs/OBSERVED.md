@@ -78,6 +78,27 @@ observed O2/H2S points on the model profile.
   sigma-t 15.79, nitrate starts to fall there and is gone at 16.30, where
   sulfide is 11 umol/kg.
 
+## The dome: density layers by bed depth, 1985-1999
+
+- Source: World Ocean Database, ship casts (bottle and CTD) with temperature and salinity,
+  bed depth from ETOPO. Means over 0.5 degree cells after removing the
+  differences between years; months are not corrected for. Depths in m.
+
+  | Bed, m | S 19.0 | S 20.5 | sigma-t 15.4 | sigma-t 16.2 |
+  |---|---|---|---|---|
+  | 140-250 | 91 | 141 | 114 | 166 |
+  | 250-1000 | 88 | 135 | 110 | 162 |
+  | 1000-1700 | 82 | 128 | 103 | 155 |
+  | 1700-2000 | 68 | 110 | 85 | 136 |
+  | over 2000 | 62 | 101 | 78 | 127 |
+
+- Floats and ships of 2010-2020 give the same shape: 155 m and 122 m for
+  sigma-t 16.2 over beds of 250-1000 m and over 2000 m.
+- Used for the section, west of 33 E (S 19.0 / S 20.5): western slope
+  90 / 139, centre 60 / 96, southern basin 66 / 104, Anatolian slope 80 / 126.
+- Salinity at 10 m on the north-western shelf: 17.3 over beds of 30-65 m, 17.5 at 65-100 m,
+  17.9 at 100-140 m. At 100 m over the shelf edge it is 19.4.
+
 ## Winter cold and oxygen, 1955-2021
 
 - CIL cold content per year, 1956-2019: Capet et al. 2020 (Biogeosciences

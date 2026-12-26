@@ -285,6 +285,22 @@ It is 1 to 2 too high in 1993–2003 and 2 too low in 1977–84. By 2099 the mod
   (119, 104 and 94 m) have nothing to be tested against. A 5 km model also
   loses the CIL after 2040 under RCP8.5 (Ilicak & Tutak, EGU26-2209).
 
+## The dome in the 2-D section
+
+- Measured (casts of 1985–1999, docs/OBSERVED.md): sigma-t 16.2 lies at 127 m
+  over the abyssal plain and at 162 m over the slope.
+- The nine-column section cannot compute this, since it has no wind or Coriolis
+  force. `Section::overturn` moves water up in the centre and down at the
+  slopes until the halocline has its measured tilt, times the Rim Current
+  setting (at most 2). The mean depth is left to the model. Water and tracers
+  are conserved.
+- Chemocline after 60 years: 138 m in the centre, 141 m in the southern basin,
+  148 m at the Anatolian and 155 m at the western slope. Salinity 20.5 lies 43 m
+  deeper at the western slope than in the centre, as measured.
+- The sulfide follows only about half of that. Oxygen supply and
+  respiration are set by depth, not by density, so at the slope the sulfide
+  starts in lighter water than in the centre.
+
 ## Validation anchors (modern, 300-year spin-up)
 
 | Quantity | Model | Observed |
@@ -417,6 +433,8 @@ unconstrained ensemble remains the default everywhere; history matching is opt-i
 - No 3-D circulation: Rim Current, eddies, coastal upwelling and
   isopycnal ventilation pathways are parameterised, so spatial
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
+- The dome of the 2-D section is prescribed for the halocline and about half
+  as high as it should be for the sulfide. The map and the ring have none.
 - Timelines settle for 100 years under 1950 forcing before they start.
   Winters for 1956–2019 are measured; nutrient loads are stylised from
   the known shape of the Danube record.

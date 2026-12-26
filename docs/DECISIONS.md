@@ -1382,3 +1382,44 @@ anchors held neither oxygen on density layers nor the suboxic layer.
   certainty that rests on judged error allowances.
 - Results without matching are identical to v0.60. The observation tools now
   offer 48, 96 or 192 members and warn when fewer than 15 are kept.
+
+## D99 — The section domes as measured (v0.62.0)
+Follows D89, which left the rise from shelf to centre at 6 m.
+- Measured first (docs/OBSERVED.md): sigma-t 16.2 lies 35 m higher over the
+  abyssal plain than over the slope.
+- Finding: the section had no dome of its own. Nothing lifted the centre; the 6 m
+  came from fresh water leaking off the shelf, which sank the halocline at the
+  slopes further every decade (S 20.5 at the western slope 130 m after 10 years,
+  169 m after 150). With the leak reduced and no lift, the centre lies 5 m
+  deeper than the slopes.
+- Changed, in `src/section.rs` only:
+  - An overturning lifts the centre and lowers the slopes until the halocline has
+    its measured tilt. It is the closed flow D28 asked for: water and tracers
+    are conserved, and the mean depth is not prescribed. The tilt grows with the
+    Rim Current, up to twice today's.
+  - The shelf columns get their measured surface salinity (16.1 before,
+    17.3-17.9 now).
+  - The shelf edge exchanges water with the slope about once a year. The rate is
+    assumed; 0.3 a year gives nearly the same.
+  - The four deep columns get the full Bosphorus inflow per area (66% before).
+- Result after 60 years:
+
+  | | v0.61 | v0.62 | Measured |
+  |---|---|---|---|
+  | S 20.5, western slope below centre, m | 18 | 43 | 43 |
+  | S 20.5, Anatolian slope below centre, m | 16 | 30 | 30 |
+  | Chemocline centre / western / Anatolian slope, m | 143 / 148 / 150 | 138 / 155 / 148 | - |
+  | S 100 m at the shelf edge off Varna | below 17.1 | 19.1 | 19.4 |
+
+- The first two rows match by construction. The sulfide is the test, and it
+  passes only in part: 17 m where the density layers suggest about 35.
+- Not solved: oxygen supply and respiration are set by depth, so at the slope
+  sulfide starts in lighter water. Tying them to density gave nothing in the
+  column model (D92) and was not tried here.
+- The halocline still sinks 5 m between years 60 and 150 (10 m before), and lies
+  about 23 m deeper in the centre than measured.
+- Off Varna the bed at 120 m still has almost no oxygen.
+- Not done: the map and the ring have the same missing lift, and the shelf of the
+  three-column model is as fresh as before (16.2). Changing that needs a refit.
+- The three-column model is unchanged. No test limit was loosened; the section
+  test now also checks the tilt, the sulfide dome and the shelf salinity.

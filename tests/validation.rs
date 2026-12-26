@@ -347,6 +347,16 @@ fn section_transect_sane() {
     assert!(d[0].1 > 60.0, "Danube shelf O2 {}", d[0].1);
     assert!(d[4].2 > 200.0, "centre H2S {}", d[4].2);
     assert!((120.0..200.0).contains(&d[4].0), "centre chemocline {}", d[4].0);
+    // The layers dome as in the casts of 1985-1999 (D99): salinity 20.5 lies
+    // 43 m deeper over the western slope than in the centre, 30 m deeper over
+    // the Anatolian one, and the sulfide follows at least in part.
+    let halocline = |i: usize| black_sea::physics::salinity_depth(&sec.nodes[i].col, 20.5);
+    let (west, south) = (halocline(3) - halocline(4), halocline(6) - halocline(4));
+    assert!((35.0..51.0).contains(&west), "western slope {west} m deeper");
+    assert!((22.0..38.0).contains(&south), "Anatolian slope {south} m deeper");
+    assert!(d[3].0 - d[4].0 > 12.0, "sulfide: slope {} centre {}", d[3].0, d[4].0);
+    // Surface salinity of the shelf, measured 17.3-17.9 from the delta outwards.
+    for i in 0..3 { assert!((17.1..18.1).contains(&d[i].3), "{} {}", sec.nodes[i].name, d[i].3); }
     // No tracer explosions anywhere.
     for node in &sec.nodes {
         assert!(node.col.sal.iter().all(|&v| (0.0..40.0).contains(&v)));
