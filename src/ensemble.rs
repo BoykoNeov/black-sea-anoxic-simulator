@@ -14,6 +14,7 @@
 
 use crate::config::{Params, Scenario, TimelinePath, Uncertain};
 use crate::diagnostics::{wreck_integrity, Diagnostics};
+use crate::history::CastRecord;
 use crate::model::Model;
 
 /// SplitMix64: small, fast, deterministic. Good enough for LHS jitter.
@@ -73,6 +74,8 @@ pub struct MemberResult {
     /// peak) and 2025 (present day), for history matching.
     pub diag_1988: Option<Diagnostics>,
     pub diag_2025: Option<Diagnostics>,
+    /// Timeline mode: what the ship and float casts measured.
+    pub casts: Option<CastRecord>,
     /// Fraction of Septembers 2070-2099 with shelf O2 < 60
     /// (meaningful with interannual variability; else 0 or 1).
     pub hypoxic_year_frac: f64,
@@ -89,6 +92,7 @@ impl MemberResult {
 fn run_member(mode: EnsembleMode, uncertain: Uncertain, member_seed: u64) -> MemberResult {
     let mut series = Vec::new();
     let (mut diag_1988, mut diag_2025) = (None, None);
+    let mut casts = None;
     let m = match mode {
         EnsembleMode::Scenario { scenario, years } => {
             let mut m = Model::new(scenario.params());
@@ -106,14 +110,16 @@ fn run_member(mode: EnsembleMode, uncertain: Uncertain, member_seed: u64) -> Mem
             if variability > 0.0 {
                 m.set_variability(variability, member_seed);
             }
+            let mut record = CastRecord::default();
             for yr in 1950..=2099 {
-                m.run_until(yr as f64 + 0.70);
+                record.sample_year(&mut m, yr);
                 let d = Diagnostics::of(&m);
                 series.push((yr as f64 + 0.70, d.chemocline_m,
                              d.shelf_bottom_o2, d.bottom_h2s));
                 if yr == 1988 { diag_1988 = Some(d); }
                 if yr == 2025 { diag_2025 = Some(d); }
             }
+            casts = Some(record);
             m
         }
     };
@@ -125,7 +131,7 @@ fn run_member(mode: EnsembleMode, uncertain: Uncertain, member_seed: u64) -> Mem
         late.iter().filter(|&&v| v < 60.0).count() as f64 / late.len() as f64
     };
     MemberResult { uncertain, diag, roman_wreck, series, diag_1988,
-                   diag_2025, hypoxic_year_frac }
+                   diag_2025, casts, hypoxic_year_frac }
 }
 
 /// Run the whole ensemble. Members are split across available cores;

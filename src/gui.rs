@@ -179,6 +179,8 @@ fn table_json(results: &[MemberResult], retained: Option<&[usize]>) -> String {
     let rows = [
         row("Shelf bottom O₂, µmol/kg", pick(&|m| m.diag.shelf_bottom_o2)),
         row("Chemocline, m", pick(&|m| m.diag.chemocline_m)),
+        row("Chemocline in 2025, m",
+            pick(&|m| m.diag_2025.map_or(f64::NAN, |d| d.chemocline_m))),
         row("Chemocline change since 2025, m (− is shallower)",
             pick(&|m| m.chemocline_change().unwrap_or(f64::NAN))),
         row("Fish habitat down to, m", pick(&|m| m.diag.fish_habitat_m)),
@@ -213,7 +215,7 @@ fn api_ensemble(body: &str) -> Result<String, String> {
 }
 
 fn api_history(body: &str) -> Result<String, String> {
-    let members = (num(body, "members", 48.0) as usize).clamp(16, 64);
+    let members = (num(body, "members", 96.0) as usize).clamp(16, 192);
     let seed = num(body, "seed", 42.0) as u64;
     let cutoff = num(body, "cutoff", 3.0).clamp(1.5, 5.0);
     let rim = num(body, "rim", 1.0).clamp(0.0, 4.0);
@@ -229,8 +231,8 @@ fn api_history(body: &str) -> Result<String, String> {
         let bad = paths[1].1.iter()
             .filter(|m| a.implausibility(m).map(|i| i >= cutoff).unwrap_or(false))
             .count();
-        format!("{{\"name\":{:?},\"observed\":{:.1},\"sigma\":{:.1},\"rejected\":{bad}}}",
-                a.name, a.observed, a.sigma())
+        format!("{{\"name\":{:?},\"observed\":{:.p$},\"sigma\":{:.p$},\"rejected\":{bad}}}",
+                a.name, a.observed, a.sigma(), p = a.decimals())
     }).collect();
     let constraints: Vec<String> =
         history::parameter_constraints(&paths[1].1, &retained).iter()
@@ -243,9 +245,9 @@ fn api_history(body: &str) -> Result<String, String> {
         path.name(), table_json(results, None),
         table_json(results, Some(&retained)))).collect();
     Ok(format!(
-        "{{\"members\":{members},\"retained\":{},\"cutoff\":{cutoff},\
+        "{{\"members\":{members},\"retained\":{},\"few\":{},\"cutoff\":{cutoff},\
          \"anchors\":[{}],\"constraints\":[{}],\"paths\":[{}]}}",
-        retained.len(), anchors.join(","), constraints.join(","),
+        retained.len(), retained.len() < history::FEW_RETAINED, anchors.join(","), constraints.join(","),
         path_json.join(",")))
 }
 

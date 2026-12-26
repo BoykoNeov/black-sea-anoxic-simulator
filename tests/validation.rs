@@ -203,8 +203,32 @@ fn history_matching_implausibility() {
     let mut bad = det.clone();
     if let Some(d) = bad.diag_2025.as_mut() { d.chemocline_m = 40.0; }
     assert!(history::max_implausibility(&bad) >= 3.0);
-    let members = vec![det, bad];
+    // So is one whose sulfide starts at the wrong density, or whose oxygen on
+    // the density layers is far too high, though its depths of 2025 are right.
+    let (mut dense, mut rich) = (det.clone(), det.clone());
+    dense.casts.as_mut().unwrap().sulfide_sigma = 15.8;
+    for v in rich.casts.as_mut().unwrap().o2.iter_mut().flatten() { *v += 60.0; }
+    let members = vec![det, bad, dense, rich];
     assert_eq!(history::retained_indices(&members, 3.0), vec![0]);
+}
+
+/// The casts rule out what the values of 2025 alone let through: too much
+/// mixing thins the suboxic layer and lifts the sulfide to lighter water (D98).
+#[test]
+fn history_matching_uses_the_casts() {
+    use black_sea::config::{TimelinePath, Uncertain};
+    use black_sea::ensemble::{run_samples, EnsembleMode};
+    use black_sea::history;
+    let mode = EnsembleMode::Timeline {
+        path: TimelinePath::Middle, rim: 1.0, variability: 0.0 };
+    let samples = [1.0, 1.5].map(|kz_scale| Uncertain { kz_scale, ..Uncertain::default() });
+    let r = run_samples(mode, samples.to_vec());
+    let (old, new) = history::ANCHORS.split_at(11);
+    let worst = |anchors: &[history::Anchor], k: usize| anchors.iter()
+        .map(|a| a.implausibility(&r[k]).unwrap()).fold(0.0, f64::max);
+    assert!(worst(new, 0) < 2.0, "model as it is: {}", worst(new, 0));
+    assert!(worst(old, 1) < 3.0 && worst(new, 1) > 3.0,
+            "strong mixing: {} {}", worst(old, 1), worst(new, 1));
 }
 
 #[test]
@@ -595,13 +619,6 @@ fn sulfide_rises_with_its_density_layer() {
     }
 }
 
-/// Suboxic layer, m, from the density at which O2 falls to 10 umol/kg down to
-/// sigma-t 16.15: ships until 1999, corrected for the 8 umol/kg they read in
-/// sulfidic water, then floats (docs/OBSERVED.md).
-const SUBOXIC: [(i64, i64, f64); 5] = [
-    (1980, 1989, 27.0), (1990, 1999, 26.0), (2010, 2014, 38.0),
-    (2015, 2019, 34.0), (2020, 2024, 27.0),
-];
 /// Highest nitrate in the water column, umol/kg, and the allowed miss. For
 /// 2017-2019 a float gives 5.7 and cruises at most 4 (docs/OBSERVED.md).
 const NITRATE_MAXIMUM: [(i64, i64, f64, f64); 4] = [
@@ -613,7 +630,7 @@ const NITRATE_MAXIMUM: [(i64, i64, f64, f64); 4] = [
 /// which keeps the two apart, is neither piled up nor used up.
 #[test]
 fn suboxic_layer_and_nitrate_match_the_casts() {
-    use black_sea::config::TimelinePath;
+    use black_sea::{config::TimelinePath, observed::SUBOXIC};
     let mut m = Model::timeline(TimelinePath::Middle, 1.0);
     let years: Vec<_> = (1977..2025).map(|year| {
         m.run_until(year as f64 + 0.7);
@@ -635,17 +652,11 @@ fn suboxic_layer_and_nitrate_match_the_casts() {
 }
 
 /// Depth of salinity 19.0, the top of the halocline, m (first of five years,
-/// World Ocean Database), and oxygen on sigma-t 14.7, umol/kg, by period
-/// (docs/OBSERVED.md).
+/// World Ocean Database, docs/OBSERVED.md).
 const HALOCLINE_TOP: [(i64, f64); 14] = [
     (1955, 71.0), (1960, 72.0), (1965, 68.0), (1970, 77.0), (1975, 75.0),
     (1980, 77.0), (1985, 73.0), (1990, 70.0), (1995, 69.0), (2000, 73.0),
     (2005, 70.0), (2010, 66.0), (2015, 66.0), (2020, 56.0),
-];
-const O2_ON_14_7: [(i64, i64, f64); 9] = [
-    (1955, 1969, 239.0), (1970, 1976, 241.0), (1977, 1984, 184.0),
-    (1985, 1989, 203.0), (1990, 1992, 182.0), (1993, 1999, 228.0),
-    (2010, 2014, 118.0), (2015, 2019, 137.0), (2020, 2024, 184.0),
 ];
 
 /// The oxygen-rich upper layers lie as deep as measured and hold the measured
@@ -653,7 +664,7 @@ const O2_ON_14_7: [(i64, i64, f64); 9] = [
 /// thick: oxygen on sigma-t 14.7 was off by 51 umol/kg rms, now by 23 (D94).
 #[test]
 fn upper_layers_match_the_casts() {
-    use black_sea::{config::TimelinePath, physics::salinity_depth};
+    use black_sea::{config::TimelinePath, observed::O2_ON_LAYERS, physics::salinity_depth};
     let mut m = Model::timeline(TimelinePath::Middle, 1.0);
     let mut years = Vec::new();
     for year in 1955..2025 {
@@ -677,8 +688,8 @@ fn upper_layers_match_the_casts() {
         let depth = mean(from, from + 4, &|r| r.1);
         assert!((depth - seen).abs() < 5.0, "{from}: salinity 19 at {depth} m vs {seen}");
     }
-    let misses: Vec<f64> = O2_ON_14_7.iter()
-        .map(|&(from, to, seen)| mean(from, to, &|r| r.2) - seen).collect();
+    let misses: Vec<f64> = O2_ON_LAYERS.iter()
+        .map(|&(from, to, seen)| mean(from, to, &|r| r.2) - seen[0]).collect();
     let rms = (misses.iter().map(|x| x * x).sum::<f64>() / misses.len() as f64).sqrt();
     assert!(rms < 32.0, "oxygen on sigma-t 14.7 off by {rms}: {misses:?}");
 }

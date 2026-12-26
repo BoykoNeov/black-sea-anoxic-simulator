@@ -10,15 +10,91 @@
 //! the usual history-matching choice). Retained members then give
 //! observation-constrained bands for the futures.
 //!
-//! Anchors are September values from the shared 1950-2025 history
-//! (identical forcing on all three future paths), so one scoring
-//! applies to every path. Observed values are the literature ranges
+//! Anchors come from the shared 1950-2025 history (identical forcing
+//! on all three future paths), so one scoring applies to every path:
+//! September values of 1988 and 2025, and the ship and float casts of
+//! 1955-2024 on density layers (D98). Observed values are the literature ranges
 //! in docs/PHYSICS.md; sigmas combine observational spread with a
 //! judgement-based discrepancy allowance. This is not a posterior:
 //! retained members are "not implausible", not "probable".
 
 use crate::config::Uncertain;
+use crate::diagnostics::suboxic_thickness;
 use crate::ensemble::MemberResult;
+use crate::model::Model;
+use crate::observed::{O2_LAYERS, O2_ON_LAYERS, SUBOXIC};
+use crate::state::Column;
+
+/// What a timeline member shows where the casts were taken: means over the
+/// same periods, on the same density layers (D98).
+#[derive(Debug, Clone, Default)]
+pub struct CastRecord {
+    /// Oxygen, umol/kg, in the order of `O2_ON_LAYERS`.
+    pub o2: [[f64; 6]; 9],
+    /// Suboxic layer, m, in the order of `SUBOXIC`.
+    pub suboxic: [f64; 5],
+    /// Sigma-t at which sulfide reaches 3 umol/kg in September 2022.
+    pub sulfide_sigma: f64,
+}
+
+/// First value of `y` where `x`, searched downward from index `from`,
+/// exceeds `limit`; the bottom value if it never does.
+fn at_crossing(x: &[f64], y: &[f64], limit: f64, from: usize) -> f64 {
+    let Some(i) = (from.max(1)..x.len()).find(|&i| x[i] > limit) else {
+        return y[y.len() - 1];
+    };
+    let t = ((limit - x[i - 1]) / (x[i] - x[i - 1])).max(0.0);
+    y[i - 1] + t * (y[i] - y[i - 1])
+}
+
+impl CastRecord {
+    /// Sigma-t at which sulfide reaches 3 umol/kg, below 40 m.
+    pub fn sulfide_onset(b: &Column) -> f64 {
+        let from = b.grid.z.iter().position(|&z| z > 40.0).unwrap_or(1);
+        at_crossing(&b.h2s, &b.sigma(), 3.0, from)
+    }
+
+    /// Add one year of a timeline: oxygen as the mean of March and September,
+    /// the suboxic layer in September. Leaves the model in September.
+    pub fn sample_year(&mut self, m: &mut Model, year: i64) {
+        for season in [0.20, 0.70] {
+            m.run_until(year as f64 + season);
+            let period = O2_ON_LAYERS.iter().position(|p| (p.0..=p.1).contains(&year));
+            let Some(k) = period else { continue };
+            let weight = 0.5 / (O2_ON_LAYERS[k].1 - O2_ON_LAYERS[k].0 + 1) as f64;
+            let sigma = m.basin.sigma();
+            for (mean, layer) in self.o2[k].iter_mut().zip(O2_LAYERS) {
+                *mean += weight * at_crossing(&sigma, &m.basin.o2, layer, 1);
+            }
+        }
+        let b = &m.basin;
+        if let Some(k) = SUBOXIC.iter().position(|p| (p.0..=p.1).contains(&year)) {
+            self.suboxic[k] += suboxic_thickness(&b.grid, &b.o2, &b.h2s)
+                / (SUBOXIC[k].1 - SUBOXIC[k].0 + 1) as f64;
+        }
+        if year == 2022 { self.sulfide_sigma = Self::sulfide_onset(b); }
+    }
+
+    /// Rms misfit of oxygen over the periods starting in `from..=to`, in units
+    /// of 4 umol/kg + 20% of the measured value.
+    pub fn o2_misfit(&self, from: i64, to: i64) -> f64 {
+        let (mut sum, mut n) = (0.0, 0.0);
+        for (model, period) in self.o2.iter().zip(&O2_ON_LAYERS) {
+            if !(from..=to).contains(&period.0) { continue; }
+            for (v, seen) in model.iter().zip(&period.2) {
+                sum += ((v - seen) / (4.0 + 0.2 * seen)).powi(2);
+                n += 1.0;
+            }
+        }
+        (sum / n).sqrt()
+    }
+
+    /// Mean absolute misfit of the suboxic layer, m.
+    pub fn suboxic_misfit(&self) -> f64 {
+        self.suboxic.iter().zip(&SUBOXIC).map(|(v, p)| (v - p.2).abs()).sum::<f64>()
+            / SUBOXIC.len() as f64
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct Anchor {
@@ -33,6 +109,8 @@ impl Anchor {
     pub fn sigma(&self) -> f64 {
         (self.sigma_obs.powi(2) + self.sigma_discrepancy.powi(2)).sqrt()
     }
+    /// Decimals that show both the value and its error.
+    pub fn decimals(&self) -> usize { if self.sigma() < 0.5 { 2 } else { 1 } }
     pub fn implausibility(&self, m: &MemberResult) -> Option<f64> {
         (self.extract)(m).map(|v| (v - self.observed).abs() / self.sigma())
     }
@@ -75,6 +153,18 @@ pub const ANCHORS: &[Anchor] = &[
     Anchor { name: "surface pH 2025", observed: 8.15,
              sigma_obs: 0.05, sigma_discrepancy: 0.08,
              extract: |m| m.diag_2025.map(|d| d.surface_ph) },
+    // Casts of 1955-2024 (D98). Two of them are misfits over many periods, so
+    // the observed value is 0. At the default cutoff of 3 the limits are those
+    // of D96 and D97: 16.10 +/- 0.15, 11 m and 2 error units.
+    Anchor { name: "sulfide onset 2022 (sigma-t)", observed: 16.10,
+             sigma_obs: 0.03, sigma_discrepancy: 0.04,
+             extract: |m| m.casts.as_ref().map(|c| c.sulfide_sigma) },
+    Anchor { name: "suboxic layer misfit 1980-2024 (m)", observed: 0.0,
+             sigma_obs: 2.0, sigma_discrepancy: 3.07,
+             extract: |m| m.casts.as_ref().map(|c| c.suboxic_misfit()) },
+    Anchor { name: "O2 on density layers, misfit 1955-2024", observed: 0.0,
+             sigma_obs: 0.35, sigma_discrepancy: 0.567,
+             extract: |m| m.casts.as_ref().map(|c| c.o2_misfit(1955, 2024)) },
 ];
 
 /// Per-anchor implausibilities for one member (timeline mode only).
@@ -88,6 +178,9 @@ pub fn max_implausibility(m: &MemberResult) -> f64 {
     implausibilities(m).into_iter().map(|(_, i)| i)
         .fold(0.0, f64::max)
 }
+
+/// Below this many retained members the p10-p90 bands are mostly chance.
+pub const FEW_RETAINED: usize = 15;
 
 /// Indices of members not ruled out at the given cutoff.
 pub fn retained_indices(members: &[MemberResult], cutoff: f64) -> Vec<usize> {

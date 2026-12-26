@@ -150,9 +150,11 @@ only, fully offline.
 The ensemble is unconstrained by default. `history-match` additionally
 scores members against observed anchors (September 1988/2025:
 chemocline, bottom H2S, anoxic volume, CIL core, deep T/S, O2 at
-150 m, shelf O2) using an implausibility metric with an explicit
+150 m, shelf O2; and the casts of 1955-2024: oxygen on density layers,
+suboxic layer, density where sulfide starts) using an implausibility metric with an explicit
 structural-discrepancy allowance, keeps members not ruled out
 (worst I < 3), and reports retained-vs-all bands per future plus what
 the observations teach about each parameter. `--waves 2` refocuses a
-second ensemble inside the retained region. Retained means "not
+second ensemble inside the retained region. Only one member in four or
+five is kept, so use `--members 96` or more. Retained means "not
 implausible", not "probable" — see `docs/PHYSICS.md`.

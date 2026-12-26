@@ -1354,3 +1354,31 @@ Follows D96: the same check for the Rim Current scale, x0.5-1.8.
 - Not done: history matching could use these measures. Its anchors hold neither
   oxygen on density layers nor the suboxic layer, which is why it does not narrow
   the depth (D96). It stays opt-in either way.
+
+## D98 — History matching uses the casts (v0.61.0)
+Follows D97: the casts fix combinations of parameters, not single ones, but the
+anchors held neither oxygen on density layers nor the suboxic layer.
+- Added three anchors: the density where sulfide starts in 2022, the suboxic
+  layer in five periods and oxygen on six density layers in nine. At the default
+  cutoff the limits are those of D96 and D97, set before the runs below.
+- Checked with new draws (seeds 101 and 202, 384 runs, 88 kept). Middle road,
+  p10-p90:
+
+  | Runs | Chemocline 2025, m | 2099, m | Change, m |
+  |---|---|---|---|
+  | All 384 | 99-138 | 85-125 | -26 to -5 |
+  | Kept by the anchors of v0.60 | 98-137 | 85-123 | -26 to -5 |
+  | Kept now | 111-129 | 89-117 | -26 to -8 |
+
+- So the 2099 range shrinks by about a third, not by half as D97 suggested from one
+  draw. The change since 2025 stays as uncertain as it was.
+- Part of this is by construction: the density layers follow measured depths, so
+  the density of the sulfide nearly gives its depth. Without that anchor the
+  kept runs span 99-127 m in 2025 and 84-114 m in 2099.
+- Oxygen has some predictive value: runs that fit 1955-1999 miss 2010-2024 by
+  0.9 error units (median), the others by 1.8. This says nothing about 2099.
+- Stricter cutoffs keep the same middle and few runs (2.5: 53, 2: 30), so 3 stays.
+- History matching stays opt-in (D18). Making it the default would show a
+  certainty that rests on judged error allowances.
+- Results without matching are identical to v0.60. The observation tools now
+  offer 48, 96 or 192 members and warn when fewer than 15 are kept.

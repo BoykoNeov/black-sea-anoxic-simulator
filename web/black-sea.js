@@ -211,22 +211,23 @@ export async function initBlackSea(source) {
 
     // Optional history matching (never applied by default).
     history({members=32, seed=42, cutoff=3, waves=1} = {}) {
+      const hAt = 6 + 14; // header, then one count per anchor (src/history.rs)
       const a = slice(e.bs_history(members, seed, cutoff, waves),
-                      17 + 5 * N_PARAMS + 24);
+                      hAt + 5 * N_PARAMS + 24);
       const constraints = PARAM_NAMES.map((name, i) => {
-        const at = 17 + i * 5;
+        const at = hAt + i * 5;
         return {name, prior:[a[at],a[at+1]],
                 retained:[a[at+2],a[at+3]], retainedMedian:a[at+4]};
       });
       const paths = PATHS.map((path, i) => {
-        const at = 17 + 5 * N_PARAMS + i * 8;
+        const at = hAt + 5 * N_PARAMS + i * 8;
         return {path, all:[a[at],a[at+1],a[at+2]],
                 retained:[a[at+3],a[at+4],a[at+5]],
                 hypoxicAll:a[at+6], hypoxicRetained:a[at+7]};
       });
       return { members:a[0], retained:a[1], cutoff:a[2],
         implausibility:{min:a[3], median:a[4], max:a[5]},
-        anchorRejections: Array.from(a.slice(6, 17)),
+        anchorRejections: Array.from(a.slice(6, hAt)),
         constraints, paths };
     },
 

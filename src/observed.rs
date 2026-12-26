@@ -41,6 +41,31 @@ pub const OBSERVED: &[(f64, f64, f64, f64, f64, f64, f64, f64, f64)] = &[
     (2200.0,    9.1,  22.33,    0.0,  390.0,    0.0,  100.0,   8.20,   9.50),
 ];
 
+/// Density layers (sigma-t) of `O2_ON_LAYERS`.
+pub const O2_LAYERS: [f64; 6] = [14.7, 15.0, 15.4, 15.6, 15.8, 16.0];
+/// Oxygen on those layers, umol/kg, by period (first year, last year): deep-basin
+/// casts of the World Ocean Database, corrected for the bottle offset
+/// (docs/OBSERVED.md).
+pub const O2_ON_LAYERS: [(i64, i64, [f64; 6]); 9] = [
+    (1955, 1969, [239.0, 175.0, 93.0, 60.0, 34.0, 16.0]),
+    (1970, 1976, [241.0, 168.0, 87.0, 56.0, 30.0, 14.0]),
+    (1977, 1984, [184.0, 118.0, 48.0, 27.0, 14.0, 6.0]),
+    (1985, 1989, [203.0, 130.0, 52.0, 28.0, 14.0, 7.0]),
+    (1990, 1992, [182.0, 115.0, 45.0, 25.0, 14.0, 8.0]),
+    (1993, 1999, [228.0, 157.0, 72.0, 40.0, 20.0, 9.0]),
+    (2010, 2014, [118.0, 66.0, 18.0, 8.0, 4.0, 2.0]),
+    (2015, 2019, [137.0, 75.0, 23.0, 12.0, 6.0, 3.0]),
+    (2020, 2024, [184.0, 107.0, 37.0, 18.0, 8.0, 4.0]),
+];
+
+/// Suboxic layer, m, from the density at which O2 falls to 10 umol/kg down to
+/// sigma-t 16.15: ships until 1999, corrected for the 8 umol/kg they read in
+/// sulfidic water, then floats (docs/OBSERVED.md).
+pub const SUBOXIC: [(i64, i64, f64); 5] = [
+    (1980, 1989, 27.0), (1990, 1999, 26.0), (2010, 2014, 38.0),
+    (2015, 2019, 34.0), (2020, 2024, 27.0),
+];
+
 /// Column indices into OBSERVED tuples.
 pub const FIELDS: [&str; 9] = ["depth", "temp", "sal", "o2", "h2s",
                                "no3", "nh4", "po4", "mn2"];

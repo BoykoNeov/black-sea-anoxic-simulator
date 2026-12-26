@@ -38,16 +38,16 @@
 
 <section class="pane" id="history" data-nav="History matching" hidden>
   <h2 tabindex="-1">Which runs agree with observations?</h2>
-  <p class="intro">Optional: other results never use this step. Each member is compared with observed values for 1988 and 2025, allowing
+  <p class="intro">Optional: other results never use this step. Each member is compared with observed values for 1988 and 2025 and with ship and float casts of 1955 to 2024, allowing
   for measurement and model error. Members whose worst misfit is above the limit are ruled out. The rest are not proved
   right, only not ruled out.</p>
   <div class="panel">
     <div class="bar">
-      <label class="num">Members <select id="hisMembers"><option>24</option><option selected>48</option><option>64</option></select></label>
+      <label class="num">Members <select id="hisMembers"><option>48</option><option selected>96</option><option>192</option></select></label>
       <label class="num">Misfit limit <select id="hisCutoff"><option>2</option><option>2.5</option><option selected>3</option><option>3.5</option></select></label>
       <button class="run" id="hisRun">Run history matching</button>
     </div>
-    <div class="status" id="hisStatus" aria-live="polite">Not run yet. Three paths are run for every member, so this takes a while.</div>
+    <div class="status" id="hisStatus" aria-live="polite">Not run yet. Three paths are run for every member, so this takes several minutes.</div>
     <div id="hisOut" class="scroll"></div>
   </div>
 </section>
@@ -89,7 +89,7 @@ const UM='µmol/kg';
 const NAMES={nutrient_scale:'Nutrient load',mixing_scale:'Winter mixing',bosphorus_scale:'Bosphorus inflow',rim_scale:'Rim Current',warming_offset:'Warming offset, °C',
   kz_scale:'Interior mixing',production_scale:'Production',martin_b:'Sinking depth (Martin b)',sediment_scale:'Sediment fluxes',winterless_share:'Oxygen in mild winters',halocline_shift_m:'Future halocline depth, m',
   temp:'Temperature, °C',sal:'Salinity',o2:'Oxygen, '+UM,h2s:'Sulfide, '+UM};
-const nm=k=>NAMES[k]||k.replace('umol','µmol').replace('O2','O₂').replace('H2S','H₂S');
+const nm=k=>NAMES[k]||k.replace('sigma-t','σₜ').replace('umol','µmol').replace('O2','O₂').replace('H2S','H₂S');
 $('backBtn').onclick=()=>{ location.href='/'; };
 const panes=[...document.querySelectorAll('.pane')];
 function show(){ const id=location.hash.slice(1), on=panes.find(p=>p.id===id)||panes[0];
@@ -135,7 +135,7 @@ $('ensRun').onclick=async()=>{
 $('hisRun').onclick=async()=>{
   const j=await post('his','/api/history',{members:+$('hisMembers').value,cutoff:+$('hisCutoff').value,seed:42});
   if(!j) return;
-  $('hisStatus').textContent+=' '+j.retained+' of '+j.members+' members are not ruled out.';
+  $('hisStatus').textContent+=' '+j.retained+' of '+j.members+' members are not ruled out.'+(j.few?' That is few: read the bands below as rough, or use more members.':'');
   const out=[heading('Observed values used'),table(['Quantity','Observed','Allowed error (1σ)','Members ruled out'],j.anchors.map(a=>[nm(a.name),a.observed,a.sigma,a.rejected])),
     heading('What this says about the parameters'),table(['Parameter','Range before','Range after','Median after'],j.constraints.map(c=>[nm(c.name),c.prior.join(' to '),c.retained.join(' to '),c.median]))];
   j.paths.forEach(p=>out.push(heading(p.name+', all members'),bands(p.all),heading(p.name+', not ruled out'),bands(p.retained)));

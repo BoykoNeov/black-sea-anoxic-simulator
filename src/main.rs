@@ -309,10 +309,11 @@ fn cmd_history_match(args: &Args) -> Result<(), String> {
     let cutoff = args.f64("--cutoff").unwrap_or(3.0);
     let rim = args.f64("--rim").unwrap_or(1.0);
     println!("History matching: {members} members/wave, seed {seed}, cutoff I < {cutoff}");
-    println!("Anchors (Sep 1988/2025, shared history):");
+    println!("Anchors (Sep 1988/2025 and the casts of 1955-2024, shared history):");
     for a in history::ANCHORS {
-        println!("  {:<38} observed {:>7.1}  sigma {:.1} (obs {:.1} + discrepancy {:.1})",
-                 a.name, a.observed, a.sigma(), a.sigma_obs, a.sigma_discrepancy);
+        println!("  {:<38} observed {:>7.p$}  sigma {:.p$} (obs {:.p$} + discrepancy {:.p$})",
+                 a.name, a.observed, a.sigma(), a.sigma_obs, a.sigma_discrepancy,
+                 p = a.decimals());
     }
     let t0 = std::time::Instant::now();
     // Wave 1: prior ensemble on all three paths (same members).
@@ -352,6 +353,9 @@ fn cmd_history_match(args: &Args) -> Result<(), String> {
     if retained.is_empty() {
         return Err("no members retained: anchors/cutoff too strict for this model".into());
     }
+    if retained.len() < history::FEW_RETAINED {
+        println!("Few members are left: the retained bands below are rough. Use more --members or --waves 2.");
+    }
     println!("\nWhat the observations teach (prior range -> retained range, median):");
     for (name, plo, phi, rlo, rhi, rmed) in
         history::parameter_constraints(&paths[1].1, &retained) {
@@ -381,6 +385,12 @@ fn cmd_history_match(args: &Args) -> Result<(), String> {
         println!("  chemocline all {:>16}   retained {:>16}",
                  fmt_band(pick(None, &|m| m.diag.chemocline_m)),
                  fmt_band(pick(Some(&retained), &|m| m.diag.chemocline_m)));
+        let today = |m: &MemberResult| m.diag_2025.map_or(f64::NAN, |d| d.chemocline_m);
+        let change = |m: &MemberResult| m.chemocline_change().unwrap_or(f64::NAN);
+        println!("    in 2025  all {:>16}   retained {:>16}",
+                 fmt_band(pick(None, &today)), fmt_band(pick(Some(&retained), &today)));
+        println!("    change   all {:>16}   retained {:>16}",
+                 fmt_band(pick(None, &change)), fmt_band(pick(Some(&retained), &change)));
         println!("  bottom H2S all {:>16}   retained {:>16}",
                  fmt_band(pick(None, &|m| m.diag.bottom_h2s)),
                  fmt_band(pick(Some(&retained), &|m| m.diag.bottom_h2s)));

@@ -368,7 +368,8 @@ Shelf O2 follows sediment fluxes (-0.69), mixing (+0.47) and Rim exchange
 ## History matching (optional constraint)
 
 `black-sea history-match` scores ensemble members against observed
-anchors from the shared history (September 1988 and 2025) with an
+anchors from the shared history (September 1988 and 2025, and the ship
+and float casts of 1955-2024) with an
 implausibility I = |model - observed| / sqrt(sigma_obs^2 +
 sigma_discrepancy^2) per anchor. The discrepancy term is an explicit
 allowance for structural error (1-D columns, parameterised transport,
@@ -376,13 +377,37 @@ stylised forcing); without it, history matching would reject
 everything for the wrong reasons. Members with worst-anchor I below
 the cutoff (default 3) are retained as "not ruled out yet" (NROY);
 `--waves 2` resamples inside the retained bounding box and re-scores.
-Anchors: chemocline 150 m (1988) and 125 m (2025), bottom H2S 375 umol/kg, anoxic volume 90%,
-CIL core 7.5 C (1988) and 8.6 C (2025), deep T 9.0 C / S 22.3, O2 at 150 m ~0, shelf-bottom O2
-~90 (2025) and ~10 umol/kg (1988 eutrophication peak), with sigmas in
-`src/history.rs`. This is a constraint, not a posterior: retained
-members are plausible, not probable, and the discrepancy choices
-matter as much as the observations. The unconstrained ensemble
-remains the default everywhere; history matching is opt-in.
+Anchors for 2025: chemocline 125 m, bottom H2S 375 umol/kg, anoxic volume 90%,
+CIL core 8.6 C, deep T 9.0 C / S 22.3, O2 at 150 m ~0, shelf-bottom O2 ~90,
+coast-bottom O2 180, surface pH 8.15; for 1988 shelf-bottom O2 ~10 umol/kg.
+Sigmas are in `src/history.rs`.
+
+Three anchors come from the casts (D98). At the default cutoff they allow:
+
+| Anchor | Allowed | Model |
+|---|---|---|
+| Sigma-t where sulfide reaches 3 umol/kg, 2022 | 16.10 +/- 0.15 | 16.05 |
+| Suboxic layer, mean absolute misfit over five periods since 1980 | below 11 m | 2.4 m |
+| O2 on six density layers in nine periods, rms misfit in units of 4 umol/kg + 20% | below 2 | 0.8 |
+
+What they do to the Middle road (median, p10-p90; 384 runs, seeds 101 and 202,
+none of them used to choose the limits):
+
+| | All 384 | Without the casts, 285 kept | With the casts, 88 kept |
+|---|---|---|---|
+| Chemocline 2025, m | 118, 99-138 | 116, 98-137 | 119, 111-129 |
+| Chemocline 2099, m | 100, 85-125 | 99, 85-123 | 103, 89-117 |
+| Change, m | -15, -26 to -5 | -14, -26 to -5 | -16, -26 to -8 |
+
+The depth becomes more certain, the change hardly. The narrower depth in 2025 is
+partly put in by hand: the density layers follow measured depths, so fixing the
+density of the sulfide nearly fixes its depth. Without that anchor 2025 is
+99-127 m and 2099 84-114 m. About one run in four or five is kept, so use at
+least 96 members; with fewer than 15 kept the program says that the bands are rough.
+
+This is a constraint, not a posterior: retained members are plausible, not
+probable, and the discrepancy choices matter as much as the observations. The
+unconstrained ensemble remains the default everywhere; history matching is opt-in.
 
 ## Known limitations
 
