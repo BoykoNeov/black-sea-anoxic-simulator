@@ -33,6 +33,19 @@ const KZ_DEEP: f64 = 5.3e-6;
 const KZ_UPPER: f64 = 4.3e-5;
 const KZ_N2: f64 = 6.7e-5;
 
+/// Mean depth of the halocline (salinity 20.5) in the casts of 1985-1999,
+/// m, from which mixing and the Bosphorus plume were fitted.
+pub const FITTED_AT_HALOCLINE_M: f64 = 116.7;
+
+/// How far the density layers lie above their place in those casts, m; 0
+/// without a record. Mixing and the plume belong to the layers, not to a depth,
+/// and move with them. At fixed depths, layers that rose met stronger mixing and
+/// less upwelling and sank back, so `heave` had to lift them again and
+/// again, which hauled sulfide up through the layers (D106).
+fn layer_rise(p: &Params) -> f64 {
+    p.halocline_m.map_or(0.0, |depth| FITTED_AT_HALOCLINE_M - depth)
+}
+
 /// Vertical eddy diffusivity at interfaces, m2/yr.
 ///
 /// Interior values follow microstructure observations (Gregg &
@@ -48,6 +61,7 @@ pub fn kz_interfaces(col: &Column, f: &Forcing, p: &Params, kind: ColumnKind) ->
     let mld = mixed_layer_depth(f, p, kind);
     let n = col.grid.n();
     let shape = &col.grid.shape;
+    let upper = KZ_UPPER * (-layer_rise(p) / crate::grid::UPPER_KZ_REACH_M).exp();
     let mut kz = vec![0.0; n + 1];
     for i in 0..=n {
         let z = col.grid.z_face[i];
@@ -56,7 +70,7 @@ pub fn kz_interfaces(col: &Column, f: &Forcing, p: &Params, kind: ColumnKind) ->
             let cap = 1.0 - 0.96 * f.summer * shape.thermocline[i];
             (1.2e-6 + 7.0e-6 * shape.shelf_kz[i]) * cap
         } else {
-            (KZ_DEEP + KZ_UPPER * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / KZ_N2)
+            (KZ_DEEP + upper * shape.cil_kz[i]) / (1.0 + n2[i].max(0.0) / KZ_N2)
         };
         k *= p.kz_scale; // ensemble uncertainty on interior mixing
         if z < mld {
@@ -244,8 +258,6 @@ const PERIPHERAL_RATE: f64 = 0.16;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
-/// `Params::winterless_share` for winters colder than today's (D91, D94).
-const WINTERLESS_SHARE_COLD: f64 = 0.07;
 /// Heat deficit of today's coldest surface water (7 degC) against the
 /// 8.35 degC that bounds the Cold Intermediate Layer (Capet et al. 2020).
 const WINTER_DEFICIT: f64 = 1.35;
@@ -302,11 +314,14 @@ pub fn bosphorus_plume_share(col: &mut Column, p: &Params, share: f64, dt: f64) 
     let deep_share = DEEP_SHARE + (1.0 - DEEP_SHARE) * sinking;
     let total = share * strength * below * MED_INFLOW_M_YR * dilution;
     // Detrainment (m/yr) and Mediterranean share per cell.
+    let rise = layer_rise(p);
     let mut inj = vec![(0.0, 0.0); n];
     let mut o2_kept = vec![1.0; n];
     let mut entrained = 0.0;
     for i in 0..n {
-        let upper = total * (1.0 - deep_share) * shape.plume_upper[i] * dz[i];
+        // The upper limb spreads at its own density, wherever that lies.
+        let here = col.grid.interp(&shape.plume_upper, col.grid.z[i] + rise);
+        let upper = total * (1.0 - deep_share) * here * dz[i];
         let deep = total * deep_share * shape.plume_deep[i] * dz[i];
         let m_deep = m_max * (1.0 - DEEP_LIMB_SPREAD * (1.0 - sinking) * shape.plume_dilute[i]);
         let neutral = ((col.sal[i] - s_cil) / (s_med - s_cil)).clamp(0.0, m_max);
@@ -422,10 +437,11 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
 /// of what the too shallow halocline before D89 needed.
 ///
 /// Most of that oxygen is brought down by winter cooling, so the rate
-/// follows the amount of cold water formed.
+/// follows the amount of cold water formed; winters milder than today's keep
+/// `Params::winterless_share` of it.
 pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
     let cold = cold_formed(p);
-    let share = if cold < 1.0 { p.winterless_share } else { WINTERLESS_SHARE_COLD };
+    let share = if cold < 1.0 { p.winterless_share } else { 0.0 };
     let supply = share + (1.0 - share) * cold;
     for i in 0..basin.grid.n() {
         let rate = p.rim * PERIPHERAL_RATE * supply * basin.grid.shape.peripheral[i];

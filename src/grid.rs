@@ -45,6 +45,9 @@ pub struct Shape {
 const DISSOLVED_TOP_M: f64 = 74.0;
 pub const DISSOLVED_REACH_M: f64 = 57.0;
 
+/// Depth over which the mixing of the upper layers falls by a factor e, m.
+pub const UPPER_KZ_REACH_M: f64 = 49.0;
+
 fn dissolved(z: f64) -> f64 {
     let below = z - DISSOLVED_TOP_M;
     if below < 0.0 || below > 10.0 * DISSOLVED_REACH_M { return 0.0; }
@@ -65,7 +68,7 @@ impl Shape {
         // Upper plume limb: top and e-folding depth, m (fitted, D89).
         let (top, lu) = (178.0, 96.0);
         Shape {
-            cil_kz: at(zf, &|z| (-z / 49.0).exp()),
+            cil_kz: at(zf, &|z| (-z / UPPER_KZ_REACH_M).exp()),
             rim_kz: at(zf, &|z| gauss(z, 175.0, 85.0)),
             shelf_kz: at(zf, &|z| (-z / 40.0).exp()),
             thermocline: at(zf, &|z| gauss(z, 22.0, 16.0)),

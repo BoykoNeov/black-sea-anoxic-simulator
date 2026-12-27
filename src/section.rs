@@ -90,7 +90,7 @@ const FITTED_HALOCLINE: (f64, f64) = (74.5, 121.5);
 /// The record of the halocline (`config::HALOCLINE_TOP`, `HALOCLINE`) is a mean
 /// over the whole deep basin. In 1985-1999, when `MEASURED_HALOCLINE` was taken,
 /// it lay at these depths, m; the four columns are moved by its changes since.
-const RECORD_1985_1999: (f64, f64) = (70.7, 116.7);
+const RECORD_1985_1999: (f64, f64) = (70.7, physics::FITTED_AT_HALOCLINE_M);
 /// Year in which a section with the real history leaves the three-column model.
 /// 1985 or 2000 give nearly the same section from 2018 on.
 pub const HISTORY_FROM: f64 = 1990.0;

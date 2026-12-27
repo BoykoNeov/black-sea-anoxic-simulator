@@ -178,7 +178,7 @@ impl Uncertain {
     /// (name, low, high, log-uniform?) sampling ranges. Judgement-based
     /// plausible ranges from the literature spread, not posteriors:
     /// Martin b from trap compilations, loads/fluxes from budget
-    /// uncertainties. Kz is the exception (D96): outside its range the
+    /// uncertainties. Kz is the exception (D96, D106): outside its range the
     /// suboxic layer or the sulfide depth misses the casts of 1955-2024,
     /// whatever the other parameters are. The last two (D95): outside
     /// its range the share misses sulfide, nitrate or oxygen since 2010; the
@@ -190,7 +190,7 @@ impl Uncertain {
         ("bosphorus_scale", 0.6, 1.6, true),
         ("rim_scale", 0.5, 1.8, true),
         ("warming_offset", -0.5, 0.5, false),
-        ("kz_scale", 0.6, 1.5, true),
+        ("kz_scale", 0.65, 1.5, true),
         ("production_scale", 0.7, 1.4, false),
         ("martin_b", 0.45, 0.85, false),
         ("sediment_scale", 0.5, 2.0, true),

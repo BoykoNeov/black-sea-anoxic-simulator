@@ -775,3 +775,20 @@ fn upper_layers_match_the_casts() {
     let rms = (misses.iter().map(|x| x * x).sum::<f64>() / misses.len() as f64).sqrt();
     assert!(rms < 32.0, "oxygen on sigma-t 14.7 off by {rms}: {misses:?}");
 }
+
+/// Layers that have risen must stay up on their own. With mixing and the plume
+/// at fixed depths they sank back, and holding them took twice the recorded
+/// rise, which hauled sulfide up through them (D106; v0.68 needs 0.70 m/yr).
+#[test]
+fn risen_layers_do_not_need_a_false_upwelling() {
+    use black_sea::{config::TimelinePath, physics::{rise_speed, salinity_depth}};
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    m.run_until(2014.0);
+    let (mut lift, mut steps) = (0.0, 0.0);
+    while m.calendar_year() < 2018.0 {
+        m.step();
+        lift += rise_speed(salinity_depth(&m.basin, 20.5), m.params.halocline_m.unwrap());
+        steps += 1.0;
+    }
+    assert!(lift / steps < 0.5, "lift {} m/yr", lift / steps);
+}

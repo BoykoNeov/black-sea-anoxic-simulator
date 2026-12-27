@@ -51,7 +51,7 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// (All fitted to the 1955-2021 oxygen record and to oxygen on density
 /// layers, D91; refitted D94.)
 const DISSOLVED_CARBON: f64 = 2200.0;
-const DISSOLVED_LOAD_POWER: f64 = 0.82;
+const DISSOLVED_LOAD_POWER: f64 = 0.88;
 
 /// Oxygen, umol/kg, below which bacteria switch from breathing oxygen to
 /// breathing nitrate and then sulfate. Nitrate use is half inhibited at

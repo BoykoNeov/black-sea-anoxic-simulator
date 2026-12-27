@@ -1680,3 +1680,52 @@ Follows D104, where the section's sulfide drifted upwards after 1997.
 - The three-column model gives identical results. No limit was loosened. The
   history test now asks for sulfide at sigma-t 16.0 or denser (was 15.9), the
   constant one for the halocline of the centre at 90-115 m.
+
+## D106 — Mixing and the plume move with the density layers (v0.69.0)
+Follows D105, which found that the main model holds its risen halocline by a false
+upwelling and proposed to refit inflow, mixing and deep salinity.
+- Cause: the strength of the mixing was not wrong, its place was. Mixing fell by a
+  factor e every 49 m of depth, and the upper part of the Bosphorus plume spread
+  below 178 m, whatever the density. A layer that rose 17 m thus met mixing 1.4 times
+  stronger, about the factor by which the inflow had seemed too weak.
+- Changed: both move with the recorded halocline, measured from 116.7 m, where it lay
+  in the casts of 1985-1999 to which they were fitted. No new constant is fitted.
+  Runs without a record (constant conditions, 10,000 years) do not move them.
+- D100 had tried this in the section and seen little. It looked at differences
+  between columns under constant conditions, not at the rise over time.
+- Lift in the main model, m/yr: 0.39 in 2014-2017 (was 0.70), 0.31 in 1994-1997
+  (0.51). The record rose 0.35 on average from 1994 to 2017. In the section 0.71 (1.05).
+- Refit: scanning inflow, dilution, the plume's deep share, diffusion and the oxygen
+  supply one at a time (3-12%) improved the total misfit by 2% at most, so they stay.
+  Two constants for changed river load and winters were refitted, because the oxygen loss
+  1955-2015 had slipped 0.6 points past its test limit: dissolved carbon follows the
+  load to the power 0.88 (was 0.82), and in winters colder than today the oxygen
+  supply is simply proportional to the cold (the constant 0.07 is gone).
+- Result (total misfit to the casts and the oxygen record 212, was 226):
+
+  | | v0.68 | v0.69 | Measured |
+  |---|---|---|---|
+  | Depth of six salinities in 14 periods, rms error, m | 3.6 | 2.4 | - |
+  | Depth of sigma-t 16.6 / 16.8, main model 2017, m | 227 / 328 | 220 / 314 | 205 / 293 |
+  | The same, mean of the section, m | 202 / 303 | 196 / 287 | 205 / 293 |
+  | Sulfide starts at sigma-t, main model 2018 | 16.05 | 16.07 | 16.10-16.15 |
+  | The same, 2025 | 16.07 | 16.10 | 16.10-16.15 |
+  | The same, section 2018 | 16.01-16.02 | 16.02-16.03 | 16.10-16.15 |
+  | Highest nitrate 2017-2019, umol/kg | 4.0 | 4.3 | 4-5.7 |
+
+- Futures: the chemocline of 2099 is 8 m deeper on every path (127, 113 and 104 m;
+  was 120, 105 and 96). That part of the projected rise was the false upwelling.
+  On the Recovery path the chemocline now sinks by 5 m from 2025.
+- Not solved: the sulfide of the section moved by 0.01 only. D105 took the lift for a
+  main cause of its drift; halving the lift in the main model shows it is a small one.
+- Costs: the suboxic layer is up to 8 m off (23 m in the 1990s, measured 26; 35 m in
+  2020-2024, measured 27; mean miss 4.2 m, was 2.4). Nitrate in 1993-1998 is 7.0 (was 6.5,
+  measured 5.3). From 1997 to 2017 sigma-t 16.4-16.8 rise by 9-10 m in the main model
+  (was 12-15, casts 11-16), though they lie closer to their measured depth.
+- Ensembles: with the scan of D96 repeated (192 runs, 53 kept), interior Kz starts at
+  0.65 (was 0.6): alone, 0.6 puts the chemocline of 2025 at 141.5 m and misses the
+  suboxic layer by 15 m (allowed 11). Five of the 53 kept runs lie below 0.65, none above 1.5.
+- Constant conditions change by 0.2 umol/kg of oxygen at 100 m and nothing else worth
+  noting; the 10,000-year test passes. `web/emulator.json` is retrained (192 runs).
+- Tests: a new one limits the lift of 2014-2017 to 0.5 m/yr; v0.68 fails it. No limit was
+  loosened.
