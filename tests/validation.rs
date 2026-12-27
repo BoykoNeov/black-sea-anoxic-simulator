@@ -349,12 +349,20 @@ fn section_transect_sane() {
     assert!((120.0..200.0).contains(&d[4].0), "centre chemocline {}", d[4].0);
     // The layers dome as in the casts of 1985-1999 (D99): salinity 20.5 lies
     // 43 m deeper over the western slope than in the centre, 30 m deeper over
-    // the Anatolian one, and the sulfide follows at least in part.
+    // the Anatolian one.
     let halocline = |i: usize| black_sea::physics::salinity_depth(&sec.nodes[i].col, 20.5);
     let (west, south) = (halocline(3) - halocline(4), halocline(6) - halocline(4));
     assert!((35.0..51.0).contains(&west), "western slope {west} m deeper");
     assert!((22.0..38.0).contains(&south), "Anatolian slope {south} m deeper");
-    assert!(d[3].0 - d[4].0 > 12.0, "sulfide: slope {} centre {}", d[3].0, d[4].0);
+    // The sulfide follows, because it starts on nearly the same density
+    // everywhere (D100): sigma-t 16.0-16.2 in the open sea.
+    assert!((30.0..65.0).contains(&(d[3].0 - d[4].0)), "sulfide: slope {} centre {}", d[3].0, d[4].0);
+    for n in &sec.nodes[3..7] {
+        let c = &n.col;
+        let i = c.h2s.iter().position(|&v| v > 5.0).unwrap();
+        let sigma = black_sea::eos::sigma_theta(c.temp[i], c.sal[i]);
+        assert!((15.95..16.25).contains(&sigma), "{}: sulfide at sigma-t {sigma}", n.name);
+    }
     // Surface salinity of the shelf, measured 17.3-17.9 from the delta outwards.
     for i in 0..3 { assert!((17.1..18.1).contains(&d[i].3), "{} {}", sec.nodes[i].name, d[i].3); }
     // No tracer explosions anywhere.

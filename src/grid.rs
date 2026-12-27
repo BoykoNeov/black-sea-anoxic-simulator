@@ -37,7 +37,21 @@ pub struct Shape {
     pub ln_z50: Vec<f64>,        // ln(z/50) for the Martin curve
     pub pycnocline: Vec<f64>,    // particle accumulation, 58 +/- 32 m
     pub shelf_remin: Vec<f64>,   // near-bottom shelf remin, 68 +/- 30 m
+    pub dissolved: Vec<f64>,     // respiration of dissolved carbon, 1 at 74 m
 }
+
+/// Top of the respiration of dissolved carbon and its e-folding depth, m
+/// (fitted, D91, D94).
+const DISSOLVED_TOP_M: f64 = 74.0;
+pub const DISSOLVED_REACH_M: f64 = 57.0;
+
+fn dissolved(z: f64) -> f64 {
+    let below = z - DISSOLVED_TOP_M;
+    if below < 0.0 || below > 10.0 * DISSOLVED_REACH_M { return 0.0; }
+    (-below / DISSOLVED_REACH_M).exp()
+}
+fn peripheral(z: f64) -> f64 { gauss(z, 67.0, 53.0) }
+fn pycnocline(z: f64) -> f64 { gauss(z, 58.0, 32.0) }
 
 fn gauss(z: f64, centre: f64, width: f64) -> f64 {
     (-((z - centre) / width).powi(2)).exp()
@@ -62,13 +76,14 @@ impl Shape {
             plume_deep: at(z, &|z| ((z - 300.0) / 500.0).clamp(0.0, 1.0) / 1650.0),
             plume_dilute: at(z, &|z| (1.0 - ((z - 300.0) / 1900.0).clamp(0.0, 1.0)).powi(2)),
             entrain: at(z, &|z| gauss(z, 50.0, 14.0)),
-            peripheral: at(z, &|z| gauss(z, 67.0, 53.0)),
+            peripheral: at(z, &peripheral),
             lateral: at(z, &|z| (-z / 32.0).exp()),
             light_basin: at(z, &|z| (-0.075 * z).exp()),
             light_shelf: at(z, &|z| (-0.16 * z).exp()),
             ln_z50: at(z, &|z| (z / 50.0).ln()),
-            pycnocline: at(z, &|z| gauss(z, 58.0, 32.0)),
+            pycnocline: at(z, &pycnocline),
             shelf_remin: at(z, &|z| gauss(z, 68.0, 30.0)),
+            dissolved: at(z, &dissolved),
         }
     }
 }
@@ -115,6 +130,21 @@ impl Grid {
         Self::from_thicknesses(dz)
     }
 
+    /// Moves oxygen supply and respiration with the density layers.
+    /// `layer(z)` is the depth at which the water now at z lies in the
+    /// three-column model, where the shapes were fitted, and how fast that
+    /// depth grows with z. Thicker layers get less per litre, so that supply
+    /// and respiration per area stay the same.
+    pub fn follow_layers(&mut self, layer: impl Fn(f64) -> (f64, f64)) {
+        for (i, &z) in self.z.iter().enumerate() {
+            let (at, stretch) = layer(z);
+            self.shape.peripheral[i] = peripheral(at) * stretch;
+            self.shape.dissolved[i] = dissolved(at) * stretch;
+            // Scaled to the particle flux where it is used.
+            self.shape.pycnocline[i] = pycnocline(at);
+        }
+    }
+
     /// Bulgarian coast (Varna/Burgas), 0-44 m.
     pub fn coast() -> Self {
         Self::from_thicknesses(vec![2.0; 22]) // 0-44 m
@@ -159,4 +189,26 @@ pub fn basin_area_fraction(z: f64) -> f64 {
         if z <= z1 { return a0 + (z.max(z0) - z0) / (z1 - z0) * (a1 - a0); }
     }
     0.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn following_layers_keeps_the_totals() {
+        let total = |g: &Grid, f: &[f64]| f.iter().zip(&g.dz).map(|(a, h)| a * h).sum::<f64>();
+        let fixed = Grid::to_depth(1800.0);
+        let mut g = fixed.clone();
+        g.follow_layers(|z| (z, 1.0));
+        assert_eq!(g.shape.dissolved, fixed.shape.dissolved);
+        assert_eq!(g.shape.peripheral, fixed.shape.peripheral);
+        assert_eq!(g.shape.pycnocline, fixed.shape.pycnocline);
+        // Layers 1.3 times as thick, as over the slopes.
+        g.follow_layers(|z| (z / 1.3, 1.0 / 1.3));
+        for (a, b) in [(&g.shape.dissolved, &fixed.shape.dissolved),
+                       (&g.shape.peripheral, &fixed.shape.peripheral)] {
+            assert!((total(&g, a) / total(&fixed, b) - 1.0).abs() < 0.03);
+        }
+    }
 }

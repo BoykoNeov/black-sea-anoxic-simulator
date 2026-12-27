@@ -7,6 +7,7 @@
 //! O2:C = 138:106 for production/aerobic remineralisation.
 
 use crate::config::{Forcing, Params};
+use crate::grid::DISSOLVED_REACH_M;
 use crate::state::{Column, ColumnKind};
 
 const O2_PER_C: f64 = 138.0 / 106.0;
@@ -42,7 +43,7 @@ const BED_P_RETURNED: f64 = 0.73;
 const LAKE_P_RELEASE_YR: f64 = 3000.0;
 
 /// Dissolved organic carbon carried below the mixed layer and respired
-/// there, mmol C/m2/yr at today's river load, with its e-folding depth, m.
+/// there, mmol C/m2/yr at today's river load (depths in `grid.rs`).
 /// Sinking particles alone use up too little oxygen in the upper oxycline;
 /// carbon-rich dissolved matter explains the rest (Konovalov et al. 2006).
 /// It follows the river load of nine years before (`Params::past_load`),
@@ -50,8 +51,6 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// (All fitted to the 1955-2021 oxygen record and to oxygen on density
 /// layers, D91; refitted D94.)
 const DISSOLVED_CARBON: f64 = 2200.0;
-const DISSOLVED_REACH_M: f64 = 57.0;
-const DISSOLVED_TOP_M: f64 = 74.0;
 const DISSOLVED_LOAD_POWER: f64 = 0.82;
 
 /// Oxygen, umol/kg, below which bacteria switch from breathing oxygen to
@@ -76,10 +75,9 @@ const N2_FIXATION: f64 = 3.0;
 fn respire_dissolved(col: &mut Column, supply: f64, dt: f64) {
     let mut respired = 0.0; // umol C/kg * m
     for i in 0..col.grid.n() {
-        let below = col.grid.z[i] - DISSOLVED_TOP_M;
-        if below < 0.0 { continue; }
-        if below > 10.0 * DISSOLVED_REACH_M { break; }
-        let r = (dt * supply * (-below / DISSOLVED_REACH_M).exp() / DISSOLVED_REACH_M
+        let share = col.grid.shape.dissolved[i];
+        if share <= 0.0 { continue; }
+        let r = (dt * supply * share / DISSOLVED_REACH_M
                  * col.o2[i] / (col.o2[i] + 9.0))
             .min(col.o2[i] / O2_PER_C);
         col.o2[i] -= r * O2_PER_C;

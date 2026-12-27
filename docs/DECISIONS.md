@@ -1423,3 +1423,50 @@ Follows D89, which left the rise from shelf to centre at 6 m.
   three-column model is as fresh as before (16.2). Changing that needs a refit.
 - The three-column model is unchanged. No test limit was loosened; the section
   test now also checks the tilt, the sulfide dome and the shelf salinity.
+
+## D100 — Oxygen supply and respiration follow density in the section (v0.63.0)
+Follows D99, where the sulfide followed only about half of the halocline's tilt.
+- Tried one at a time, 60 years, sigma-t at which sulfide passes 5 umol/kg:
+
+  | Follows density | Western slope | Centre | Anatolian slope |
+  |---|---|---|---|
+  | Nothing (v0.62) | 15.80 | 16.09 | 15.81 |
+  | Respiration of particles | 15.80 | 16.08 | 15.81 |
+  | Respiration of dissolved carbon | 15.80 | 16.10 | 15.84 |
+  | Oxygen supply by eddies | 16.17 | 16.06 | 16.17 |
+  | All three | 16.15 | 16.07 | 16.17 |
+
+- So the oxygen supply was the cause. Moving mixing, entrainment and the
+  Bosphorus plume with the layers as well changes little (within 0.04); they
+  stay at fixed depths.
+- The supply is kept per area, like the respiration. With the same rate per
+  litre, the thicker layers of the slopes got more oxygen than they use:
+  45-73 umol/kg on sigma-t 15.4 against 52 in the centre. Now it is 40-41 in
+  three columns and 21 at the western slope.
+- That alone put the sulfide 60 m deeper at the western slope than in the centre.
+  Below salinity 20.5 the model's layers spread apart, which the casts do not
+  show. The overturning now keeps the measured tilt at salinity 20.95 too.
+- Result after 60 years:
+
+  | | v0.62 | v0.63 | Expected |
+  |---|---|---|---|
+  | Sulfide starts at sigma-t, range of the deep columns | 15.80-16.09 | 16.03-16.15 | 16.1-16.2 |
+  | Sulfide, western slope below centre, m | 17 | 53 | about 43 |
+  | Sulfide, Anatolian slope below centre, m | 10 | 41 | about 30 |
+  | sigma-t 16.2, western slope below centre, m | 55 | 43 | about 43 |
+
+- "Expected" is the measured tilt of salinity 20.5 west of 33 E; there are no
+  sulfide casts in the archive.
+- D92 found no gain from this in the column model. No contradiction: there it
+  was judged on changes over time in one column, here on differences between
+  columns.
+- Costs: nitrate at the slopes peaks at 8-10 umol/kg (was 5-7; the basin
+  has 4-7.3) and stays there after 150 years. Oxygen in the centre on sigma-t
+  14.7 is 171 (was 198; measured over the basin 203 in 1985-1989).
+- Not solved: at the western slope, oxygen on sigma-t 15.0 is half that of the
+  centre. It borders the shelf edge off Varna, whose bed at 120 m has almost no
+  oxygen. The halocline in the centre is still 23 m too deep. The deep columns
+  hardly mix along their density layers, which may be why nitrate differs.
+- The three-column model gives identical results. No test limit was loosened;
+  the section test now asks for a sulfide dome of 30-65 m (was over 12) and
+  sulfide between sigma-t 15.95 and 16.25 in every deep column.

@@ -5,8 +5,10 @@
 //! bathymetry, sharing the same physics/biogeochemistry as the
 //! 3-column model. Coupling is lateral exchange at matching depths
 //! plus a wind-driven overturning that lifts the density layers in the
-//! centre and lowers them along the slopes (D99). Danube nutrients enter at the NW node, the Bosphorus
-//! plume at the southern nodes and cascades through the coupling.
+//! centre and lowers them along the slopes (D99). Oxygen supply and
+//! respiration follow those layers (D100). Danube nutrients enter at the
+//! NW node, the Bosphorus plume at the southern nodes and cascades
+//! through the coupling.
 //!
 //! What this resolves that the column model parameterised: chemocline
 //! depth varying along the section (observed H2S onset ~60 m deeper
@@ -71,6 +73,9 @@ fn init_column(depth: f64, kind: ColumnKind) -> Column {
 const FIRST_DEEP: usize = 3;
 const MEASURED_HALOCLINE: [(f64, f64); 4] =
     [(89.9, 139.5), (60.4, 96.3), (66.4, 104.5), (79.5, 126.4)];
+/// Salinity near sigma-t 16.2, where sulfide starts. The casts show the
+/// same tilt there as at 20.5.
+const LOWER_SALINITY: f64 = 20.95;
 /// Time in which the overturning restores that tilt, years.
 const TILT_YR: f64 = 1.0;
 /// Depths over which the overturning fades out, m.
@@ -78,6 +83,10 @@ const OVERTURN_FADE: (f64, f64) = (250.0, 450.0);
 /// Surface salinity of each column relative to what its kind gets in the
 /// three-column model, whose shelf is fresher than these casts.
 const SALINITY_OFFSET: [f64; 9] = [1.2, 1.4, 1.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+
+/// Depth, m, of the same two salinities in the three-column model under
+/// constant forcing.
+const FITTED_HALOCLINE: (f64, f64) = (74.5, 121.5);
 
 /// Pairs (first column of each) that meet at the shelf edge, where up- and
 /// downwelling renew the water over the bed about once a year (assumed;
@@ -90,6 +99,24 @@ pub struct Section {
     pub params: Params,
     pub year: f64,
     pub dt: f64,
+}
+
+/// Oxygen supply and respiration sit on density layers, not at fixed depths
+/// (D100): each depth is matched to the depth the same layer has in the
+/// three-column model, where these processes were fitted.
+fn follow_layers(col: &mut Column) {
+    let top = physics::salinity_depth(col, 19.0);
+    let mid = physics::salinity_depth(col, 20.5);
+    if mid > OVERTURN_FADE.0 || mid - top < 5.0 || mid >= col.grid.depth_max { return; }
+    let knots = [(0.0, 0.0), (10.0, 10.0), (top.max(15.0), FITTED_HALOCLINE.0),
+                 (mid, FITTED_HALOCLINE.1), (OVERTURN_FADE.0, OVERTURN_FADE.0 + FITTED_HALOCLINE.1 - mid),
+                 (OVERTURN_FADE.1, OVERTURN_FADE.1), (1e4, 1e4)];
+    col.grid.follow_layers(|z| {
+        let k = (1..knots.len() - 1).find(|&k| z <= knots[k].0).unwrap_or(knots.len() - 1);
+        let ((z0, r0), (z1, r1)) = (knots[k - 1], knots[k]);
+        let stretch = (r1 - r0) / (z1 - z0);
+        (r0 + stretch * (z - z0), stretch)
+    });
 }
 
 impl Section {
@@ -111,6 +138,7 @@ impl Section {
         crate::par::par_for_each_indexed_mut(&mut self.nodes, |i, node| {
             let kind = node.kind;
             let col = &mut node.col;
+            if i >= FIRST_DEEP && kind == ColumnKind::Basin { follow_layers(col); }
             let ps = Params { surface_sal: p.surface_sal + SALINITY_OFFSET[i], ..p };
             physics::surface_forcing(col, &f, &ps, dt, kind);
             // Bosphorus plume enters in the south and spreads
@@ -166,20 +194,29 @@ impl Section {
         };
         let (top, mut w_top) = level(19.0, MEASURED_HALOCLINE.iter().map(|m| m.0).collect());
         let (mid, mut w_mid) = level(20.5, MEASURED_HALOCLINE.iter().map(|m| m.1).collect());
+        let (low, mut w_low) = level(LOWER_SALINITY, MEASURED_HALOCLINE.iter().map(|m| m.1).collect());
         // Without a halocline in the upper sea there is nothing to tilt.
         if mid > OVERTURN_FADE.0 || mid - top < 5.0 { return; }
+        // Water that salty may be missing or lie too deep; the flow then
+        // follows the halocline alone.
+        let low = if low > OVERTURN_FADE.0 || low - mid < 5.0 {
+            w_low.clone_from(&w_mid);
+            OVERTURN_FADE.0
+        } else { low };
         // One factor for all columns, so that the sum stays zero.
-        let fastest = w_top.iter().chain(&w_mid).fold(0.0f64, |a, w| a.max(w.abs()));
+        let fastest = w_top.iter().chain(&w_mid).chain(&w_low).fold(0.0f64, |a, w| a.max(w.abs()));
         let slow = (30.0 / fastest.max(1e-9)).min(1.0);
-        w_top.iter_mut().chain(w_mid.iter_mut()).for_each(|w| *w *= slow);
+        w_top.iter_mut().chain(w_mid.iter_mut()).chain(w_low.iter_mut()).for_each(|w| *w *= slow);
         // The columns share their levels down to the lower end of the flow.
         let grid = deep[0].col.grid.clone();
         let n = grid.z_face.iter().position(|&z| z >= OVERTURN_FADE.1).unwrap();
         // Upward transport through the top of each cell, km m/yr.
         let up = |j: usize, k: usize| {
             let z = grid.z_face[k];
-            width[j] * if z >= mid {
-                w_mid[j] * ((OVERTURN_FADE.1 - z) / (OVERTURN_FADE.1 - OVERTURN_FADE.0)).clamp(0.0, 1.0)
+            width[j] * if z >= low {
+                w_low[j] * ((OVERTURN_FADE.1 - z) / (OVERTURN_FADE.1 - OVERTURN_FADE.0)).clamp(0.0, 1.0)
+            } else if z >= mid {
+                w_mid[j] + (w_low[j] - w_mid[j]) * (z - mid) / (low - mid)
             } else if z > top {
                 w_top[j] + (w_mid[j] - w_top[j]) * (z - top) / (mid - top)
             } else {

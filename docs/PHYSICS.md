@@ -294,12 +294,15 @@ It is 1 to 2 too high in 1993–2003 and 2 too low in 1977–84. By 2099 the mod
   slopes until the halocline has its measured tilt, times the Rim Current
   setting (at most 2). The mean depth is left to the model. Water and tracers
   are conserved.
-- Chemocline after 60 years: 138 m in the centre, 141 m in the southern basin,
-  148 m at the Anatolian and 155 m at the western slope. Salinity 20.5 lies 43 m
-  deeper at the western slope than in the centre, as measured.
-- The sulfide follows only about half of that. Oxygen supply and
-  respiration are set by depth, not by density, so at the slope the sulfide
-  starts in lighter water than in the centre.
+- The same tilt is kept at salinity 20.95, near sigma-t 16.2, where sulfide
+  starts.
+- Oxygen supply by eddies and respiration follow the density layers
+  (`Grid::follow_layers`). Each depth is matched, through salinities 19.0 and
+  20.5, to the depth the same layer has in the three-column model. Where layers
+  are thicker, both are spread thinner, so their totals per area stay the same.
+- Chemocline after 60 years: 135 m in the centre, 145 m in the southern basin,
+  176 m at the Anatolian and 187 m at the western slope. Sulfide starts at
+  sigma-t 16.03-16.15 in all four.
 
 ## Validation anchors (modern, 300-year spin-up)
 
@@ -433,8 +436,9 @@ unconstrained ensemble remains the default everywhere; history matching is opt-i
 - No 3-D circulation: Rim Current, eddies, coastal upwelling and
   isopycnal ventilation pathways are parameterised, so spatial
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
-- The dome of the 2-D section is prescribed for the halocline and about half
-  as high as it should be for the sulfide. The map and the ring have none.
+- The dome of the 2-D section is prescribed for the halocline; the sulfide
+  follows it, about 10 m too strongly. Nitrate at its slopes is too high
+  (8-10 umol/kg). The map and the ring have no dome.
 - Timelines settle for 100 years under 1950 forcing before they start.
   Winters for 1956–2019 are measured; nutrient loads are stylised from
   the known shape of the Danube record.
