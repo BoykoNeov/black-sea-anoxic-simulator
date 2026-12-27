@@ -1505,3 +1505,46 @@ between the slopes and the centre.
 - The three-column model gives identical results. No test limit was loosened;
   the section test now asks for a sulfide dome of 30-55 m (was 30-65) and for
   nitrate peaks within 1 umol/kg of each other.
+
+## D102 — The bed off Varna: a local fault, not the missing oxygen (v0.65.0)
+Follows D101, which suspected the oxygen-poor bed at 120 m of draining the basin.
+- Measured in the model first, below 60 m: the western slope receives 2.6 mol/m2
+  of oxygen a year and uses about as much. The exchange with the column off Varna
+  takes 0.03 of it, about 1%.
+- Check: with the oxygen use of that bed switched off, oxygen on sigma-t 15.0
+  rises from 79 to 92 umol/kg at the western slope and from 86 to 93 in the
+  centre. That is the most the bed could explain.
+- Correction to D100 and D101: the oxygen is not missing. The section runs with
+  today's river load and winters, but was compared with casts of 1985-1989:
+
+  | umol/kg | sigma-t 14.7 | 15.0 | 15.4 |
+  |---|---|---|---|
+  | Section, centre, yearly mean | 160 | 83 | 34 |
+  | Three-column model, constant forcing (September) | 145 | 84 | 39 |
+  | Casts 2010-2024, mean of three periods | 146 | 83 | 26 |
+  | Casts 1985-1989 | 203 | 130 | 52 |
+
+- The bed itself was wrong. Casts give 36-70 umol/kg at 120 m (1985-1996, when the
+  sea held more oxygen), the model 10. On one density layer the casts show no
+  difference between shelf edge and open sea; the model had 62 against 79-86.
+- Cause: renewal once a year was too slow. Moorings at the Crimean shelf edge see
+  oxygen change within hours to days (docs/OBSERVED.md).
+- Changed, in `src/section.rs` only: renewal about once a month. Yearly means
+  after 60 years:
+
+  | Renewals a year | 0 | 1 | 3 | 6 | 12 | 30 |
+  |---|---|---|---|---|---|---|
+  | O2 at the bed off Varna, umol/kg | 2 | 10 | 21 | 27 | 32 | 35 |
+  | O2 on sigma-t 15.0, off Varna / western slope | - / 98 | 62 / 79 | 73 / 76 | 74 / 75 | 75 / 75 | 74 / 74 |
+  | O2 on sigma-t 15.0, centre | 100 | 86 | 84 | 84 | 83 | 82 |
+
+- So anything from 6 to 30 gives nearly the same section. The bed now draws more
+  oxygen from the slope, 0.10 mol/m2 a year, still under 5% of what it receives.
+- Costs: the western slope holds 4 umol/kg less on sigma-t 15.0 and the centre 3.
+- Rejected: less oxygen use by the bed. The model's 4 mmol/m2/day is already below
+  the 7-15 measured at the Crimean shelf edge.
+- Not solved: at Rim Current 0.5, or at 1.8 times today's nutrients, the bed is
+  still nearly without oxygen (3). Nitrate peaks at 7.7-8.0 in the deep columns;
+  against today's 4-5.7 that is the largest known fault of the section.
+- The three-column model gives identical results. No test limit was loosened; the
+  section test now also asks for 15-75 umol/kg at the bed off Varna.

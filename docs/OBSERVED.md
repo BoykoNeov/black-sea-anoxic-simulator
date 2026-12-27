@@ -99,6 +99,26 @@ observed O2/H2S points on the model profile.
 - Salinity at 10 m on the north-western shelf: 17.3 over beds of 30-65 m, 17.5 at 65-100 m,
   17.9 at 100-140 m. At 100 m over the shelf edge it is 19.4.
 
+## Oxygen over the shelf edge, 1985-1996
+
+- Source: World Ocean Database, 1,646 ship casts with oxygen west of 33 E,
+  bottle offset removed as above, bed depth from the cast or ETOPO. Plain means,
+  umol/kg, for 42.5-45.2 N west of 32 E:
+
+  | Bed, m | sigma-t 14.4 | 14.7 | 15.0 | 15.4 | Casts on 15.0 |
+  |---|---|---|---|---|---|
+  | 100-140 | 264 | 194 | 128 | 62 | 133 |
+  | 140-250 | 268 | 194 | 127 | 56 | 31 |
+  | 250-1000 | 259 | 193 | 119 | 57 | 100 |
+  | over 1000 | 263 | 196 | 125 | 52 | 204 |
+
+- So water of one density holds the same oxygen over the shelf edge as in the
+  open sea: the bed leaves no mark in these means.
+- At 120 m over beds of 100-140 m: 70 (11 casts), off Bulgaria 36 (5 casts).
+- Lichtschlag et al. (2015, Biogeosciences 12, 5075): at the Crimean shelf edge,
+  134 m, oxygen changes between 160 and 10 umol/l within hours. The bed takes up
+  about 15 mmol/m2/day in the oxic zone, 7 in the hypoxic one.
+
 ## Winter cold and oxygen, 1955-2021
 
 - CIL cold content per year, 1956-2019: Capet et al. 2020 (Biogeosciences

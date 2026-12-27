@@ -370,6 +370,9 @@ fn section_transect_sane() {
             .fold(0.0f64, |m, (&v, _)| m.max(v))).collect();
     let (low, high) = peaks.iter().fold((f64::MAX, 0.0f64), |(l, h), &v| (l.min(v), h.max(v)));
     assert!(high - low < 1.0, "nitrate peaks {peaks:?}");
+    // The shelf edge off Varna is renewed fast enough to keep oxygen at its
+    // bed (D102): casts of 1985-1996 give 36-70 umol/kg at 120 m.
+    assert!((15.0..75.0).contains(&d[2].1), "bed off Varna: O2 {}", d[2].1);
     // Surface salinity of the shelf, measured 17.3-17.9 from the delta outwards.
     for i in 0..3 { assert!((17.1..18.1).contains(&d[i].3), "{} {}", sec.nodes[i].name, d[i].3); }
     // No tracer explosions anywhere.

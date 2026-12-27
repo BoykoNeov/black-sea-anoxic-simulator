@@ -90,10 +90,11 @@ const SALINITY_OFFSET: [f64; 9] = [1.2, 1.4, 1.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 const FITTED_HALOCLINE: (f64, f64) = (74.5, 121.5);
 
 /// Pairs (first column of each) that meet at the shelf edge, where up- and
-/// downwelling renew the water over the bed about once a year (assumed;
-/// 0.3 per year gives nearly the same section).
+/// downwelling renew the water over the bed about once a month (D102).
+/// Assumed: at the Crimean shelf edge its oxygen changes within hours to days
+/// (Lichtschlag et al. 2015); 6-30 per year give nearly the same section.
 const SHELF_EDGES: [usize; 2] = [2, 6];
-const EDGE_RENEWAL: f64 = 1.0;
+const EDGE_RENEWAL: f64 = 12.0;
 
 /// Mixing by eddies along density layers between the deep columns, m2/s
 /// (D101). Assumed: surface drifters give 1400-7500, eddies weaken with depth

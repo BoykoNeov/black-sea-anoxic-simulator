@@ -303,8 +303,11 @@ It is 1 to 2 too high in 1993–2003 and 2 too low in 1977–84. By 2099 the mod
 - Eddies mix neighbouring deep columns along the density layers
   (`Section::mix_along_layers`) at 1000 m2/s times the Rim Current setting. The
   rate is assumed; 300-2000 give nearly the same section (D101).
-- Chemocline after 60 years: 137 m in the centre, 143 m in the southern basin,
-  165 m at the Anatolian and 178 m at the western slope. Sulfide starts at
+- The shelf edge exchanges water with the slope about once a month
+  (`EDGE_RENEWAL`, assumed, D102). The bed off Varna at 120 m then keeps
+  about 32 umol/kg of oxygen.
+- Chemocline after 60 years: 137 m in the centre, 144 m in the southern basin,
+  166 m at the Anatolian and 178 m at the western slope. Sulfide starts at
   sigma-t 16.04-16.05 in all four.
 
 ## Validation anchors (modern, 300-year spin-up)
@@ -440,9 +443,8 @@ unconstrained ensemble remains the default everywhere; history matching is opt-i
   isopycnal ventilation pathways are parameterised, so spatial
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
 - The dome of the 2-D section is prescribed for the halocline; the sulfide
-  follows it. In all its deep columns nitrate peaks too high (8 umol/kg) and
-  the water above the sulfide has too little oxygen. The map and the ring
-  have no dome.
+  follows it. In all its deep columns nitrate peaks too high (8 umol/kg,
+  measured 4-5.7). The map and the ring have no dome.
 - Timelines settle for 100 years under 1950 forcing before they start.
   Winters for 1956–2019 are measured; nutrient loads are stylised from
   the known shape of the Danube record.
