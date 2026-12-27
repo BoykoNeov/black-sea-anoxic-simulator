@@ -60,15 +60,20 @@ const DISSOLVED_LOAD_POWER: f64 = 0.82;
 const O2_SWITCH: f64 = 0.2;
 /// The same for anammox: e-folding O2, umol/kg.
 const ANAMMOX_O2: f64 = 1.0;
-/// Oxygen at which nitrification runs at half speed, umol/kg. (Fitted to the
-/// nitrate maximum of 1977-2019, D90, D94.)
-const NITRIFICATION_O2: f64 = 1.2;
+/// Nitrification: rate, 1/yr, and the oxygen at which it runs at half speed,
+/// umol/kg (0.33 +/- 0.13 measured, Bristow et al. 2016; D103).
+const NITRIFICATION: f64 = 0.75;
+const NITRIFICATION_O2: f64 = 0.33;
 /// Oxidation rate of sulfide by plentiful oxygen, 1/yr: a few days, so the
 /// two hardly overlap.
 const SULFIDE_BY_O2: f64 = 100.0;
-/// Peak N2 fixation, umol N/kg/yr. (Fitted to the nitrate
-/// maximum and to the phosphate the 10,000-year run ends with, D90.)
-const N2_FIXATION: f64 = 3.0;
+/// Oxygen at which it runs at half speed, umol/kg.
+const SULFIDE_O2: f64 = 5.0;
+/// Oxygen used per sulfide oxidised, mol/mol.
+const O2_PER_H2S: f64 = 1.025;
+/// Peak N2 fixation, umol N/kg/yr. (Fitted to the nitrate maximum and the
+/// oxygen record, D90, D103.)
+const N2_FIXATION: f64 = 2.0;
 
 /// Respiration of that dissolved carbon. Its nitrogen and phosphorus stay
 /// in the surface water; carbon and oxygen are booked where it is made.
@@ -316,8 +321,15 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         let eo6 = eo.powi(5);
 
         // --- Nitrification: NH4 + 2 O2 -> NO3 (suboxic-layer sink) ---
-        let nit = 0.75 * col.nh4[i] * (col.o2[i] / (col.o2[i] + NITRIFICATION_O2));
-        let nit = nit.min(col.nh4[i] / dt).min(col.o2[i] / (2.0 * dt));
+        // Where sulfide is present both go for the same traces of oxygen, and
+        // these are gone within one step. Each then gets the share that its
+        // rate gives it; taking turns would make the result depend on the
+        // time step (D103).
+        let wants = 2.0 * NITRIFICATION * col.nh4[i] / (col.o2[i] + NITRIFICATION_O2);
+        let sulfide_wants = O2_PER_H2S * SULFIDE_BY_O2 * col.h2s[i] / (col.o2[i] + SULFIDE_O2);
+        let share = if wants > 0.0 { wants / (wants + sulfide_wants) } else { 0.0 };
+        let nit = NITRIFICATION * col.nh4[i] * (col.o2[i] / (col.o2[i] + NITRIFICATION_O2));
+        let nit = nit.min(col.nh4[i] / dt).min(share * col.o2[i] / (2.0 * dt));
         col.nh4[i] -= nit * dt;
         col.no3[i] += nit * dt;
         col.o2[i] -= 2.0 * nit * dt;
@@ -331,12 +343,12 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.no3[i] -= anam * dt;
 
         // --- Sulfide oxidation: by O2, and by nitrate at the interface ---
-        let ox_o2 = SULFIDE_BY_O2 * col.h2s[i] * (col.o2[i] / (col.o2[i] + 5.0));
+        let ox_o2 = SULFIDE_BY_O2 * col.h2s[i] * (col.o2[i] / (col.o2[i] + SULFIDE_O2));
         // 65% stops at S0 (H2S + O2/2 -> S0 + H2O, no acid), 35% goes
         // to sulfate (H2S + 2O2 -> SO4 + 2H+).
-        let ox_o2 = ox_o2.min(col.h2s[i] / dt).min(col.o2[i] / (1.025 * dt));
+        let ox_o2 = ox_o2.min(col.h2s[i] / dt).min(col.o2[i] / (O2_PER_H2S * dt));
         col.h2s[i] -= ox_o2 * dt;
-        col.o2[i] -= 1.025 * ox_o2 * dt;
+        col.o2[i] -= O2_PER_H2S * ox_o2 * dt;
         col.alk[i] -= 0.7 * ox_o2 * dt;
         col.s0[i] += 0.65 * ox_o2 * dt; // partial oxidation to S0/S2O3 pool
         let ox_no3 = 20.0 * col.h2s[i] * (col.no3[i] / (col.no3[i] + 2.0)) * eo6;

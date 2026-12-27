@@ -679,6 +679,22 @@ fn suboxic_layer_and_nitrate_match_the_casts() {
     }
 }
 
+/// The time step is a matter of accuracy, not of chemistry (D103). Up to v0.65
+/// nitrate peaked at 8.1 umol/kg with steps of 2 days and at 6.5 with 5.
+#[test]
+fn nitrate_does_not_depend_on_the_time_step() {
+    let run = |days: f64| {
+        let mut m = Model::new(Params::default());
+        m.dt = days / 365.25;
+        m.run_years(60.7);
+        (m.basin.no3.iter().cloned().fold(0.0, f64::max),
+         m.basin.grid.interp(&m.basin.nh4, 200.0))
+    };
+    let (fine, coarse) = (run(2.0), run(5.0));
+    assert!((fine.0 - coarse.0).abs() < 0.3, "nitrate {fine:?} {coarse:?}");
+    assert!((fine.1 / coarse.1 - 1.0).abs() < 0.05, "ammonium {fine:?} {coarse:?}");
+}
+
 /// Depth of salinity 19.0, the top of the halocline, m (first of five years,
 /// World Ocean Database, docs/OBSERVED.md).
 const HALOCLINE_TOP: [(i64, f64); 14] = [

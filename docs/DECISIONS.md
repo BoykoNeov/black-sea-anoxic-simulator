@@ -1548,3 +1548,50 @@ Follows D101, which suspected the oxygen-poor bed at 120 m of draining the basin
   against today's 4-5.7 that is the largest known fault of the section.
 - The three-column model gives identical results. No test limit was loosened; the
   section test now also asks for 15-75 umol/kg at the bed off Varna.
+
+## D103 — Nitrate: a time-step fault that destroyed nitrogen (v0.66.0)
+Follows D102, which called nitrate the largest known fault of the section.
+- Asked first: is it the section or the model? The model. The three-column model
+  under constant conditions had the same excess (8.1 umol/kg after 60 years,
+  section 7.7-8.0). On the timeline it gave 4.2 in 2017-2019.
+- Found on the way: the peak depended on the time step, 8.8, 8.1 and 6.5 with
+  steps of 1, 2 and 5 days.
+- Cause: the inflow carries traces of oxygen into sulfidic water, where
+  ammonium and sulfide both go for them. The model let ammonium go first in each
+  step, though sulfide reacts far faster. The nitrate so made was at once used up
+  by sulfide. That destroyed about 17 mmol N/m2 a year with 2-day steps and 60
+  with 5-day steps; rivers bring 13.
+- Changed, in `src/biogeochem.rs`:
+  - Ammonium gets the share of that oxygen that its rate gives it.
+  - Nitrification runs at half speed at 0.33 umol/kg O2 (was 1.2, fitted). This is
+    the measured value: 0.33 +/- 0.13, Bristow et al. 2016, PNAS 113, 10601-10606
+    (read as abstract).
+  - N2 fixation at most 2 umol N/kg/yr (was 3). The two old values were fitted with
+    the false loss in place; without a refit nitrate would be 5.6-8.7.
+- Result:
+
+  | Highest nitrate, umol/kg | v0.65 | v0.66 | Measured |
+  |---|---|---|---|
+  | 1977-1984 | 5.4 | 5.7 | 7.3 |
+  | 1985-1989 | 5.6 | 5.8 | 5.4 |
+  | 1993-1998 | 6.4 | 6.5 | 5.3 |
+  | 2001-2003 | 6.2 | 6.2 | about 4 |
+  | 2017-2019 | 4.2 | 4.0 | 4-5.7 |
+  | Constant conditions, 60 years | 8.1 | 6.9 | - |
+  | Section, deep columns, 60 years | 7.7-8.0 | 6.5-6.7 | 4-5.7 |
+  | Section, deep columns, 150 years | 6.8-7.0 | 5.9-6.0 | 4-5.7 |
+
+- What is left in the section is not a fault of its chemistry. It starts with
+  twice the ammonium at sigma-t 16.2 that the timeline has in 2018, and it runs
+  with normal winters, not the mild ones of recent years. Started from the
+  timeline's nutrients it gives 5.7-5.9 after 60 years, with mild winters as
+  well 3.4-3.8 (both tried with N2 fixation at 3).
+- Not changed: the starting profile, which is the published composite.
+- Also better: ammonium at 200 m in the timeline is 27 umol/kg in 2024 (was 22,
+  observed 40), and oxygen on density layers fits as before.
+- Costs: the oxygen loss since 1955-1964 is 31.2%, measured 39.2%; that is just
+  inside the limit of the test (was 31.4%). Nitrate in 2017-2019 is at the low end.
+  Mean phosphate at the end of the 10,000-year run is 6.2 (was 6.4, observed 7-8).
+- By 2099 the chemocline lies at 120, 105 and 96 m (was 119, 104 and 94).
+- New test: nitrate and ammonium must not depend on the time step. No test limit
+  was loosened. The history-matching table in PHYSICS.md is still that of v0.61.
