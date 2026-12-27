@@ -356,13 +356,20 @@ fn section_transect_sane() {
     assert!((22.0..38.0).contains(&south), "Anatolian slope {south} m deeper");
     // The sulfide follows, because it starts on nearly the same density
     // everywhere (D100): sigma-t 16.0-16.2 in the open sea.
-    assert!((30.0..65.0).contains(&(d[3].0 - d[4].0)), "sulfide: slope {} centre {}", d[3].0, d[4].0);
+    assert!((30.0..55.0).contains(&(d[3].0 - d[4].0)), "sulfide: slope {} centre {}", d[3].0, d[4].0);
     for n in &sec.nodes[3..7] {
         let c = &n.col;
         let i = c.h2s.iter().position(|&v| v > 5.0).unwrap();
         let sigma = black_sea::eos::sigma_theta(c.temp[i], c.sal[i]);
         assert!((15.95..16.25).contains(&sigma), "{}: sulfide at sigma-t {sigma}", n.name);
     }
+    // Eddies even out each density layer (D101): nitrate peaks at much the
+    // same level in all deep columns.
+    let peaks: Vec<f64> = sec.nodes[3..7].iter()
+        .map(|n| n.col.no3.iter().zip(&n.col.grid.z).filter(|(_, &z)| z > 60.0)
+            .fold(0.0f64, |m, (&v, _)| m.max(v))).collect();
+    let (low, high) = peaks.iter().fold((f64::MAX, 0.0f64), |(l, h), &v| (l.min(v), h.max(v)));
+    assert!(high - low < 1.0, "nitrate peaks {peaks:?}");
     // Surface salinity of the shelf, measured 17.3-17.9 from the delta outwards.
     for i in 0..3 { assert!((17.1..18.1).contains(&d[i].3), "{} {}", sec.nodes[i].name, d[i].3); }
     // No tracer explosions anywhere.

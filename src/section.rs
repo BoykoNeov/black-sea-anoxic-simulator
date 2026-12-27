@@ -6,7 +6,8 @@
 //! 3-column model. Coupling is lateral exchange at matching depths
 //! plus a wind-driven overturning that lifts the density layers in the
 //! centre and lowers them along the slopes (D99). Oxygen supply and
-//! respiration follow those layers (D100). Danube nutrients enter at the
+//! respiration follow those layers (D100), and eddies mix the deep columns
+//! along them (D101). Danube nutrients enter at the
 //! NW node, the Bosphorus plume at the southern nodes and cascades
 //! through the coupling.
 //!
@@ -94,6 +95,11 @@ const FITTED_HALOCLINE: (f64, f64) = (74.5, 121.5);
 const SHELF_EDGES: [usize; 2] = [2, 6];
 const EDGE_RENEWAL: f64 = 1.0;
 
+/// Mixing by eddies along density layers between the deep columns, m2/s
+/// (D101). Assumed: surface drifters give 1400-7500, eddies weaken with depth
+/// and nothing was found for the halocline. 300-2000 give nearly the same section.
+const EDDY_MIXING: f64 = 1000.0;
+
 pub struct Section {
     pub nodes: Vec<Node>,
     pub params: Params,
@@ -154,6 +160,7 @@ impl Section {
             if kind == ColumnKind::Basin { physics::eddy_ventilation(col, &p, dt); }
         });
         self.overturn(dt);
+        self.mix_along_layers(dt);
         self.lateral_exchange(dt);
         // NOTE: prescribed advection was removed after testing: a
         // uniform u(z) violates volume continuity where bathymetry
@@ -248,6 +255,53 @@ impl Section {
         }
     }
 
+    /// Eddies mix neighbouring deep columns along density layers. Water of
+    /// the same density changes places, equal volumes both ways, so every
+    /// tracer is conserved and the layers stay where they are.
+    fn mix_along_layers(&mut self, dt: f64) {
+        let deep = &mut self.nodes[FIRST_DEEP..FIRST_DEEP + MEASURED_HALOCLINE.len()];
+        // Density at the cell faces, never decreasing downwards.
+        let faces: Vec<Vec<f64>> = deep.iter().map(|n| {
+            let (z, s, zf) = (&n.col.grid.z, n.col.sigma(), &n.col.grid.z_face);
+            let mut face = vec![s[0]];
+            for k in 1..s.len() {
+                let t = (zf[k] - z[k - 1]) / (z[k] - z[k - 1]);
+                face.push((s[k - 1] + t * (s[k] - s[k - 1])).max(face[k - 1]));
+            }
+            face.push(s[s.len() - 1].max(face[s.len() - 1]));
+            face
+        }).collect();
+        for j in 0..deep.len() - 1 {
+            let (left, right) = deep.split_at_mut(j + 1);
+            let (a, b) = (&mut left[j], &mut right[0]);
+            let distance = 0.5 * (a.width_km + b.width_km);
+            // m2/s to km2/yr, per km of distance.
+            let speed = EDDY_MIXING * self.params.rim * 31.5576 / distance;
+            let (fa, fb) = (&faces[j], &faces[j + 1]);
+            // (cell of a, cell of b, area changing places in one step, km m)
+            let mut swaps = Vec::with_capacity(fa.len() + fb.len());
+            let (mut ka, mut kb) = (0, 0);
+            while ka + 1 < fa.len() && kb + 1 < fb.len() {
+                let shared = fa[ka + 1].min(fb[kb + 1]) - fa[ka].max(fb[kb]);
+                if shared > 0.0 {
+                    let ha = a.col.grid.dz[ka] * shared / (fa[ka + 1] - fa[ka]);
+                    let hb = b.col.grid.dz[kb] * shared / (fb[kb + 1] - fb[kb]);
+                    swaps.push((ka, kb, dt * speed * 2.0 * ha * hb / (ha + hb)));
+                }
+                if fa[ka + 1] <= fb[kb + 1] { ka += 1 } else { kb += 1 }
+            }
+            let (ga, ca) = a.col.split_mut();
+            let (gb, cb) = b.col.split_mut();
+            for (ca, cb) in ca.into_iter().zip(cb) {
+                for &(ka, kb, q) in &swaps {
+                    let moved = q * (cb[kb] - ca[ka]);
+                    ca[ka] += moved / (a.width_km * ga.dz[ka]);
+                    cb[kb] -= moved / (b.width_km * gb.dz[kb]);
+                }
+            }
+        }
+    }
+
     /// Diffusive lateral exchange between neighbours at matching
     /// depths, volume-weighted by node widths.
     fn lateral_exchange(&mut self, dt: f64) {
@@ -323,6 +377,32 @@ mod tests {
         assert!((total(&s) / before - 1.0).abs() < 1e-9);
         for n in &s.nodes {
             assert!(n.col.dic.iter().all(|v| (v - 2000.0).abs() < 1e-6), "{}", n.name);
+        }
+    }
+
+    #[test]
+    fn mixing_along_layers_conserves_and_keeps_the_layers() {
+        let mut s = Section::new(Params::default());
+        s.run_years(2.0); // the columns now differ in density
+        for n in s.nodes.iter_mut() {
+            let depth = n.depth_m;
+            n.col.dic.fill(2000.0);
+            n.col.o2.fill(depth);
+            n.col.no3 = n.col.sigma(); // the same on each layer everywhere
+        }
+        let total = |s: &Section| s.nodes.iter()
+            .map(|n| n.width_km * crate::model::inventory(&n.col, &n.col.o2)).sum::<f64>();
+        let before = total(&s);
+        let spread = |s: &Section| s.nodes[4].col.o2[40] - s.nodes[3].col.o2[40];
+        let (apart, start) = (spread(&s), s.nodes[3].col.no3.clone());
+        for _ in 0..183 { s.mix_along_layers(s.dt); } // one year
+        assert!(spread(&s) < 0.5 * apart, "hardly mixed: {}", spread(&s) / apart);
+        assert!((total(&s) / before - 1.0).abs() < 1e-9);
+        for n in &s.nodes {
+            assert!(n.col.dic.iter().all(|v| (v - 2000.0).abs() < 1e-6), "{}", n.name);
+        }
+        for (a, b) in s.nodes[3].col.no3.iter().zip(&start) {
+            assert!((a - b).abs() < 0.05, "layer moved: {b} to {a}");
         }
     }
 }

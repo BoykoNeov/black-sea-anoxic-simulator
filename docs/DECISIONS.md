@@ -1470,3 +1470,38 @@ Follows D99, where the sulfide followed only about half of the halocline's tilt.
 - The three-column model gives identical results. No test limit was loosened;
   the section test now asks for a sulfide dome of 30-65 m (was over 12) and
   sulfide between sigma-t 15.95 and 16.25 in every deep column.
+
+## D101 — Eddies mix the deep columns along density layers (v0.64.0)
+Follows D100, where nitrate and oxygen on one density layer differed too much
+between the slopes and the centre.
+- Finding: the deep columns hardly exchanged water. The exchange at matching
+  depths amounts to about 1% a year at 100 m.
+- Changed, in `src/section.rs` only: neighbouring deep columns now swap equal
+  volumes of water of the same density. Tracers are conserved and the layers
+  stay where they are. The rate grows with the Rim Current setting.
+- The rate, 1000 m2/s, is assumed. Surface drifters in the Black Sea give
+  1400-7500 m2/s (Ivanov & Chu 2019, Ocean Modelling 137, 114-131, Table 3,
+  which includes the values of Poulain et al. 2005). Eddies weaken with depth,
+  and no value was found for the halocline.
+- Tried, 60 years:
+
+  | Rate, m2/s | 0 | 100 | 300 | 1000 | 2000 | 4000 |
+  |---|---|---|---|---|---|---|
+  | Highest nitrate, range of the deep columns, umol/kg | 7.1-10.1 | 7.6-8.6 | 7.8-8.1 | 7.8-8.0 | 7.7-7.9 | 7.5-7.6 |
+  | O2 on sigma-t 15.0, western slope / centre, umol/kg | 50 / 95 | 61 / 88 | 69 / 84 | 77 / 82 | 81 / 84 | 83 / 84 |
+  | Sulfide starts at sigma-t | 16.03-16.15 | 16.05-16.09 | 16.06-16.07 | 16.04-16.05 | 16.02 | 15.98 |
+  | Sulfide, western / Anatolian slope below centre, m | 53 / 41 | 44 / 31 | 42 / 30 | 41 / 28 | 41 / 29 | 41 / 29 |
+
+- So anything from 300 to 2000 gives nearly the same section, and the sulfide
+  dome now matches the measured tilt (43 / 30 m). It was not fitted to it.
+- Not solved, and now clearly a matter of level, not of place: nitrate peaks at
+  7.8-8.0 in all four columns (6.8-7.0 after 150 years), measured 5.3-7.3.
+  Mixing spread the slopes' excess: the centre rose from 7.1 to 7.8. Oxygen is
+  too low everywhere: 160 on sigma-t 14.7 and 77-87 on 15.0, measured 203 and
+  130 in 1985-1989; the centre lost 12 and 13.
+- Unchanged: the halocline in the centre is about 24 m too deep, and the bed off
+  Varna at 120 m has almost no oxygen (5 umol/kg, was 2).
+- At Rim Current 0.5 sulfide starts at sigma-t 15.88, at 1.8 at 16.09-16.10.
+- The three-column model gives identical results. No test limit was loosened;
+  the section test now asks for a sulfide dome of 30-55 m (was 30-65) and for
+  nitrate peaks within 1 umol/kg of each other.
