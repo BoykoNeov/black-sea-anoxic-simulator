@@ -271,6 +271,12 @@ const MED_WATER: [f64; 16] = [14.0, 36.0, 200.0, 0.0, 5.0, 0.0, 0.25, 0.0,
 /// (its Mediterranean share is set by the ambient salinity), and a deep
 /// one close to minimum dilution that reaches the abyss and sets deep S.
 pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
+    bosphorus_plume_share(col, p, 1.0, dt);
+}
+
+/// The same with `share` times the inflow per area. The share changes the
+/// amount only: how far the plume is diluted depends on the whole inflow.
+pub fn bosphorus_plume_share(col: &mut Column, p: &Params, share: f64, dt: f64) {
     let strength = p.bosphorus * hydraulic_factor(p);
     if strength <= 0.0 { return; }
     let n = col.grid.n();
@@ -294,7 +300,7 @@ pub fn bosphorus_plume(col: &mut Column, p: &Params, dt: f64) {
     let sinking = ((s_mix - col.sal[n - 1] - 0.4) / 1.0).clamp(0.0, 1.0);
     let below = BELOW_HALOCLINE + (1.0 - BELOW_HALOCLINE) * sinking;
     let deep_share = DEEP_SHARE + (1.0 - DEEP_SHARE) * sinking;
-    let total = strength * below * MED_INFLOW_M_YR * dilution;
+    let total = share * strength * below * MED_INFLOW_M_YR * dilution;
     // Detrainment (m/yr) and Mediterranean share per cell.
     let mut inj = vec![(0.0, 0.0); n];
     let mut o2_kept = vec![1.0; n];

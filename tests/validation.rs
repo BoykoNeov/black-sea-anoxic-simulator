@@ -354,6 +354,8 @@ fn section_transect_sane() {
     let (west, south) = (halocline(3) - halocline(4), halocline(6) - halocline(4));
     assert!((35.0..51.0).contains(&west), "western slope {west} m deeper");
     assert!((22.0..38.0).contains(&south), "Anatolian slope {south} m deeper");
+    // No inflow is lost, so the halocline does not sink (D105). Casts: 96 m.
+    assert!((90.0..115.0).contains(&halocline(4)), "centre halocline {}", halocline(4));
     // The sulfide follows, because it starts on nearly the same density
     // everywhere (D100): sigma-t 16.0-16.2 in the open sea.
     assert!((30.0..55.0).contains(&(d[3].0 - d[4].0)), "sulfide: slope {} centre {}", d[3].0, d[4].0);
@@ -411,10 +413,10 @@ fn section_follows_the_history_to_2018() {
         // Oxygen on sigma-t 15.4 in 2015-2019: 23 umol/kg.
         let o2 = on_sigma(i, 15.4).1;
         assert!((12.0..35.0).contains(&o2), "{name}: oxygen {o2}");
-        // Sulfide starts at 16.10-16.15 in the sea; here somewhat too light.
+        // Sulfide starts at 16.10-16.15 in the sea; here still too light (D105).
         let c = &sec.nodes[i].col;
         let k = c.h2s.iter().position(|&v| v > 3.0).unwrap();
-        assert!((15.9..16.25).contains(&c.sigma()[k]), "{name}: sulfide at {}", c.sigma()[k]);
+        assert!((16.0..16.25).contains(&c.sigma()[k]), "{name}: sulfide at {}", c.sigma()[k]);
     }
 }
 

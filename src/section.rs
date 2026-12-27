@@ -107,6 +107,14 @@ const EDGE_RENEWAL: f64 = 12.0;
 /// and nothing was found for the halocline. 300-2000 give nearly the same section.
 const EDDY_MIXING: f64 = 1000.0;
 
+/// Bosphorus inflow of the four deep columns relative to the three-column
+/// model, per area. The plume spreads below 178 m, so columns that end above
+/// have none, and the slopes miss most of its deep part. The deep columns
+/// therefore get more, so that all columns reaching the halocline (750 km)
+/// together receive as much per area as the three-column model (D105).
+/// The south gets the most, being closest to the strait.
+const PLUME_SHARE: [f64; 4] = [1.094, 1.310, 1.757, 1.541];
+
 pub struct Section {
     pub nodes: Vec<Node>,
     pub params: Params,
@@ -217,21 +225,14 @@ impl Section {
         };
         let f = Forcing::at(self.year, sst_offset);
         let dt = self.dt;
-        // The four deep columns average 1.0, the inflow per area of the
-        // three-column model; with less, their halocline sinks for centuries.
-        const PLUME_ALL: [f64; 9] = [0.0, 0.0, 0.15, 0.76, 0.91, 1.22, 1.07, 1.0, 1.2];
         crate::par::par_for_each_indexed_mut(&mut self.nodes, |i, node| {
             let kind = node.kind;
             let col = &mut node.col;
             if i >= FIRST_DEEP && kind == ColumnKind::Basin { follow_layers(col, &p); }
             let ps = Params { surface_sal: p.surface_sal + SALINITY_OFFSET[i], ..p };
             physics::surface_forcing(col, &f, &ps, dt, kind);
-            // Bosphorus plume enters in the south and spreads
-            // basin-wide at depth, weakening northward.
-            if PLUME_ALL[i] > 0.0 {
-                let mut pp = p;
-                pp.bosphorus *= PLUME_ALL[i];
-                physics::bosphorus_plume(col, &pp, dt);
+            if let Some(&share) = i.checked_sub(FIRST_DEEP).and_then(|j| PLUME_SHARE.get(j)) {
+                physics::bosphorus_plume_share(col, &p, share, dt);
             }
             let kz = physics::kz_interfaces(col, &f, &p, kind);
             physics::diffuse_all(col, &kz, dt);
@@ -394,10 +395,13 @@ impl Section {
     }
 
     /// Diffusive lateral exchange between neighbours at matching
-    /// depths, volume-weighted by node widths.
+    /// depths, volume-weighted by node widths. Not between the deep columns:
+    /// their density layers lie at different depths, so this would mix across
+    /// the layers. `mix_along_layers` does it there (D105).
     fn lateral_exchange(&mut self, dt: f64) {
         let rim = self.params.rim;
         for i in 0..self.nodes.len() - 1 {
+            if (FIRST_DEEP..FIRST_DEEP + MEASURED_HALOCLINE.len() - 1).contains(&i) { continue; }
             let (left, right) = self.nodes.split_at_mut(i + 1);
             let a = &mut left[i];
             let b = &mut right[0];
@@ -475,6 +479,26 @@ mod tests {
         for n in &s.nodes {
             assert!(n.col.dic.iter().all(|v| (v - 2000.0).abs() < 1e-6), "{}", n.name);
         }
+    }
+
+    /// The inflow that spreads in the deep columns, against the three-column
+    /// model over the width of all columns that reach the halocline.
+    #[test]
+    fn no_inflow_is_lost() {
+        let p = Params::default();
+        // Alkalinity gained by a column that has none: what the plume brings.
+        let gain = |depth: f64, share: f64| {
+            let mut c = init_column(depth, &Column::basin_modern(), |z| z);
+            c.alk.fill(0.0);
+            physics::bosphorus_plume_share(&mut c, &p, share, 1e-4);
+            crate::model::inventory(&c, &c.alk)
+        };
+        let reach: f64 = NODE_DEFS.iter().filter(|n| n.1 > 100.0).map(|n| n.2).sum();
+        let given: f64 = NODE_DEFS[FIRST_DEEP..].iter().zip(PLUME_SHARE)
+            .map(|(n, share)| n.2 * gain(n.1, share)).sum();
+        let ratio = given / (reach * gain(2200.0, 1.0));
+        assert!((ratio - 1.0).abs() < 0.03, "{ratio}");
+        for n in NODE_DEFS.iter().filter(|n| n.1 < 178.0) { assert_eq!(gain(n.1, 1.0), 0.0); }
     }
 
     #[test]

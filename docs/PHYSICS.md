@@ -308,10 +308,14 @@ It is 1 to 2 too high in 1993–2003 and 2 too low in 1977–84. By 2099 the mod
   rate is assumed; 300-2000 give nearly the same section (D101).
 - The shelf edge exchanges water with the slope about once a month
   (`EDGE_RENEWAL`, assumed, D102). The bed off Varna at 120 m then keeps
-  about 33 umol/kg of oxygen.
-- Chemocline after 60 years: 138 m in the centre, 144 m in the southern basin,
-  168 m at the Anatolian and 178 m at the western slope. Sulfide starts at
-  sigma-t 16.03-16.06 in all four.
+  17 umol/kg of oxygen in September (measured 36-70 in 1985-1996).
+- The Bosphorus inflow of the three-column model, per area, is given to all
+  columns that reach the halocline, 750 km, but only the four deep ones can take
+  it up (`PLUME_SHARE`, D105). These four mix only along density layers, not at
+  equal depth.
+- Chemocline after 60 years: 125 m in the centre, 132 m in the southern basin,
+  157 m at the Anatolian and 167 m at the western slope. After 150 years it is
+  the same within 1 m. Sulfide starts at sigma-t 16.05-16.09 in all four.
 - With the real history (`Section::timeline`, D104) the section takes over the
   water of the three-column timeline in 1990, each layer at its depth in the
   dome, and follows the same record of river load, winters and surface salinity. The mean
@@ -321,11 +325,11 @@ It is 1 to 2 too high in 1993–2003 and 2 too low in 1977–84. By 2099 the mod
 
   | September 2018 | Section | Three columns | Measured, 2010s |
   |---|---|---|---|
-  | Highest nitrate, umol/kg | 2.8–3.8 | 4.0 | 4–5.7 |
-  | sigma-t 16.2, centre / slopes, m | 113 / 150 | 138 | 122 / 155 |
-  | O2 on sigma-t 15.0 / 15.4 / 15.8 | 93–99 / 16–28 / 1–2 | 87 / 23 / 3 | 75 / 23 / 6 |
-  | Sulfide starts at sigma-t | 15.96 | 16.05 | 16.10–16.15 |
-  | Suboxic layer, m | 20–22 | 35 | 34 |
+  | Highest nitrate, umol/kg | 2.7–3.6 | 4.0 | 4–5.7 |
+  | sigma-t 16.2, centre / slopes, m | 113 / 151 | 138 | 122 / 155 |
+  | O2 on sigma-t 15.0 / 15.4 / 15.8 | 89–99 / 13–28 / 2–3 | 87 / 23 / 3 | 75 / 23 / 6 |
+  | Sulfide starts at sigma-t | 16.01–16.02 | 16.05 | 16.10–16.15 |
+  | Suboxic layer, m | 25–27 | 35 | 34 |
 
 ## Validation anchors (modern, 300-year spin-up)
 
@@ -460,11 +464,13 @@ unconstrained ensemble remains the default everywhere; history matching is opt-i
   isopycnal ventilation pathways are parameterised, so spatial
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
 - The dome of the 2-D section is prescribed for the halocline; the sulfide
-  follows it. Its nitrate peaks at 6.5-6.7 umol/kg after 60 years and
-  5.9-6.0 after 150 under constant conditions, which are not those of today's
-  sea. With the real history it is 2.8-3.8 in 2018, too low against 4-5.7, and
-  the sulfide starts about 0.15 in sigma-t too high up, 10-15 m (D104). The map
-  and the ring have no dome.
+  follows it. Its nitrate peaks at 5.6-5.9 umol/kg after 60 years and
+  4.7-5.0 after 150 under constant conditions. With the real history it is
+  2.7-3.6 in 2018, too low against 4-5.7, and the sulfide starts about 0.1 in
+  sigma-t too high up, 10 m (D105). The map and the ring have no dome.
+- Holding the halocline at its recorded depth takes a steady lift, which is
+  stronger than the recorded rise and brings sulfide up. It explains part of
+  the drift of the sulfide to lighter water since 1997 (D105).
 - Timelines settle for 100 years under 1950 forcing before they start.
   Winters for 1956–2019 are measured; nutrient loads are stylised from
   the known shape of the Danube record.

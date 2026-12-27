@@ -1626,3 +1626,57 @@ started from an average modern sea and ran with normal winters.
   was measured, is then 5 m too deep.
 - Results under constant settings are identical to v0.66. No test limit was loosened;
   a new test compares 2018 with the measurements of the 2010s.
+
+## D105 — Lost inflow lifted the sulfide in the section (v0.68.0)
+Follows D104, where the section's sulfide drifted upwards after 1997.
+- Finding: the halocline of the section tends to sink, and `Section::heave`
+  pulls it back to the record every step. That takes 1.6 m/yr on average in
+  2014-2017, against 0.7 in the main model. The lift moves all water down to 400 m,
+  so it hauls sulfide up through the density layers.
+- The casts show it (docs/OBSERVED.md). Rise of each layer, m:
+
+  | sigma-t | Casts, 1990s to 2015-19 | Main model, 1997 to 2017 | v0.67 | v0.68 |
+  |---|---|---|---|---|
+  | 16.4 | 11 | 12 | 20 | 18 |
+  | 16.6 | 15 | 14 | 29 | 25 |
+  | 16.8 | 16 | 15 | 38 | 29 |
+
+- Switching processes off one at a time: the less lift, the denser the water where
+  sulfide starts (1.6 m/yr 16.00, 1.3 16.02, 1.2 16.04, 1.0 16.06; main model
+  0.7, 16.08).
+- Two causes of the sinking, both faults:
+  - Bosphorus water was given to three columns too shallow for it, and the
+    slopes end above most of its deep part. Of 721 km of inflow only 521 spread.
+  - The deep columns still mixed at equal depth. Their layers lie at different
+    depths, so that mixes across the layers. D101 had added the mixing along them
+    without taking this out.
+- Changed, in `src/section.rs`: the deep columns get the inflow of all columns that
+  reach the halocline (750 km, the main model's amount per area; not
+  fitted), and mix along density layers only. The share of a column no longer
+  changes how far the plume is diluted.
+- Result:
+
+  | | v0.67 | v0.68 | Measured |
+  |---|---|---|---|
+  | 2018: sulfide starts at sigma-t | 15.96-15.97 | 16.01-16.02 | 16.10-16.15 |
+  | 2018: suboxic layer, m | 21-23 | 25-27 | 34 |
+  | 2018: highest nitrate, umol/kg | 2.8-3.8 | 2.7-3.6 | 4-5.7 |
+  | 2025: chemocline, centre / western slope, m | 90 / 133 | 94 / 138 | - |
+  | Constant, 60 years: S 20.5 in the centre, m | 122 | 107 | 96 |
+  | Constant, 60 to 150 years: chemocline in the centre, m | 137 to 144 | 125 to 126 | - |
+  | Constant, 60 years: highest nitrate, umol/kg | 6.5-6.7 | 5.6-5.9 | 4-5.7 |
+
+- So the halocline of the section no longer sinks for centuries, a fault known
+  since D99, and most of its error in the centre is gone.
+- Costs: the bed off Varna holds 17 umol/kg of oxygen under constant conditions
+  (was 26, measured 36-70 in 1985-1996). With the history it stays nearly
+  without oxygen (4 in 2018).
+- Not solved: about half the gap to the main model. The lift is still 1.0 m/yr.
+- The main model has a weaker form of the same fault: from 1994 to 2017 it needs
+  about 0.75 m/yr, while the record rose 0.35. With 1.4 times the inflow from 1990
+  its sulfide starts at 16.09 in 2018 instead of 16.06 (a trial, not checked
+  further). Not changed, because the inflow is fitted together with mixing and
+  the deep salinity.
+- The three-column model gives identical results. No limit was loosened. The
+  history test now asks for sulfide at sigma-t 16.0 or denser (was 15.9), the
+  constant one for the halocline of the centre at 90-115 m.

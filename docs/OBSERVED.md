@@ -39,6 +39,9 @@ observed O2/H2S points on the model profile.
   and winter, ships and floats give the same rise.
 - Depth of sigma-t 16.2, five-year means from 1955-59 to 2020-24: 164, 167,
   156, 165, 162, 162, 148, 142, 143, 140, 140, 135, 134, 127 m.
+- Deeper layers from the same fit, m, 1990-94 / 2015-19 / 2020-24: sigma-t 16.4
+  171 / 160 / 153, 16.6 218 / 205 / 198, 16.8 307 / 293 / 283. So they rise about
+  as much as 16.2 does.
 - Depth of salinities 19.0 and 20.5 and salinity at 10 m: the tables
   `HALOCLINE_TOP`, `HALOCLINE` and `SURFACE_SALINITY` in `src/config.rs`, which
   drive the timelines.
