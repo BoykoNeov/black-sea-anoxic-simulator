@@ -441,6 +441,20 @@ pub extern "C" fn bs_section(years: f64, nutrient: f64, rim: f64,
     sec.run_years(years.clamp(1.0, 300.0));
     let frac = sec.year.rem_euclid(1.0);
     sec.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
+    write_section(&sec)
+}
+
+/// The same section in September of a calendar year from 1990 on, after the
+/// real history of river load, winters and density layers. Layout as
+/// `bs_section`.
+#[no_mangle]
+pub extern "C" fn bs_section_year(path: i32, rim: f64, year: f64) -> *const f64 {
+    let mut sec = crate::section::Section::timeline(path_of(path), rim.clamp(0.0, 4.0));
+    sec.run_until(year.clamp(crate::section::HISTORY_FROM, 2099.0).floor() + 0.70);
+    write_section(&sec)
+}
+
+fn write_section(sec: &crate::section::Section) -> *const f64 {
     let buf = out();
     buf[0] = sec.nodes.len() as f64;
     let diag = sec.node_diag();

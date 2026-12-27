@@ -358,11 +358,21 @@ pub fn salinity_depth(col: &Column, sal: f64) -> f64 {
 /// margin at its own depth, so column totals do change.
 pub fn heave(col: &mut Column, p: &Params, dt: f64) {
     let (Some(target), Some(top_target)) = (p.halocline_m, p.halocline_top_m) else { return };
-    // Upward velocity, m/yr, at each of the two.
-    let rise = |depth: f64, target: f64| ((depth - target) / HEAVE_YR).clamp(-30.0, 30.0);
     let (deep, top) = (salinity_depth(col, HALOCLINE_SALINITY),
                        salinity_depth(col, HALOCLINE_TOP_SALINITY));
-    let (w_deep, w_top) = (rise(deep, target), rise(top, top_target));
+    lift(col, rise_speed(deep, target), rise_speed(top, top_target), dt);
+}
+
+/// Upward velocity, m/yr, that brings a layer to its recorded depth.
+pub fn rise_speed(depth: f64, target: f64) -> f64 {
+    ((depth - target) / HEAVE_YR).clamp(-30.0, 30.0)
+}
+
+/// Move the water up at `w_deep` in the middle of the halocline and at
+/// `w_top` at its top, m/yr.
+pub fn lift(col: &mut Column, w_deep: f64, w_top: f64, dt: f64) {
+    let (deep, top) = (salinity_depth(col, HALOCLINE_SALINITY),
+                       salinity_depth(col, HALOCLINE_TOP_SALINITY));
     let (grid, fields) = col.split_mut();
     let z = &grid.z;
     // Linear between the two, fading out to 10 m and from 400 to 1000 m.

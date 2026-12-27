@@ -382,6 +382,42 @@ fn section_transect_sane() {
     }
 }
 
+/// The section after the real history, against measurements of the 2010s
+/// (docs/OBSERVED.md), D104.
+#[test]
+fn section_follows_the_history_to_2018() {
+    use black_sea::config::TimelinePath;
+    use black_sea::section::Section;
+    let mut sec = Section::timeline(TimelinePath::Middle, 1.0);
+    sec.run_until(2018.7);
+    let on_sigma = |i: usize, layer: f64| {
+        let c = &sec.nodes[i].col;
+        let s = c.sigma();
+        let k = s.iter().position(|&v| v > layer).unwrap();
+        let t = (layer - s[k - 1]) / (s[k] - s[k - 1]);
+        let at = |f: &[f64]| f[k - 1] + t * (f[k] - f[k - 1]);
+        (at(&c.grid.z), at(&c.o2))
+    };
+    // Depth of sigma-t 16.2 in 2010-2020: 122 m in the centre, 155 m over the slopes.
+    let centre = on_sigma(4, 16.2).0;
+    let slopes = 0.5 * (on_sigma(3, 16.2).0 + on_sigma(6, 16.2).0);
+    assert!((110.0..134.0).contains(&centre), "centre {centre}");
+    assert!((143.0..167.0).contains(&slopes), "slopes {slopes}");
+    for i in 3..7 {
+        let name = sec.nodes[i].name;
+        // Measured 4-5.7; the section runs low, as does the three-column model.
+        let no3 = sec.nitrate_peak(i);
+        assert!((2.5..5.7).contains(&no3), "{name}: nitrate {no3}");
+        // Oxygen on sigma-t 15.4 in 2015-2019: 23 umol/kg.
+        let o2 = on_sigma(i, 15.4).1;
+        assert!((12.0..35.0).contains(&o2), "{name}: oxygen {o2}");
+        // Sulfide starts at 16.10-16.15 in the sea; here somewhat too light.
+        let c = &sec.nodes[i].col;
+        let k = c.h2s.iter().position(|&v| v > 3.0).unwrap();
+        assert!((15.9..16.25).contains(&c.sigma()[k]), "{name}: sulfide at {}", c.sigma()[k]);
+    }
+}
+
 #[test]
 fn grid2d_and_ring_sane() {
     use black_sea::config::Params;

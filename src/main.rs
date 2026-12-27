@@ -37,6 +37,7 @@ fn usage() -> &'static str {
      \x20               [--park M] [--profile-depth M] [--o2-drift X] [--no-noise]\n\
      \x20 black-sea observed   (model vs composite observed profile, RMSE)\n\
      \x20 black-sea section [--years N] [--nutrient X] [--rim X] [--out grid.csv]\n\
+     \x20 black-sea section --year 2025 [--path recovery|middle|fossil] [--rim X] [--out grid.csv]\n\
      \x20 black-sea gui [--port N] [--no-open]   (local GUI in your browser)\n\
      \x20 black-sea validate\n\
      \n\
@@ -585,19 +586,36 @@ fn cmd_observed() -> Result<(), String> {
 fn cmd_section(args: &Args) -> Result<(), String> {
     let mut params = Params::default();
     apply_overrides(args, &mut params);
-    let years = args.f64("--years").unwrap_or(60.0);
-    let mut sec = black_sea::section::Section::new(params);
+    use black_sea::section::{Section, HISTORY_FROM};
     let t0 = std::time::Instant::now();
-    sec.run_years(years);
-    let frac = sec.year.rem_euclid(1.0);
-    sec.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
-    println!("x-z section NW shelf -> Bosphorus after {years:.0} years (Sep, {:.1} s)\n",
+    let (sec, when) = if let Some(year) = args.f64("--year") {
+        let year = year.floor();
+        if !(HISTORY_FROM..2100.0).contains(&year) {
+            return Err(format!("--year must be from {HISTORY_FROM:.0} to 2099"));
+        }
+        if args.get("--years").is_some() || args.get("--nutrient").is_some() {
+            return Err("--year follows the real history; it takes no --years or --nutrient".into());
+        }
+        let name = args.get("--path").unwrap_or("middle".into());
+        let path = TimelinePath::from_name(&name).ok_or("--path must be recovery|middle|fossil")?;
+        let mut sec = Section::timeline(path, params.rim);
+        sec.run_until(year + 0.70);
+        (sec, format!("in September {year:.0}"))
+    } else {
+        let years = args.f64("--years").unwrap_or(60.0);
+        let mut sec = Section::new(params);
+        sec.run_years(years);
+        let frac = sec.year.rem_euclid(1.0);
+        sec.run_years(if frac < 0.70 { 0.70 - frac } else { 1.70 - frac });
+        (sec, format!("after {years:.0} years (Sep)"))
+    };
+    println!("x-z section NW shelf -> Bosphorus {when} ({:.1} s)\n",
              t0.elapsed().as_secs_f64());
-    println!("{:<18} {:>7} {:>10} {:>10} {:>10} {:>8}",
-             "node", "depth", "chemocl", "bot O2", "bot H2S", "surf S");
-    for (node, d) in sec.nodes.iter().zip(sec.node_diag()) {
-        println!("{:<18} {:>6.0}m {:>9.0}m {:>10.0} {:>10.0} {:>8.1}",
-                 node.name, node.depth_m, d.0, d.1, d.2, d.3);
+    println!("{:<18} {:>7} {:>10} {:>10} {:>10} {:>8} {:>9}",
+             "node", "depth", "chemocl", "bot O2", "bot H2S", "surf S", "NO3 peak");
+    for (i, (node, d)) in sec.nodes.iter().zip(sec.node_diag()).enumerate() {
+        println!("{:<18} {:>6.0}m {:>9.0}m {:>10.0} {:>10.0} {:>8.1} {:>9.1}",
+                 node.name, node.depth_m, d.0, d.1, d.2, d.3, sec.nitrate_peak(i));
     }
     if let Some(out) = args.get("--out") {
         let mut csv = String::from("node,depth_m,temp,sal,o2,h2s,no3,nh4,mn2,dic,alk\n");

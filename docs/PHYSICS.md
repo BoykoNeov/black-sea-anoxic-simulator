@@ -312,6 +312,20 @@ It is 1 to 2 too high in 1993–2003 and 2 too low in 1977–84. By 2099 the mod
 - Chemocline after 60 years: 138 m in the centre, 144 m in the southern basin,
   168 m at the Anatolian and 178 m at the western slope. Sulfide starts at
   sigma-t 16.03-16.06 in all four.
+- With the real history (`Section::timeline`, D104) the section takes over the
+  water of the three-column timeline in 1990, each layer at its depth in the
+  dome, and follows the same record of river load, winters and surface salinity. The mean
+  depth of the halocline moves with the record (`Section::heave`); the tilt is
+  still that of 1985–1999. Start years 1985–2010 give the same nitrate in 2018
+  within 0.4 umol/kg.
+
+  | September 2018 | Section | Three columns | Measured, 2010s |
+  |---|---|---|---|
+  | Highest nitrate, umol/kg | 2.8–3.8 | 4.0 | 4–5.7 |
+  | sigma-t 16.2, centre / slopes, m | 113 / 150 | 138 | 122 / 155 |
+  | O2 on sigma-t 15.0 / 15.4 / 15.8 | 93–99 / 16–28 / 1–2 | 87 / 23 / 3 | 75 / 23 / 6 |
+  | Sulfide starts at sigma-t | 15.96 | 16.05 | 16.10–16.15 |
+  | Suboxic layer, m | 20–22 | 35 | 34 |
 
 ## Validation anchors (modern, 300-year spin-up)
 
@@ -447,8 +461,10 @@ unconstrained ensemble remains the default everywhere; history matching is opt-i
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
 - The dome of the 2-D section is prescribed for the halocline; the sulfide
   follows it. Its nitrate peaks at 6.5-6.7 umol/kg after 60 years and
-  5.9-6.0 after 150 (measured 4-5.7 in recent years, 5.3-7.3 before): it starts
-  with more ammonium than today's sea has and runs with normal winters (D103). The map and the ring have no dome.
+  5.9-6.0 after 150 under constant conditions, which are not those of today's
+  sea. With the real history it is 2.8-3.8 in 2018, too low against 4-5.7, and
+  the sulfide starts about 0.15 in sigma-t too high up, 10-15 m (D104). The map
+  and the ring have no dome.
 - Timelines settle for 100 years under 1950 forcing before they start.
   Winters for 1956–2019 are measured; nutrient loads are stylised from
   the known shape of the Danube record.

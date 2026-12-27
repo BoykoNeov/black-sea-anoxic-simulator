@@ -54,6 +54,8 @@ bs.member(path, {rim, members, seed, index})     // chunked ensembles
 bs.ensemble(path, {rim, members, seed})          // bands + sensitivities
 bs.history({members, seed, cutoff, waves})       // optional, D18
 bs.validate()                                    // 300-yr spin-up
+bs.section({years, nutrient, rim, warming, bosphorus})  // constant settings
+bs.section({year: 2025, path, rim})              // after the real history, 1990-2099
 ```
 
 `diag` fields: year, chemocline, suboxic, fish, anoxicPct,
@@ -72,7 +74,7 @@ can show progress and offer Cancel; `bs.ensemble(...)` and
 `bs.history(...)` block until done and suit small member counts
 or workers.
 
-## Parity check (v0.66.0)
+## Parity check (v0.67.0)
 
 `bs.validate()` gives the numbers of `black-sea validate`: chemocline
 143 m, Sep shelf O2 92, bottom H2S 407, surface pH 8.20, deep DIC 4129,

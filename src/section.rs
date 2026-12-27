@@ -20,8 +20,9 @@
 //! configuration so existing results cannot regress.
 
 use crate::biogeochem;
-use crate::config::{Forcing, Params};
+use crate::config::{timeline_params, Forcing, Params, TimelinePath};
 use crate::grid::Grid;
+use crate::model::Model;
 use crate::physics;
 use crate::state::{Column, ColumnKind};
 
@@ -45,15 +46,12 @@ pub const NODE_DEFS: &[(&str, f64, f64, ColumnKind)] = &[
     ("Bosphorus sill",   60.0,  40.0, ColumnKind::Basin),
 ];
 
-fn init_column(depth: f64, kind: ColumnKind) -> Column {
-    // Initialise from the modern basin/shelf profiles interpolated
-    // onto the node grid.
-    let basin = Column::basin_modern();
-    let shelf = Column::shelf();
-    let src = if kind.is_shelf_like() && depth <= 130.0 { &shelf } else { &basin };
+/// A column `depth` m deep with the water of `src`; `from` gives the depth
+/// in `src` that belongs to a depth here.
+fn init_column(depth: f64, src: &Column, from: impl Fn(f64) -> f64) -> Column {
     let grid = Grid::to_depth(depth);
     let pick = |f: &[f64]| -> Vec<f64> {
-        grid.z.iter().map(|&z| src.grid.interp(f, z.min(src.grid.depth_max - 1.0))).collect()
+        grid.z.iter().map(|&z| src.grid.interp(f, from(z).min(src.grid.depth_max - 1.0))).collect()
     };
     Column {
         temp: pick(&src.temp), sal: pick(&src.sal), o2: pick(&src.o2),
@@ -89,6 +87,14 @@ const SALINITY_OFFSET: [f64; 9] = [1.2, 1.4, 1.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 /// constant forcing.
 const FITTED_HALOCLINE: (f64, f64) = (74.5, 121.5);
 
+/// The record of the halocline (`config::HALOCLINE_TOP`, `HALOCLINE`) is a mean
+/// over the whole deep basin. In 1985-1999, when `MEASURED_HALOCLINE` was taken,
+/// it lay at these depths, m; the four columns are moved by its changes since.
+const RECORD_1985_1999: (f64, f64) = (70.7, 116.7);
+/// Year in which a section with the real history leaves the three-column model.
+/// 1985 or 2000 give nearly the same section from 2018 on.
+pub const HISTORY_FROM: f64 = 1990.0;
+
 /// Pairs (first column of each) that meet at the shelf edge, where up- and
 /// downwelling renew the water over the bed about once a month (D102).
 /// Assumed: at the Crimean shelf edge its oxygen changes within hours to days
@@ -104,40 +110,112 @@ const EDDY_MIXING: f64 = 1000.0;
 pub struct Section {
     pub nodes: Vec<Node>,
     pub params: Params,
+    /// Years since the start; with a timeline, years since 1950.
     pub year: f64,
     pub dt: f64,
+    /// If set, forcing follows the 1950-2100 timeline.
+    pub timeline: Option<TimelinePath>,
+}
+
+/// Depths matched so that the same density layers belong together: `here` and
+/// `there` are the top and the middle of the halocline. The match fades to
+/// equal depths towards the lower end of the overturning.
+fn layer_knots(here: (f64, f64), there: (f64, f64)) -> [(f64, f64); 7] {
+    [(0.0, 0.0), (10.0, 10.0), (here.0.max(15.0), there.0), (here.1, there.1),
+     (OVERTURN_FADE.0, OVERTURN_FADE.0 + there.1 - here.1),
+     (OVERTURN_FADE.1, OVERTURN_FADE.1), (1e4, 1e4)]
+}
+
+/// The matching depth and how much the layers are stretched there.
+fn match_depth(knots: &[(f64, f64)], z: f64) -> (f64, f64) {
+    let k = (1..knots.len() - 1).find(|&k| z <= knots[k].0).unwrap_or(knots.len() - 1);
+    let ((z0, r0), (z1, r1)) = (knots[k - 1], knots[k]);
+    let stretch = (r1 - r0) / (z1 - z0);
+    (r0 + stretch * (z - z0), stretch)
+}
+
+/// Mean over the four deep columns, weighted by their widths.
+fn deep_mean(v: impl Iterator<Item = f64>) -> f64 {
+    let width = NODE_DEFS[FIRST_DEEP..].iter().map(|n| n.2);
+    let (sum, w) = v.zip(width).fold((0.0, 0.0), |(s, t), (v, w)| (s + v * w, t + w));
+    sum / w
+}
+
+/// Mean depth, m, of the top and the middle of the halocline in the four deep
+/// columns when the basin-wide record is at `record`.
+fn mean_halocline(record: (f64, f64)) -> (f64, f64) {
+    (deep_mean(MEASURED_HALOCLINE.iter().map(|m| m.0)) + record.0 - RECORD_1985_1999.0,
+     deep_mean(MEASURED_HALOCLINE.iter().map(|m| m.1)) + record.1 - RECORD_1985_1999.1)
 }
 
 /// Oxygen supply and respiration sit on density layers, not at fixed depths
 /// (D100): each depth is matched to the depth the same layer has in the
 /// three-column model, where these processes were fitted.
-fn follow_layers(col: &mut Column) {
+fn follow_layers(col: &mut Column, p: &Params) {
     let top = physics::salinity_depth(col, 19.0);
     let mid = physics::salinity_depth(col, 20.5);
     if mid > OVERTURN_FADE.0 || mid - top < 5.0 || mid >= col.grid.depth_max { return; }
-    let knots = [(0.0, 0.0), (10.0, 10.0), (top.max(15.0), FITTED_HALOCLINE.0),
-                 (mid, FITTED_HALOCLINE.1), (OVERTURN_FADE.0, OVERTURN_FADE.0 + FITTED_HALOCLINE.1 - mid),
-                 (OVERTURN_FADE.1, OVERTURN_FADE.1), (1e4, 1e4)];
-    col.grid.follow_layers(|z| {
-        let k = (1..knots.len() - 1).find(|&k| z <= knots[k].0).unwrap_or(knots.len() - 1);
-        let ((z0, r0), (z1, r1)) = (knots[k - 1], knots[k]);
-        let stretch = (r1 - r0) / (z1 - z0);
-        (r0 + stretch * (z - z0), stretch)
-    });
+    let there = match (p.halocline_top_m, p.halocline_m) {
+        (Some(top), Some(mid)) => (top, mid),
+        _ => FITTED_HALOCLINE,
+    };
+    let knots = layer_knots((top, mid), there);
+    col.grid.follow_layers(|z| match_depth(&knots, z));
 }
 
 impl Section {
     pub fn new(params: Params) -> Self {
+        // The modern basin and shelf profiles at their own depths.
+        let (basin, shelf) = (Column::basin_modern(), Column::shelf());
         let nodes = NODE_DEFS.iter().map(|&(name, depth_m, width_km, kind)| {
-            Node { name, depth_m, width_km, kind,
-                   col: init_column(depth_m, kind) }
+            let src = if kind.is_shelf_like() { &shelf } else { &basin };
+            Node { name, depth_m, width_km, kind, col: init_column(depth_m, src, |z| z) }
         }).collect();
-        Section { nodes, params, year: 0.0, dt: 2.0 / 365.25 }
+        Section { nodes, params, year: 0.0, dt: 2.0 / 365.25, timeline: None }
+    }
+
+    /// The section with the real history: it takes over the water of the
+    /// three-column timeline in 1990 and follows the same record of river
+    /// load, winters and density layers from there (D104).
+    pub fn timeline(path: TimelinePath, rim: f64) -> Self {
+        let mut m = Model::timeline(path, rim);
+        m.run_until(HISTORY_FROM);
+        let there = (physics::salinity_depth(&m.basin, 19.0), physics::salinity_depth(&m.basin, 20.5));
+        let mean = mean_halocline(there);
+        let usual = mean_halocline(RECORD_1985_1999);
+        let tilt = rim.clamp(0.0, 2.0);
+        let mut s = Section::new(timeline_params(path, HISTORY_FROM, rim));
+        for (i, node) in s.nodes.iter_mut().enumerate() {
+            let src = if node.kind.is_shelf_like() { &m.shelf } else { &m.basin };
+            // The deep columns take each layer at the depth it has in the dome.
+            let dome = i.checked_sub(FIRST_DEEP).and_then(|j| MEASURED_HALOCLINE.get(j));
+            let knots = dome.map(|d| layer_knots(
+                (mean.0 + tilt * (d.0 - usual.0), mean.1 + tilt * (d.1 - usual.1)), there));
+            node.col = init_column(node.depth_m, src,
+                |z| knots.map_or(z, |k| match_depth(&k, z).0));
+        }
+        s.year = m.year;
+        s.timeline = Some(path);
+        s
+    }
+
+    /// Run until a calendar year (with a timeline).
+    pub fn run_until(&mut self, calendar_year: f64) {
+        self.run_years((calendar_year - 1950.0 - self.year).max(0.0));
     }
 
     pub fn step(&mut self) {
+        if let Some(path) = self.timeline {
+            self.params = timeline_params(path, 1950.0 + self.year, self.params.rim);
+        }
         let p = self.params;
-        let f = Forcing::at(self.year, p.warming);
+        // A recorded winter also sets how cold the surface gets.
+        let frac = self.year.rem_euclid(1.0);
+        let sst_offset = match p.cold_formed {
+            Some(formed) if !(0.25..=0.85).contains(&frac) => physics::winter_offset(formed),
+            _ => p.warming,
+        };
+        let f = Forcing::at(self.year, sst_offset);
         let dt = self.dt;
         // The four deep columns average 1.0, the inflow per area of the
         // three-column model; with less, their halocline sinks for centuries.
@@ -145,7 +223,7 @@ impl Section {
         crate::par::par_for_each_indexed_mut(&mut self.nodes, |i, node| {
             let kind = node.kind;
             let col = &mut node.col;
-            if i >= FIRST_DEEP && kind == ColumnKind::Basin { follow_layers(col); }
+            if i >= FIRST_DEEP && kind == ColumnKind::Basin { follow_layers(col, &p); }
             let ps = Params { surface_sal: p.surface_sal + SALINITY_OFFSET[i], ..p };
             physics::surface_forcing(col, &f, &ps, dt, kind);
             // Bosphorus plume enters in the south and spreads
@@ -160,6 +238,7 @@ impl Section {
             physics::convective_adjustment(col);
             if kind == ColumnKind::Basin { physics::eddy_ventilation(col, &p, dt); }
         });
+        self.heave(dt);
         self.overturn(dt);
         self.mix_along_layers(dt);
         self.lateral_exchange(dt);
@@ -178,6 +257,18 @@ impl Section {
         self.year += dt;
     }
 
+    /// Rise and fall of all density layers together, as `physics::heave` does
+    /// it for one column. The tilt between the columns is left to `overturn`.
+    fn heave(&mut self, dt: f64) {
+        let (Some(mid), Some(top)) = (self.params.halocline_m, self.params.halocline_top_m) else { return };
+        let target = mean_halocline((top, mid));
+        let deep = &mut self.nodes[FIRST_DEEP..FIRST_DEEP + MEASURED_HALOCLINE.len()];
+        let now = |sal: f64| deep_mean(deep.iter().map(|n| physics::salinity_depth(&n.col, sal)));
+        let (w_top, w_mid) = (physics::rise_speed(now(19.0), target.0),
+                              physics::rise_speed(now(20.5), target.1));
+        for n in deep { physics::lift(&mut n.col, w_mid, w_top, dt); }
+    }
+
     /// Wind-driven overturning. The cyclonic wind lifts the water in the
     /// centre and presses it down along the slopes, which tilts the
     /// density layers in balance with the Rim Current. The flow is the one
@@ -188,8 +279,7 @@ impl Section {
     fn overturn(&mut self, dt: f64) {
         let deep = &mut self.nodes[FIRST_DEEP..FIRST_DEEP + MEASURED_HALOCLINE.len()];
         let width: Vec<f64> = deep.iter().map(|n| n.width_km).collect();
-        let mean = |v: &[f64]| v.iter().zip(&width).map(|(a, b)| a * b).sum::<f64>()
-            / width.iter().sum::<f64>();
+        let mean = |v: &[f64]| deep_mean(v.iter().copied());
         let tilt = self.params.rim.clamp(0.0, 2.0);
         // Mean depth of a salinity and the upward velocity (m/yr) that
         // brings each column to its place around that mean.
@@ -343,6 +433,12 @@ impl Section {
         while self.year < target - 1e-12 {
             self.step();
         }
+    }
+
+    /// Highest nitrate below 40 m in one column, umol/kg.
+    pub fn nitrate_peak(&self, node: usize) -> f64 {
+        let c = &self.nodes[node].col;
+        c.no3.iter().zip(&c.grid.z).filter(|(_, &z)| z > 40.0).fold(0.0, |m, (&v, _)| v.max(m))
     }
 
     /// Per-node diagnostics: (chemocline_m, bottom_o2, bottom_h2s,

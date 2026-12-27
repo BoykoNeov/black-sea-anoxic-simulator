@@ -540,15 +540,18 @@ async function runComparison(){
 $('cmpBtn').onclick=runComparison;
 
 /* ===================== Section ===================== */
-let secNut=1, secResult=null;
+let secNut=1, secMode='today', secResult=null;
 $('secNut').oninput=()=>{ secNut=+$('secNut').value; setText('secNutVal',times(secNut)); };
 const secPanel=sciPanel({name:'sec',label:'Section, nine columns',charts:['secChart'],wait:'It takes about 8 seconds.',
-  cfg:()=>({years:P.years,nutrient:secNut,rim:P.rim,warming:P.warming,bosphorus:P.bosphorus}),call:(bs,c)=>bs.section(c),
-  say:(r,c)=>'September after '+c.years+' years, nutrient load '+times(c.nutrient)+'.',
+  cfg:()=>secMode==='today'?{year:2025,rim:P.rim}:{years:P.years,nutrient:secNut,rim:P.rim,warming:P.warming,bosphorus:P.bosphorus},call:(bs,c)=>bs.section(c),
+  say:(r,c)=>c.year?'September '+c.year+', after the real history since 1950.':'September after '+c.years+' years, nutrient load '+times(c.nutrient)+'.',
   draw:r=>{ secResult=r; paints('secChart',paintSection);
     $('secTableBox').innerHTML='<table><thead><tr><th>Column</th><th>Depth, m</th><th>Chemocline, m</th><th>Bottom O₂</th><th>Bottom H₂S</th></tr></thead><tbody>'
       +r.map(n=>'<tr><td>'+n.name+'</td><td>'+num(n.depth)+'</td><td>'+(n.bottomH2s>1?num(n.chemocline):'none')+'</td><td>'+num(n.bottomO2)+'</td><td>'+num(n.bottomH2s)+'</td></tr>').join('')+'</tbody></table>'; }});
 $('secNut').onchange=()=>secPanel.changed();
+const secModeShown=()=>{ $('secNut').disabled=secMode==='today'; };
+segmented('secMode',[['today','Today','River load, winters and density layers as measured'],['settings','Your settings','Constant conditions, for the years set in “The sea now”']],()=>secMode,v=>{ secMode=v; secModeShown(); secPanel.changed(); });
+secModeShown();
 function paintSection(){
   if(!secResult){ emptyChart('secChart','Press “Run section”.',300); return; }
   const small=$('secChart').clientWidth<620, f=fit('secChart',{h:small?320:400}); if(!f) return;

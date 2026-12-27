@@ -1595,3 +1595,34 @@ Follows D102, which called nitrate the largest known fault of the section.
 - By 2099 the chemocline lies at 120, 105 and 96 m (was 119, 104 and 94).
 - New test: nitrate and ammonium must not depend on the time step. No test limit
   was loosened. The history-matching table in PHYSICS.md is still that of v0.61.
+
+## D104 — The section can follow the real history (v0.67.0)
+Follows D103: the section was compared with today's measurements although it
+started from an average modern sea and ran with normal winters.
+- New: `Section::timeline` (`black-sea section --year 2025`, `bs_section_year`,
+  "Today" on the page, now its default). It takes over the three-column timeline
+  in 1990, each density layer at its depth in the dome, and follows the same
+  forcing.
+- The mean depth of the halocline is held to the record, as in the main model.
+  The record is a basin mean and the section's four columns lay up to 6 m from it
+  in 1985-1999; that difference is kept.
+- Checked: stripped of dome, eddies and exchange, the deep columns start sulfide at
+  sigma-t 16.06-16.08 in 2018, the main model at 16.05. So the coupling is right.
+- Checked: starting in 1985, 1990, 2000 or 2010 gives 2.8-4.2 nitrate in 2018; the
+  first three agree within 0.05.
+- Result, September 2018: nitrate peaks at 2.8-3.8 (constant conditions 6.5-6.7,
+  main model 4.0, measured 4-5.7). So the excess of D102 and D103 came from the
+  comparison; compared fairly the section is too low instead.
+- Good: sigma-t 16.2 lies at 113 m in the centre and 150 m over the slopes, measured
+  122 and 155 in 2010-2020, which the section was not fitted to.
+- Faults it shows: sulfide starts at sigma-t 15.96 (main model 16.05, measured
+  16.10-16.15), 10-15 m too high up; the suboxic layer is 20-22 m thick (34
+  measured); the bed off Varna is nearly without oxygen from 2018 on (2-3 umol/kg;
+  the casts used here end in 1996). Until 1997 the sulfide agrees with the main model
+  (16.18 and 16.19). About half of the later shift remains without lateral exchange
+  (16.00). Cause not found.
+- Rejected: holding the section to the basin mean itself. Nitrate rises by only 0.1-0.3
+  and the centre fits 2018 better (120 m), but the halocline of 1997, when the dome
+  was measured, is then 5 m too deep.
+- Results under constant settings are identical to v0.66. No test limit was loosened;
+  a new test compares 2018 with the measurements of the 2010s.

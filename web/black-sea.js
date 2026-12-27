@@ -82,9 +82,11 @@ export async function initBlackSea(source) {
       return {nx:a[0], ny:a[1], hypoxicAreaKm2:a[2], cells};
     },
 
-    // x-z section NW shelf -> Bosphorus (9 coupled columns).
-    section({years=60, nutrient=1, rim=1, warming=0, bosphorus=1} = {}) {
-      const ptr = e.bs_section(years, nutrient, rim, warming, bosphorus);
+    // x-z section NW shelf -> Bosphorus (9 coupled columns): after `years`
+    // of constant settings, or, given `year` (1990-2099), after the real history.
+    section({years=60, nutrient=1, rim=1, warming=0, bosphorus=1, year=0, path='middle'} = {}) {
+      const ptr = year ? e.bs_section_year(PATHS.indexOf(path), rim, year)
+        : e.bs_section(years, nutrient, rim, warming, bosphorus);
       const head = slice(ptr, 1 + 9 * 7);
       const names = ['Danube shelf','NW shelf','Varna offshore','W slope',
         'Basin centre','S basin','Anatolian slope','Bosphorus appr.',
