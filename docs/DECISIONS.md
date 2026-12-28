@@ -1854,7 +1854,7 @@ between 150 and 500 m. The question was what supply is missing there.
   10). Oxygen before 1993 on sigma-t 14.7 is about 10 lower and was already too low.
 - Not solved: phosphate and nitrate of the composite are still read by depth and have the same
   fault. Phosphate is now the largest misfit against it, and that misfit says as little as the
-  sulfide one did. Deep sulfide creeps up under constant conditions, to 412 at 2,000 m after 300 years
+  sulfide one did. (Settled in D109: for phosphate the model was wrong as well.) Deep sulfide creeps up under constant conditions, to 412 at 2,000 m after 300 years
   (measured about 373).
 - Ensembles: with the scan of D96 repeated (192 runs, 62 kept), interior Kz starts at 0.78 (was
   0.75). Alone, 0.75 puts the chemocline of 2025 at 141 m, just past the limit, and misses the
@@ -1864,3 +1864,58 @@ between 150 and 500 m. The question was what supply is missing there.
   `web/emulator.json` is retrained (192 runs).
 - Tests: a new one compares sulfide and ammonium with the three cruises on six density layers.
   No limit was loosened.
+
+## D109 — The oxides trap phosphate (v0.72.0)
+Follows D108, which left phosphate and nitrate of the composite profile read by depth.
+- Both are now medians of the same R/V Knorr cruises on density layers (docs/OBSERVED.md). The old
+  profile had 3.0 umol/kg of phosphate at 120 m, where the cruises give 0.4, and 6.8 at 300 m (5.2).
+- Unlike sulfide, the model was wrong too, and it hid behind the wrong target. It held 4-5 umol/kg
+  between the surface layer and the sulfide. All three cruises have about 1 there, a dip to 0.4 at
+  sigma-t 15.8, a rise to 6 at 16.2 and 4.9 at 16.5.
+- Cause: the trap was in the code but far too weak. Sinking manganese and iron oxides take up phosphate
+  above the sulfide and release it where they dissolve. The rate was 0.022 per year, chosen
+  because a faster one piled phosphate up. It piled up because the release was spread over 70 m
+  and nearly all of it stayed in that layer.
+- Changed:
+
+  | | v0.71 | v0.72 |
+  |---|---|---|
+  | Uptake by oxides, 1/yr | 0.022 | 0.7 |
+  | Oxides at which it is half as fast, umol/kg | 0.002 | 0.004 |
+  | Sulfide at which they dissolve, umol/kg | 3 | 0.3 |
+  | Release fades over, m | 70 | 13 |
+  | Share released there | 97% | 82% |
+  | The rest | buried | to the bed, which returns 73% |
+  | Nitrogen from rivers and rain to the open sea, mmol/m2/yr | 20.5 | 26 |
+
+- The bed's 73% is the measured share already used for sinking matter, not a new constant. The first
+  attempt buried all of the rest: the 10,000-year run then ended at a mean of 3.3 umol/kg
+  instead of about 7. Releasing it in the bottom cell alone gave 12 at 2,000 m (8.3 measured), so it
+  is released evenly through the sulfidic water, whose sides are bed at every depth.
+- The nitrogen input goes up because less phosphate at the surface means less N2 fixation.
+  Without it nitrate in 2018 would fall to about 3.8.
+- On the shelf the oxides take up none. There the faster rate would have removed phosphate for
+  good, and the bed is near enough to give it back.
+- Result, umol/kg:
+
+  | | v0.71 | v0.72 | Measured |
+  |---|---|---|---|
+  | PO4 on sigma-t 15.4, 1988 / 2001 / 2003 | 4.3 / 4.3 / 4.3 | 1.0 / 1.0 / 0.9 | 1.1 / 1.0 / 1.2 |
+  | PO4 on 15.8 | 4.6 / 4.7 / 4.7 | 1.1 / 1.0 / 1.0 | 0.4 / 0.4 / 1.2 |
+  | PO4 on 16.2 | 5.4 / 5.3 / 5.4 | 5.2 / 4.4 / 4.6 | 5.9 / 5.4 / 6.1 |
+  | PO4 on 16.5 | 6.0 / 6.0 / 6.0 | 4.9 / 5.3 / 5.3 | 4.9 / 4.8 / 5.0 |
+  | PO4 at the surface, May-July | 1.8 | 0.4 | below 0.1 |
+  | Mean PO4 after 10,000 years | 7.7 | 8.2 | about 6.9 |
+  | Highest nitrate 1977-84 / 1985-89 / 1993-98 / 2017-19 | 5.1 / 5.6 / 6.0 / 4.5 | 5.1 / 5.7 / 6.2 / 4.4 | 7.3 / 5.4 / 5.3 / 4-5.7 |
+
+- The 10,000-year run starts from a lake, so it owes nothing to the composite. It ends with the same
+  step: 1.0 on sigma-t 15.4 and 5.9 on 16.2.
+- Oxygen, sulfide, ammonium and the shelf hardly change. Futures: chemocline of 2099 at 132, 113
+  and 97 m (was 131, 112 and 98).
+- Costs: the 10,000-year run now holds too much phosphate, 8.2 on average. Under constant conditions
+  it creeps up further, to 9.3 after 5,000 years. Nitrate of 1993-98 is 0.2 higher and was already too high. In
+  the section nitrate is 0.1 lower: 2.5-3.5 in 2018.
+- Not solved: the rise of phosphate sits about 0.05 in sigma-t too deep, and the dip at 15.8 is
+  missing. Manganese is the last field of the composite still read by depth.
+- Tests: a new one compares phosphate with the three cruises on twelve density layers; v0.71 fails it.
+  No older limit was loosened. `web/emulator.json` is retrained (192 runs).

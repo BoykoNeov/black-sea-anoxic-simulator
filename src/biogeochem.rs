@@ -21,9 +21,16 @@ const RIVER_N_PER_P: f64 = 20.0;
 /// follow the nutrient slider. (Calibrated; all river phosphorus together is
 /// about 3 mmol/m2/yr, Dijkstra et al. 2014.)
 const RIVER_PARTICLE_P: f64 = 0.6;
-/// Peak uptake rate of phosphate by sinking Mn/Fe oxides, 1/yr. (Calibrated;
-/// a faster rate piles phosphate up right below the chemocline.)
-const OXIDE_P_UPTAKE: f64 = 0.022;
+/// Uptake of phosphate by sinking Mn/Fe oxides in the open sea: rate where they
+/// are plentiful, 1/yr, and the oxide concentration at which it is half as
+/// fast, umol/kg. This trap keeps phosphate near 1 umol/kg above the sulfide.
+/// (Fitted to phosphate on density layers, D109.)
+const OXIDE_P_UPTAKE: f64 = 0.7;
+const OXIDE_P_HALF: f64 = 0.004;
+/// The oxides start to dissolve where sulfide reaches this, umol/kg, and
+/// release their phosphate over this depth, m (e-folding). (Fitted, D109.)
+const OXIDE_P_SULFIDE: f64 = 0.3;
+const OXIDE_P_FADE_M: f64 = 13.0;
 /// Sinking speed of MnO2 aggregates and Fe oxides, m/yr.
 const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
@@ -32,10 +39,10 @@ const FEOX_SINKING: f64 = 500.0;
 /// much stronger one starves the sulfidic water of carbon (D107, D108).
 const PYCNOCLINE_BUMP: f64 = 6.6;
 const BUMP_REACH_M: f64 = 450.0;
-/// Share of the phosphate carried by Mn/Fe oxides that comes back when
-/// they dissolve in sulfidic water. (Calibrated; each percent less costs
-/// the deep store about 0.13 mmol/m2 every year.)
-const OXIDE_P_RETURNED: f64 = 0.97;
+/// Share of the phosphate carried by Mn/Fe oxides that comes back there. The
+/// rest sinks on and meets the bed, which lies at every depth below; the bed
+/// returns `BED_P_RETURNED` of it. (Fitted, D109.)
+const OXIDE_P_RETURNED: f64 = 0.82;
 /// Share of settling phosphorus released again by the deep, sulfidic bed:
 /// burial efficiency there is ~27% (Geochim. Cosmochim. Acta, 2018).
 const BED_P_RETURNED: f64 = 0.73;
@@ -77,9 +84,9 @@ const O2_PER_H2S: f64 = 1.025;
 /// oxygen record, D90, D107, D108.)
 const N2_FIXATION: f64 = 4.9;
 /// Nitrogen that rivers and rain bring to the open sea at today's river load,
-/// mmol/m2/yr. (Fitted, D108; what falls from the air alone is measured at about
+/// mmol/m2/yr. (Fitted, D108, D109; what falls from the air alone is measured at about
 /// 190, organic nitrogen included.)
-const BASIN_N_INPUT: f64 = 20.5;
+const BASIN_N_INPUT: f64 = 26.0;
 /// Sulfide made when bacteria split elemental sulfur: 4 S0 + 4 H2O ->
 /// 3 H2S + SO4 + 2 H+ (Neretin et al. 2003). Returning all of it as sulfide
 /// would waste the oxidant that made the sulfur (D107).
@@ -544,7 +551,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.dic[last] += dt * 3.0 * p.sediment_scale;
         col.alk[last] += dt * 6.0 * p.sediment_scale;
     }
-    let sulfidic = (0..n).find(|&i| col.h2s[i] > 3.0);
+    let sulfidic = (0..n).find(|&i| col.h2s[i] > OXIDE_P_SULFIDE);
     let top = sulfidic.unwrap_or(n);
     let mut scavenged = 0.0; // phosphate taken up by oxides, umol/kg * m
     for i in 0..n {
@@ -572,21 +579,28 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // Phosphate adsorption onto Mn/Fe oxide particles — now tied
         // to the actual oxide fields (the phosphate dipole at the
         // redoxcline) instead of an oxygen threshold.
-        // Below the sulfide onset the oxides dissolve instead.
-        if i >= top { continue; }
+        // Below the sulfide onset the oxides dissolve instead. On the shelf
+        // the bed is near and gives the phosphate straight back.
+        if shelf || i >= top { continue; }
         let oxides = col.mno2[i] + col.feox[i];
-        let scav = dt * OXIDE_P_UPTAKE * (oxides / (oxides + 0.002)) * col.po4[i];
+        let scav = dt * OXIDE_P_UPTAKE * (oxides / (oxides + OXIDE_P_HALF)) * col.po4[i];
         col.po4[i] -= scav;
         scavenged += scav * col.grid.dz[i];
     }
     // The oxides dissolve on meeting sulfide and hand most of their
-    // phosphate back, fading out below the sulfide onset; the rest is
-    // buried as Fe/Ca phosphate. Without a sulfidic layer the particles
-    // reach the bed and join its iron-bound store.
+    // phosphate back, fading out below the sulfide onset. The rest reaches
+    // the bed: part is buried there as Fe/Ca phosphate, part is released into
+    // the sulfidic water, evenly because the basin's sides slope down through
+    // all of it. Without a sulfidic layer the particles reach the bed and
+    // join its iron-bound store.
     if sulfidic.is_some() {
-        let fade = |i: usize| (-(col.grid.z[i] - col.grid.z[top]) / 70.0).exp();
+        let fade = |i: usize| (-(col.grid.z[i] - col.grid.z[top]) / OXIDE_P_FADE_M).exp();
         let total: f64 = (top..n).map(|i| fade(i) * col.grid.dz[i]).sum();
-        for i in top..n { col.po4[i] += OXIDE_P_RETURNED * scavenged * fade(i) / total; }
+        let below: f64 = col.grid.dz[top..].iter().sum();
+        let from_bed = (1.0 - OXIDE_P_RETURNED) * BED_P_RETURNED * scavenged / below;
+        for i in top..n {
+            col.po4[i] += OXIDE_P_RETURNED * scavenged * fade(i) / total + from_bed;
+        }
     } else if !shelf {
         col.sed_p += scavenged / 1000.0;
     }

@@ -21,10 +21,9 @@ values — a digitised composite, **not a single cast**. Point values
   density layers" below. Up to v0.70 they were read by depth, mostly from the centre of
   the sea, where every layer lies higher, and were about twice too high for H2S and
   nearly three times for NH4 at 200 m.
-- NO3 and PO4 are still read by depth and have the same fault. On density layers the cruises
-  give PO4 0.4 at sigma-t 15.8, 2-3 at 16.0, about 6 at 16.2 and 5 at 16.4-16.6; the
-  profile has no such steps.
-- Deep PO4 ~8: Knorr-era bottle data as summarised in Murray & Yakushev suboxic-zone reviews.
+- NO3 and PO4: medians of the same cruises on the same densities (D109), NO3 from 1988 and 2001
+  only. Up to v0.71 they were read by depth. PO4 was then 3.0 at 120 m (now 0.4) and
+  6.8 at 300 m (now 5.2).
 - Mn2+ onset at sigma-t 15.85, deep ~9-10 µmol/kg, particulate Mn
   peak ~50 nmol/kg in upper redoxcline: Trouwborst et al. 2006;
   ISME J 2022 (Sulfurimonas/Mn).
@@ -118,6 +117,30 @@ observed O2/H2S points on the model profile.
   Limnol. Oceanogr. 48, 2369).
 - Not settled: the 1988 cruise has nitrate peaks of 7.9 umol/kg (6.6-8.2), while the ship
   casts above give 5.4 for 1985-1989. The 2001 cruise gives about 4.7 (3.4-5.7).
+
+## Phosphate and nitrate on density layers, 1988-2003
+
+- Source and method as for sulfide above. Pump casts and bottles of 1988 agree within 0.3
+  umol/kg of phosphate on most layers.
+
+  | sigma-t | PO4 1988 | 2001 | 2003 | NO3 1988 | 2001 |
+  |---|---|---|---|---|---|
+  | 15.0 | 0.6 | 0.6 | 0.8 | 5.3 | 3.0 |
+  | 15.4 | 1.1 | 1.0 | 1.2 | 7.5 | 4.5 |
+  | 15.6 | 1.1 | 0.9 | 0.8 | 6.7 | 4.2 |
+  | 15.8 | 0.4 | 0.4 | 1.2 | 3.9 | 2.3 |
+  | 15.9 | 0.4 | 0.5 | 1.1 | 1.8 | 1.1 |
+  | 16.0 | 1.9 | 2.3 | 2.6 | 0.2 | 0.3 |
+  | 16.1 | 5.0 | 4.2 | 5.4 | 0.1 | 0.1 |
+  | 16.2 | 5.9 | 5.4 | 6.1 | 0.1 | 0 |
+  | 16.3 | 5.3 | 4.9 | 5.6 | - | - |
+  | 16.4 | 5.0 | 4.8 | 5.2 | - | - |
+  | 16.5 | 4.9 | 4.8 | 5.0 | - | - |
+  | 16.6 | 4.9 | 4.7 | 5.0 | - | - |
+
+- Deeper, at 1,000 / 1,500 / 2,000 m: PO4 7.7 / 8.1 / 8.3. Upper 30 m, May to July: PO4 and NO3
+  below 0.1.
+- The dip at 15.8-15.9 varies a lot between casts: most lie between 0.1 and 2.
 
 ## The dome: density layers by bed depth, 1985-1999
 

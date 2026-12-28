@@ -828,3 +828,27 @@ fn sulfide_and_ammonium_match_the_cruises() {
         }
     }
 }
+
+/// Phosphate on density layers against the same cruises: about 1 umol/kg down to
+/// sigma-t 15.9, then a steep rise to a peak where the sulfide starts. Up to
+/// v0.71 the oxides trapped almost none and the model held 4-5 above the
+/// sulfide (D109).
+#[test]
+fn phosphate_matches_the_cruises() {
+    use black_sea::{config::TimelinePath, observed::KNORR_PO4};
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    for (cruise, year) in [1988.5, 2001.4, 2003.3].into_iter().enumerate() {
+        m.run_until(year);
+        let b = &m.basin;
+        let sigma = b.sigma();
+        for (layer, seen) in KNORR_PO4 {
+            let i = (1..sigma.len()).find(|&i| sigma[i] > layer).unwrap();
+            let t = (layer - sigma[i - 1]) / (sigma[i] - sigma[i - 1]);
+            let v = b.po4[i - 1] + t * (b.po4[i] - b.po4[i - 1]);
+            // On the steep rise 0.05 in sigma-t is worth 2 umol/kg.
+            let limit = if (15.95..16.25).contains(&layer) { 2.5 } else { 1.4 };
+            let seen = seen[cruise];
+            assert!((v - seen).abs() < limit, "PO4 at {layer}, {year}: {v} vs {seen}");
+        }
+    }
+}
