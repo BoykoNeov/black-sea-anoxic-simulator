@@ -16,8 +16,15 @@ values — a digitised composite, **not a single cast**. Point values
 - Surface/CIL values (summer SST 25-26 °C, surface O2 ~250 µM,
   CIL O2 290-300 µM at 60-80 m, H2S first appears 110-130 m):
   Yakushev et al., NE basin 1997-2005 time series.
-- Deep H2S 350-400 µmol/kg, NH4 ~90-100, PO4 ~8: Knorr-era bottle
-  data as summarised in Murray & Yakushev suboxic-zone reviews.
+- H2S and NH4 from 80 m down: medians of three R/V Knorr cruises, taken on
+  the density each depth has in this profile (D108), see "Sulfide and ammonium on
+  density layers" below. Up to v0.70 they were read by depth, mostly from the centre of
+  the sea, where every layer lies higher, and were about twice too high for H2S and
+  nearly three times for NH4 at 200 m.
+- NO3 and PO4 are still read by depth and have the same fault. On density layers the cruises
+  give PO4 0.4 at sigma-t 15.8, 2-3 at 16.0, about 6 at 16.2 and 5 at 16.4-16.6; the
+  profile has no such steps.
+- Deep PO4 ~8: Knorr-era bottle data as summarised in Murray & Yakushev suboxic-zone reviews.
 - Mn2+ onset at sigma-t 15.85, deep ~9-10 µmol/kg, particulate Mn
   peak ~50 nmol/kg in upper redoxcline: Trouwborst et al. 2006;
   ISME J 2022 (Sulfurimonas/Mn).
@@ -80,6 +87,37 @@ observed O2/H2S points on the model profile.
 - Rasse et al. (2020, Biogeosciences 17, 6491): O2 falls to 3 umol/kg at
   sigma-t 15.79, nitrate starts to fall there and is gone at 16.30, where
   sulfide is 11 umol/kg.
+
+## Sulfide and ammonium on density layers, 1988-2003
+
+- Three cruises of R/V Knorr, casts over the deep basin. 1988: NCEI Accession 9400101
+  (Friederich, Codispoti & Sakamoto, MBARI Technical Report 90-3),
+  <https://www.ncei.noaa.gov/data/oceans/archive/arc0001/9400101/>. 2001 and 2003: J. W.
+  Murray, University of Washington, <https://www.ocean.washington.edu/cruises/Knorr2001/> and
+  <https://www.ocean.washington.edu/cruises/Knorr2003/>.
+- Method: each cast interpolated to the density layer, then the median over the casts, divided
+  by 1.017 to get umol/kg. Three ways of measuring sulfide (colour, titration,
+  voltammetry) agree. Only medians are copied into `src/observed.rs`, not the casts.
+
+  | sigma-t | H2S 1988 | 2001 | 2003 | NH4 1988 | 2001 |
+  |---|---|---|---|---|---|
+  | 16.3 | 9 | 6 | 13 | 7 | 5 |
+  | 16.4 | 17 | 16 | 22 | 11 | 8 |
+  | 16.5 | 28 | 27 | 30 | 15 | 13 |
+  | 16.6 | 43 | 40 | 42 | 20 | 16 |
+  | 16.7 | 64 | 55 | 58 | 26 | 19 |
+  | 16.8 | 94 | 94 | 79 | 33 | 35 |
+
+  Most values rest on 16-46 casts for H2S and 10-60 for NH4; at 16.8 in 2001 on 4 and 2.
+- At depth, uM: H2S 357 at 1500 m and 379 at 2000 m; NH4 94-98 and 98-101.
+- Konovalov et al. (2005, Oceanography 18(2), Fig. 9, read off the axes) have 15-35 uM of
+  sulfide on 16.5 over several decades, so the three cruises are not unusual.
+- Where the sulfide goes: more than half of it is oxidised inside the sulfidic layer by oxygen
+  from the Bosphorus plume (Konovalov & Murray 2001, J. Mar. Syst. 31, 217-243). Plume water
+  with oxygen was seen at sigma-t 15.0-16.4 more than 200 km from the strait (Konovalov et al. 2003,
+  Limnol. Oceanogr. 48, 2369).
+- Not settled: the 1988 cruise has nitrate peaks of 7.9 umol/kg (6.6-8.2), while the ship
+  casts above give 5.4 for 1985-1989. The 2001 cruise gives about 4.7 (3.4-5.7).
 
 ## The dome: density layers by bed depth, 1985-1999
 

@@ -29,8 +29,8 @@ const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
 /// Strength of the particle layer at the pycnocline, and the depth above
 /// which it takes its carbon. Deeper water gets the plain Martin flux. A
-/// stronger layer starves the sulfidic water of carbon (D107).
-const PYCNOCLINE_BUMP: f64 = 4.8;
+/// much stronger one starves the sulfidic water of carbon (D107, D108).
+const PYCNOCLINE_BUMP: f64 = 6.6;
 const BUMP_REACH_M: f64 = 450.0;
 /// Share of the phosphate carried by Mn/Fe oxides that comes back when
 /// they dissolve in sulfidic water. (Calibrated; each percent less costs
@@ -50,9 +50,9 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// It follows the river load of nine years before (`Params::past_load`),
 /// almost in proportion: the load tripled from the 1960s to the 1980s.
 /// (All fitted to the 1955-2021 oxygen record and to oxygen on density
-/// layers, D91; refitted D107.)
-const DISSOLVED_CARBON: f64 = 1945.0;
-const DISSOLVED_LOAD_POWER: f64 = 0.97;
+/// layers, D91; refitted D107, D108.)
+const DISSOLVED_CARBON: f64 = 1700.0;
+const DISSOLVED_LOAD_POWER: f64 = 0.84;
 
 /// Oxygen, umol/kg, below which bacteria switch from breathing oxygen to
 /// breathing nitrate and then sulfate. Nitrate use is half inhibited at
@@ -62,8 +62,9 @@ const O2_SWITCH: f64 = 0.2;
 /// The same for anammox: e-folding O2, umol/kg.
 const ANAMMOX_O2: f64 = 1.0;
 /// Nitrification: rate, 1/yr, and the oxygen at which it runs at half speed,
-/// umol/kg (0.33 +/- 0.13 measured, Bristow et al. 2016; D103).
-const NITRIFICATION: f64 = 0.75;
+/// umol/kg (0.33 +/- 0.13 measured, Bristow et al. 2016; D103). The rate is
+/// fitted to ammonium on density layers (D108).
+const NITRIFICATION: f64 = 1.4;
 const NITRIFICATION_O2: f64 = 0.33;
 /// Oxidation rate of sulfide by plentiful oxygen, 1/yr: a few days, so the
 /// two hardly overlap.
@@ -73,8 +74,12 @@ const SULFIDE_O2: f64 = 5.0;
 /// Oxygen used per sulfide oxidised, mol/mol.
 const O2_PER_H2S: f64 = 1.025;
 /// Peak N2 fixation, umol N/kg/yr. (Fitted to the nitrate maximum and the
-/// oxygen record, D90, D107.)
-const N2_FIXATION: f64 = 4.7;
+/// oxygen record, D90, D107, D108.)
+const N2_FIXATION: f64 = 4.9;
+/// Nitrogen that rivers and rain bring to the open sea at today's river load,
+/// mmol/m2/yr. (Fitted, D108; what falls from the air alone is measured at about
+/// 190, organic nitrogen included.)
+const BASIN_N_INPUT: f64 = 20.5;
 /// Sulfide made when bacteria split elemental sulfur: 4 S0 + 4 H2O ->
 /// 3 H2S + SO4 + 2 H+ (Neretin et al. 2003). Returning all of it as sulfide
 /// would waste the oxidant that made the sulfur (D107).
@@ -143,7 +148,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         // and Kamchia are explicit coupled boxes (coastal.rs) added
         // by the Model, not seasonal terms here.
         ColumnKind::Coast => 9.0 * (0.7 + 0.5 * f.summer),
-        ColumnKind::Basin => 13.0 * f.danube,
+        ColumnKind::Basin => BASIN_N_INPUT * f.danube,
     } * load; // mmol/m2/yr
     col.no3[0] += dt * n_input / dz0;
     col.po4[0] += dt * n_input / dz0 / RIVER_N_PER_P;

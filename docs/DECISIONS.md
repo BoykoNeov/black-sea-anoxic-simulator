@@ -1779,7 +1779,8 @@ of what is measured. The question was whether nitrate is used up too fast.
   too steep in both models. The sulfide still becomes lighter by 0.12 from 1997 to 2018; it now
   starts from too dense instead of ending too light. Sulfate reduction above 400 m is about 50,
   still below the estimates.
-- Costs: sulfide at 200 m under constant conditions is 30 umol/kg (was 37, measured 60) and
+- Costs: sulfide at 200 m under constant conditions is 30 umol/kg (was 37, measured 60; the 60
+  was wrong, about 28 is right, see D108) and
   oxygen at 100 m 42 (was 37, measured 32). The layer without oxygen or sulfide is 10 m too thick in
   2020-2024 (was 8).
 - Futures: chemocline of 2099 at 132, 115 and 103 m (was 127, 113 and 104).
@@ -1791,3 +1792,75 @@ of what is measured. The question was whether nitrate is used up too fast.
   7-8). `web/emulator.json` is retrained (192 runs).
 - Tests: one checks that splitting sulfur keeps its electrons. The section's sulfide
   must now start at sigma-t 16.05-16.2 (was 16.0-16.25); v0.69 fails that. No limit was loosened.
+
+## D108 — The sulfide target was wrong, not the sulfide (v0.71.0)
+Follows D107, which left sulfide at 200 m at half of the measured value and ammonium low
+between 150 and 500 m. The question was what supply is missing there.
+- Nothing is missing. The model's sulfide was right and the "measured" value was wrong. The
+  composite profile was read by depth, mostly from casts in the centre of the sea,
+  where every layer lies higher than in the mean. At 200 m it had 60 umol/kg of
+  sulfide and 40 of ammonium. Three cruises of R/V Knorr (1988, 2001, 2003), read on the density
+  that 200 m has in the mean profile, give 28 and 14.
+- On density layers v0.70 already had the sulfide of all three cruises, mostly within 15%.
+- Ammonium was not too low but too high: 26 umol/kg at sigma-t 16.5 where 13-15 are measured.
+  Every run starts from the composite, and these layers turn over slowly, so the false ammonium
+  was still there decades later.
+- The sulfide budget holds too. The upper limb of the Bosphorus plume brings oxygen that takes
+  about 190 mmol/m2/yr of sulfide between 175 and 500 m, against 40 made above 400 m.
+  Konovalov & Murray (2001) and Konovalov et al. (2005) also find that more than half of the
+  sulfide is oxidised inside the sulfidic layer. More sulfate reduction there would have been
+  a mistake.
+- Changed: sulfide and ammonium of the composite from 80 m down (docs/OBSERVED.md).
+  That alone settles ammonium, but nitrate falls: 3.3 umol/kg in 2018 (v0.70: 4.2, measured
+  4-5.7). The hope was that more ammonium from below would raise nitrate. In fact the false
+  surplus had been feeding it.
+- Refitted together to the casts, the oxygen record and the cruises:
+
+  | | v0.70 | v0.71 |
+  |---|---|---|
+  | Nitrogen from rivers and rain to the open sea, mmol/m2/yr | 13 | 20.5 |
+  | Nitrification, 1/yr | 0.75 | 1.4 |
+  | N2 fixation, umol N/kg/yr | 4.7 | 4.9 |
+  | Strength of the particle layer | 4.8 | 6.6 |
+  | Its depth and width, m | 48, 24 | 54, 30 |
+  | Dissolved carbon, mmol C/m2/yr | 1945 | 1700 |
+  | Its reach, m | 63 | 70 |
+  | Its power of the river load | 0.97 | 0.84 |
+  | Eddy renewal, 1/yr | 0.133 | 0.112 |
+  | Share of it in mild winters | 0.26 | 0.23 |
+
+  The nitrogen input is the one that matters. Without it nitrate in 2018 stays at 3.2
+  whatever else is fitted. What falls from the air alone is put at about 190 (for 2014, organic
+  nitrogen included; read as a search excerpt only), so 20.5 is not high. Nitrogen in
+  the dissolved matter was tried too and brought nothing.
+- Result:
+
+  | | v0.70 | v0.71 | Measured |
+  |---|---|---|---|
+  | NH4 on sigma-t 16.5, 1988, umol/kg | 26 | 14 | 13-15 |
+  | H2S on sigma-t 16.5, 1988 / 2001 / 2003 | 32 / 29 / 30 | 30 / 27 / 27 | 28 / 27 / 30 |
+  | H2S at 200 / 300 m, constant conditions | 30 / 87 | 29 / 86 | 28 / 81 |
+  | Highest nitrate 1977-84 / 1985-89, umol/kg | 6.1 / 6.0 | 5.1 / 5.6 | 7.3 / 5.4 |
+  | The same, 1993-98 / 2017-19 | 6.9 / 4.1 | 6.0 / 4.5 | 5.3 / 4-5.7 |
+  | The same, 1955-69 | 6.6 | 4.4 | 2-3 (papers), up to 8 (casts) |
+  | Oxygen stock, rms error, mol/m2 | 2.3 | 2.2 | - |
+  | The same, mean error since 2001 | +2.3 | +1.9 | - |
+  | O2 on sigma-t 14.7 / 15.4, 2015-19, umol/kg | 147 / 25 | 132 / 21 | 137 / 23 |
+  | Suboxic layer, 1980s / 1990s / 2010-14 / 2015-19 / 2020-24, m | 28 / 30 / 39 / 39 / 37 | 27 / 28 / 40 / 42 / 39 | 27 / 26 / 38 / 34 / 27 |
+
+- Futures: chemocline of 2099 at 131, 112 and 98 m (was 132, 115 and 103).
+- Costs: nitrate around 1980 is 2 umol/kg too low (was 1). The section has less nitrate: 2.6-3.6
+  in 2018 (was 2.9-3.6) and 2.2-3.1 in 2025. The suboxic layer of 2020-24 is 12 m too thick (was
+  10). Oxygen before 1993 on sigma-t 14.7 is about 10 lower and was already too low.
+- Not solved: phosphate and nitrate of the composite are still read by depth and have the same
+  fault. Phosphate is now the largest misfit against it, and that misfit says as little as the
+  sulfide one did. Deep sulfide creeps up under constant conditions, to 412 at 2,000 m after 300 years
+  (measured about 373).
+- Ensembles: with the scan of D96 repeated (192 runs, 62 kept), interior Kz starts at 0.78 (was
+  0.75). Alone, 0.75 puts the chemocline of 2025 at 141 m, just past the limit, and misses the
+  suboxic layer by 17 m (allowed 11). At 0.78 it is 139 m and 15 m. Six of the 62 kept runs lie below 0.78,
+  two above 1.5.
+- The 10,000-year test passes; mean phosphate ends at 7.7 umol/kg (was 6.9, observed 7-8).
+  `web/emulator.json` is retrained (192 runs).
+- Tests: a new one compares sulfide and ammonium with the three cruises on six density layers.
+  No limit was loosened.

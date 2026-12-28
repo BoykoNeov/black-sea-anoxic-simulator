@@ -556,7 +556,7 @@ fn cmd_paleo(args: &Args) -> Result<(), String> {
 fn cmd_observed() -> Result<(), String> {
     use black_sea::observed::{rmse, FIELDS, OBSERVED};
     println!("300-year modern spin-up vs composite observed profile");
-    println!("(digitised from published Knorr/Yakushev values; docs/OBSERVED.md)\n");
+    println!("(ship casts and published values; docs/OBSERVED.md)\n");
     let mut m = Model::new(Params::default());
     m.run_years(300.0);
     let frac = m.year.rem_euclid(1.0);

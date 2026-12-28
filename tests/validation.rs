@@ -796,3 +796,35 @@ fn risen_layers_do_not_need_a_false_upwelling() {
     }
     assert!(lift / steps < 0.5, "lift {} m/yr", lift / steps);
 }
+
+/// Sulfide and ammonium below the suboxic layer, on density layers, against the
+/// Knorr cruises of 1988, 2001 and 2003. Up to v0.70 the model started from a
+/// composite with nearly three times the ammonium, and held 26 umol/kg at
+/// sigma-t 16.5 where 13-15 are measured (D108).
+#[test]
+fn sulfide_and_ammonium_match_the_cruises() {
+    use black_sea::{config::TimelinePath, observed::KNORR};
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    let mut model = Vec::new();
+    for year in [1988.5, 2001.4, 2003.3] {
+        m.run_until(year);
+        let b = &m.basin;
+        let sigma = b.sigma();
+        model.push(KNORR.map(|row| {
+            let i = (1..sigma.len()).find(|&i| sigma[i] > row.0).unwrap();
+            let t = (row.0 - sigma[i - 1]) / (sigma[i] - sigma[i - 1]);
+            let at = |f: &[f64]| f[i - 1] + t * (f[i] - f[i - 1]);
+            (at(&b.h2s), at(&b.nh4))
+        }));
+    }
+    for (k, (layer, h2s, nh4)) in KNORR.iter().enumerate() {
+        for (cruise, seen) in h2s.iter().enumerate() {
+            let v = model[cruise][k].0;
+            assert!((v - seen).abs() < 4.0 + 0.2 * seen, "H2S at {layer}, cruise {cruise}: {v} vs {seen}");
+        }
+        for (cruise, seen) in nh4.iter().enumerate() {
+            let v = model[cruise][k].1;
+            assert!((v - seen).abs() < 3.0 + 0.2 * seen, "NH4 at {layer}, cruise {cruise}: {v} vs {seen}");
+        }
+    }
+}
