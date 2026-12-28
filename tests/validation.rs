@@ -413,10 +413,14 @@ fn section_follows_the_history_to_2018() {
         // Oxygen on sigma-t 15.4 in 2015-2019: 23 umol/kg.
         let o2 = on_sigma(i, 15.4).1;
         assert!((12.0..35.0).contains(&o2), "{name}: oxygen {o2}");
-        // Sulfide starts at 16.10-16.15 in the sea; here still too light (D105).
+        // Sulfide starts at 16.10-16.15 in the sea. Up to v0.69 it had drifted
+        // up to 16.02-16.03 by 2018 (D107).
         let c = &sec.nodes[i].col;
+        let s = c.sigma();
         let k = c.h2s.iter().position(|&v| v > 3.0).unwrap();
-        assert!((16.0..16.25).contains(&c.sigma()[k]), "{name}: sulfide at {}", c.sigma()[k]);
+        let t = (3.0 - c.h2s[k - 1]) / (c.h2s[k] - c.h2s[k - 1]);
+        let onset = s[k - 1] + t * (s[k] - s[k - 1]);
+        assert!((16.05..16.2).contains(&onset), "{name}: sulfide at {onset}");
     }
 }
 

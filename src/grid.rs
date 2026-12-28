@@ -35,15 +35,15 @@ pub struct Shape {
     pub light_basin: Vec<f64>,   // exp(-0.075 z)
     pub light_shelf: Vec<f64>,   // exp(-0.16 z)
     pub ln_z50: Vec<f64>,        // ln(z/50) for the Martin curve
-    pub pycnocline: Vec<f64>,    // particle accumulation, 58 +/- 32 m
+    pub pycnocline: Vec<f64>,    // particle accumulation, 48 +/- 24 m
     pub shelf_remin: Vec<f64>,   // near-bottom shelf remin, 68 +/- 30 m
-    pub dissolved: Vec<f64>,     // respiration of dissolved carbon, 1 at 74 m
+    pub dissolved: Vec<f64>,     // respiration of dissolved carbon, 1 at 73 m
 }
 
 /// Top of the respiration of dissolved carbon and its e-folding depth, m
-/// (fitted, D91, D94).
-const DISSOLVED_TOP_M: f64 = 74.0;
-pub const DISSOLVED_REACH_M: f64 = 57.0;
+/// (fitted, D91, D107).
+const DISSOLVED_TOP_M: f64 = 73.0;
+pub const DISSOLVED_REACH_M: f64 = 63.0;
 
 /// Depth over which the mixing of the upper layers falls by a factor e, m.
 pub const UPPER_KZ_REACH_M: f64 = 49.0;
@@ -54,7 +54,7 @@ fn dissolved(z: f64) -> f64 {
     (-below / DISSOLVED_REACH_M).exp()
 }
 fn peripheral(z: f64) -> f64 { gauss(z, 67.0, 53.0) }
-fn pycnocline(z: f64) -> f64 { gauss(z, 58.0, 32.0) }
+fn pycnocline(z: f64) -> f64 { gauss(z, 48.0, 24.0) }
 
 fn gauss(z: f64, centre: f64, width: f64) -> f64 {
     (-((z - centre) / width).powi(2)).exp()

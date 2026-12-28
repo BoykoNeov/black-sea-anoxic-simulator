@@ -1729,3 +1729,65 @@ upwelling and proposed to refit inflow, mixing and deep salinity.
   noting; the 10,000-year test passes. `web/emulator.json` is retrained (192 runs).
 - Tests: a new one limits the lift of 2014-2017 to 0.5 m/yr; v0.68 fails it. No limit was
   loosened.
+
+## D107 — Splitting sulfur makes no electrons (v0.70.0)
+Follows D106. Sulfide drifted to lighter water after 1997 and nitrate sank to the low end
+of what is measured. The question was whether nitrate is used up too fast.
+- Nitrogen budget below 60 m, mmol/m2/yr: 125 of nitrate are made; sulfide takes 55-70,
+  anammox and the rest of denitrification 10-15. So it is the sulfide that uses up nitrate, and
+  there was too much of it at the boundary.
+- Cause: nitrate, manganese oxides and scarce oxygen turn sulfide mostly into elemental
+  sulfur. In water without oxygen all of that sulfur came back as sulfide, with nothing paying
+  for it. Some 380 mmol/m2/yr went round like this, 20 times the sulfate reduction above 400 m,
+  and wasted the oxidant. Bacteria split sulfur into three sulfide and one sulfate
+  (4 S0 + 4 H2O -> 3 H2S + SO4 + 2 H+; Neretin et al. 2003). Now 75% comes back.
+- That alone moved the start of sulfide to sigma-t 16.25 in 2017 and made the suboxic layer
+  56 m thick: the fault had hidden a second one, too little sulfide from below. Sulfate
+  reduction above 400 m made 20 mmol/m2/yr; estimates for the water column are 80-540, and
+  the flux up through sigma-t 16.2 is about 190 (Konovalov & Murray 2001, with Albert et al.
+  1995). Sulfide and ammonium were both short at 175-300 m, in the ratio 1 : 0.28 that sinking
+  matter gives (0.30). The particle layer at the pycnocline had been used to take most
+  of the carbon before it got there.
+- Refitted together to the casts, the oxygen record and the composite profile:
+
+  | | v0.69 | v0.70 |
+  |---|---|---|
+  | Strength of the particle layer | 11 | 4.8 |
+  | Its depth and width, m | 58, 32 | 48, 24 |
+  | Dissolved carbon, mmol C/m2/yr | 2200 | 1945 |
+  | Its top and reach, m | 74, 57 | 73, 63 |
+  | Its power of the river load | 0.88 | 0.97 |
+  | Eddy renewal, 1/yr | 0.16 | 0.133 |
+  | Share of it in mild winters | 0.32 | 0.26 |
+  | N2 fixation, umol N/kg/yr | 2.0 | 4.7 |
+
+  Rates of nitrification, anammox and sulfide oxidation were tried and left alone: they
+  hardly matter, because supply sets how much reacts.
+- Result (total misfit 214, was 212: as good as before, without the two faults):
+
+  | | v0.69 | v0.70 | Measured |
+  |---|---|---|---|
+  | Sulfide starts at sigma-t, main model 1997 / 2018 | 16.19 / 16.07 | 16.23 / 16.11 | 16.10-16.15 |
+  | The same, 2025 | 16.10 | 16.14 | 16.10-16.15 |
+  | The same, section 2018 | 16.02-16.03 | 16.07-16.09 | 16.10-16.15 |
+  | The same, section 2025 | - | 16.10-16.12 | 16.10-16.15 |
+  | Highest nitrate 1993-1998 / 2017-2019, umol/kg | 7.0 / 4.3 | 6.9 / 4.1 | 5.3 / 4-5.7 |
+  | Suboxic layer, 1980s / 1990s / 2010-14 / 2015-19 / 2020-24, m | 22 / 23 / 36 / 37 / 35 | 28 / 30 / 39 / 39 / 37 | 27 / 26 / 38 / 34 / 27 |
+  | Suboxic layer, constant conditions, m | 23 | 28 | 20-40 |
+
+- Not solved: nitrate. The section has 2.9-3.6 in 2018 (4-5.7), and the fall since the 1990s is
+  too steep in both models. The sulfide still becomes lighter by 0.12 from 1997 to 2018; it now
+  starts from too dense instead of ending too light. Sulfate reduction above 400 m is about 50,
+  still below the estimates.
+- Costs: sulfide at 200 m under constant conditions is 30 umol/kg (was 37, measured 60) and
+  oxygen at 100 m 42 (was 37, measured 32). The layer without oxygen or sulfide is 10 m too thick in
+  2020-2024 (was 8).
+- Futures: chemocline of 2099 at 132, 115 and 103 m (was 127, 113 and 104).
+- Ensembles: with the scan of D96 repeated (192 runs, 50 kept), interior Kz starts at 0.75 (was
+  0.65). Alone, 0.7 puts the chemocline of 2025 at 143 m (at most 141 allowed) and misses the
+  suboxic layer by 17 m (11). Nine of the 50 kept runs lie below 0.75, more than before: other
+  parameters can make up for weak mixing. Three lie above 1.5.
+- The 10,000-year test passes; phosphate ends closer to the sea (6.9 umol/kg, was 6.2, observed
+  7-8). `web/emulator.json` is retrained (192 runs).
+- Tests: one checks that splitting sulfur keeps its electrons. The section's sulfide
+  must now start at sigma-t 16.05-16.2 (was 16.0-16.25); v0.69 fails that. No limit was loosened.

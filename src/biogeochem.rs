@@ -28,8 +28,9 @@ const OXIDE_P_UPTAKE: f64 = 0.022;
 const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
 /// Strength of the particle layer at the pycnocline, and the depth above
-/// which it takes its carbon. Deeper water gets the plain Martin flux.
-const PYCNOCLINE_BUMP: f64 = 11.0;
+/// which it takes its carbon. Deeper water gets the plain Martin flux. A
+/// stronger layer starves the sulfidic water of carbon (D107).
+const PYCNOCLINE_BUMP: f64 = 4.8;
 const BUMP_REACH_M: f64 = 450.0;
 /// Share of the phosphate carried by Mn/Fe oxides that comes back when
 /// they dissolve in sulfidic water. (Calibrated; each percent less costs
@@ -47,11 +48,11 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// Sinking particles alone use up too little oxygen in the upper oxycline;
 /// carbon-rich dissolved matter explains the rest (Konovalov et al. 2006).
 /// It follows the river load of nine years before (`Params::past_load`),
-/// less than in proportion: the load tripled from the 1960s to the 1980s.
+/// almost in proportion: the load tripled from the 1960s to the 1980s.
 /// (All fitted to the 1955-2021 oxygen record and to oxygen on density
-/// layers, D91; refitted D94.)
-const DISSOLVED_CARBON: f64 = 2200.0;
-const DISSOLVED_LOAD_POWER: f64 = 0.88;
+/// layers, D91; refitted D107.)
+const DISSOLVED_CARBON: f64 = 1945.0;
+const DISSOLVED_LOAD_POWER: f64 = 0.97;
 
 /// Oxygen, umol/kg, below which bacteria switch from breathing oxygen to
 /// breathing nitrate and then sulfate. Nitrate use is half inhibited at
@@ -72,8 +73,12 @@ const SULFIDE_O2: f64 = 5.0;
 /// Oxygen used per sulfide oxidised, mol/mol.
 const O2_PER_H2S: f64 = 1.025;
 /// Peak N2 fixation, umol N/kg/yr. (Fitted to the nitrate maximum and the
-/// oxygen record, D90, D103.)
-const N2_FIXATION: f64 = 2.0;
+/// oxygen record, D90, D107.)
+const N2_FIXATION: f64 = 4.7;
+/// Sulfide made when bacteria split elemental sulfur: 4 S0 + 4 H2O ->
+/// 3 H2S + SO4 + 2 H+ (Neretin et al. 2003). Returning all of it as sulfide
+/// would waste the oxidant that made the sulfur (D107).
+const SULFIDE_PER_S0: f64 = 0.75;
 
 /// Respiration of that dissolved carbon. Its nitrogen and phosphorus stay
 /// in the surface water; carbon and oxygen are booked where it is made.
@@ -403,8 +408,8 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.fe2[i] -= r * dt; col.h2s[i] -= r * dt;
         col.alk[i] -= 2.0 * r * dt; // Fe2+ + H2S -> FeS + 2H+
         // --- Sulfur speciation: S0 pool fate ---
-        // S0 oxidation by O2, S0 reduction back to H2S in
-        // anoxic water (cryptic sulfur cycling), disproportionation.
+        // S0 oxidation by O2, and disproportionation to sulfide and
+        // sulfate in anoxic water (cryptic sulfur cycling).
         let r = (2.7 * col.s0[i] * (col.o2[i] / (col.o2[i] + 5.0)))
             .min(col.s0[i] / dt).min(col.o2[i] / (1.5 * dt));
         // S0 + 3/2 O2 + H2O -> SO4 + 2H+
@@ -413,7 +418,8 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         let r = (2.3 * col.s0[i] * eo3
                  * (col.sal[i] / 12.0).min(1.0))
             .min(col.s0[i] / dt);
-        col.s0[i] -= r * dt; col.h2s[i] += r * dt;
+        col.s0[i] -= r * dt; col.h2s[i] += SULFIDE_PER_S0 * r * dt;
+        col.alk[i] -= 2.0 * (1.0 - SULFIDE_PER_S0) * r * dt;
         // --- Methane cycle ---
         // Aerobic oxidation near chemocline; anaerobic oxidation
         // (AOM, sulfate-coupled) in anoxic water produces sulfide.
@@ -581,4 +587,28 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     }
     clamp_nonnegative(col);
     export_flux
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Splitting elemental sulfur moves electrons between sulfur atoms and
+    /// makes none: S0 to H2S takes 2, S0 to SO4 gives 6 (D107).
+    #[test]
+    fn splitting_sulfur_makes_no_electrons() {
+        let p = Params::default();
+        let f = Forcing::at(2000.0, 0.0);
+        let mut without = Column::basin_modern();
+        let i = without.grid.index_at(1000.0);
+        without.s0[i] = 0.0;
+        let mut with = without.clone();
+        with.s0[i] = 10.0;
+        for c in [&mut without, &mut with] { step(c, &f, &p, 2.0 / 365.25, ColumnKind::Basin); }
+        let split = 10.0 - (with.s0[i] - without.s0[i]);
+        let sulfide = with.h2s[i] - without.h2s[i];
+        assert!(split > 0.05, "nothing happened: {split}");
+        assert!((2.0 * sulfide - 6.0 * (split - sulfide)).abs() < 1e-6 * split.max(1.0),
+                "{split} S0 gave {sulfide} H2S");
+    }
 }

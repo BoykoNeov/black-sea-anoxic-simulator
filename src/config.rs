@@ -56,8 +56,8 @@ pub struct Params {
 /// Share of the eddy renewal that goes on however warm the winter is: the
 /// eddies then stir down whatever oxygen the water above still has.
 /// It counts for winters milder than today's: oxygen on density layers,
-/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D94).
-const WINTERLESS_SHARE: f64 = 0.32;
+/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D107).
+const WINTERLESS_SHARE: f64 = 0.26;
 
 impl Default for Params {
     fn default() -> Self {
@@ -190,7 +190,7 @@ impl Uncertain {
         ("bosphorus_scale", 0.6, 1.6, true),
         ("rim_scale", 0.5, 1.8, true),
         ("warming_offset", -0.5, 0.5, false),
-        ("kz_scale", 0.65, 1.5, true),
+        ("kz_scale", 0.75, 1.5, true),
         ("production_scale", 0.7, 1.4, false),
         ("martin_b", 0.45, 0.85, false),
         ("sediment_scale", 0.5, 2.0, true),
