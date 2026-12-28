@@ -1958,3 +1958,49 @@ oxides drive the new phosphate trap, so a wrong target could have bent that fit.
 - Tests: a new one compares manganese with the casts of 2002 and 2015 and with the deep water; v0.72 fails
   it at the bottom. No older limit was loosened. `web/emulator.json` is not retrained: its outputs do not depend on
   manganese (a 64-run training gives the same skill before and after).
+
+## D111 — The rivers bring less phosphate than nitrogen suggests (v0.74.0)
+Follows D109, whose costs were a deep phosphate store that grows without end: a mean of 8.1 umol/kg after
+the 10,000-year run, against about 6.9 in the sea, and 9.3 after 5,000 years at today's load.
+- Measured budget (Dijkstra et al. 2014, PLoS ONE 9, e101139): the store grows by less than 5% in 1,000
+  years. The deep basin buries some 1.1 mmol/m2/yr. Burial and growth together
+  need a net supply of about 1.5. The model grew by 8.5% in 1,000 years.
+- Where it came from: the model already buries more than measured (1.5), so burial is not too weak. Its
+  net supply was too large, 2.8: 2.0 from rivers and rain and 0.8 by way of the shelf.
+- Part of the creep was no fault. Today's load held for millennia has never happened. At 0.3 of it
+  v0.73 was steady. The 10,000-year run uses the lower loads of the past and still ended too high.
+- Changed:
+
+  | | v0.73 | v0.74 |
+  |---|---|---|
+  | Nitrogen per phosphorus in the input from land | 20 | 41 |
+  | Nitrogen from rivers and rain to the open sea, mmol/m2/yr | 26 | 30 |
+
+- The 41 is the ratio in the rivers after Kocak et al. (2016), read as a search excerpt. The same
+  source gives 13-14 for what falls from the air, so the true mix is lower; the phosphate released by river particles
+  (0.6 mmol/m2/yr) comes on top and is not changed.
+- The 30 is fitted: less phosphate means less N2 fixation, and nitrate in 2018 would have dropped to 4.2.
+- Tried and not used: river particles that release 0.2 instead of 0.6. With the old nitrogen the
+  10,000-year run then ends at 6.3, and nitrate falls further.
+- Result, umol/kg:
+
+  | | v0.73 | v0.74 | Measured |
+  |---|---|---|---|
+  | Growth of the store in 1,000 years, today's load | 8.5% | 4% | below 5% |
+  | Same at 0.45 of the load, as before fertilisers | - | 0% | - |
+  | Mean PO4 after 5,000 years at today's load | 9.3 | 8.0 | - |
+  | Mean PO4 after the 10,000-year run | 8.1 | 6.8 | about 6.9 |
+  | The same at 500 / 1,000 / 2,000 m | 7.4 / 8.7 / 9.9 | 6.1 / 7.3 / 8.4 | 6.1 / 7.7 / 8.3 |
+  | PO4 at the surface, May-July | 0.4 | 0.15 | below 0.1 |
+  | Highest nitrate 1977-84 / 1985-89 / 1993-98 / 2017-19 | 5.1 / 5.7 / 6.2 / 4.4 | 5.3 / 5.9 / 6.4 / 4.4 | 7.3 / 5.4 / 5.3 / 4-5.7 |
+
+- Oxygen, sulfide, the suboxic layer and the futures move by 1 m or 2 umol/kg at most: chemocline of 2099 at 132, 113 and
+  96 m (was 132, 113 and 97).
+- Costs: nitrate of 1985-98 is 0.2 higher and was already too high. In the 10,000-year run phosphate just below
+  the sulfide onset is now low, 4.6 on sigma-t 16.2 (5.4-6.1 measured).
+- Not solved: the net supply is still about 2.0, above the 1.5 of the budget, and burial above the 1.1. The model also
+  buries most of its phosphorus by way of the oxides; sediment work (Dijkstra et al. 2018, abstract only) finds
+  mostly organic phosphorus. The amounts fit better than the path.
+- Tests: a new one holds the growth in 1,000 years below 5% at today's load and near zero before
+  fertilisers; v0.73 fails it. The 10,000-year test now wants a mean of 6.0-7.8 (was 5-9), which v0.73 fails too.
+  No older limit was loosened. `web/emulator.json` is retrained (192 runs, same skill).

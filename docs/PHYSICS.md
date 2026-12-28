@@ -69,8 +69,9 @@ fresher than the plume, as after the reconnection, all of it sinks.
 
 - Production: light-attenuated, nutrient-limited (Monod in DIN and
   PO4), temperature-dependent, spring-bloom boosted.
-- Rivers and rain bring 26 mmol/m2/yr of nitrogen to the open sea at today's load
-  (fitted, D108, D109; what falls from the air alone is put near 190, organic nitrogen included).
+- Rivers and rain bring 30 mmol/m2/yr of nitrogen to the open sea at today's load, with
+  one phosphate per 41 nitrogen as in the rivers (D111). The 30 is
+  fitted (D108, D109, D111; what falls from the air alone is put near 190, organic nitrogen included).
 - Export: fixed fraction of production leaves the euphotic zone as
   sinking POC; flux follows a Martin curve F(z)=F50 (z/50)^-0.62,
   with enhanced remineralisation where particles accumulate at the
@@ -200,16 +201,16 @@ Against the 53 yearly means of the Copernicus Marine series for 1955–2021
 | Period | Years with data | Stock, model | Measured | O2 = 20, model | Measured |
 |---|---|---|---|---|---|
 | 1955–1959 | 5 | 27.3 | 26.9 | 141 m | 138 m |
-| 1960–1969 | 9 | 25.3 | 26.3 | 135 m | 133 m |
-| 1970–1976 | 6 | 25.5 | 26.2 | 133 m | 134 m |
-| 1977–1984 | 8 | 23.8 | 22.8 | 125 m | 113 m |
-| 1985–1991 | 7 | 23.4 | 22.6 | 118 m | 107 m |
+| 1960–1969 | 9 | 25.2 | 26.3 | 135 m | 133 m |
+| 1970–1976 | 6 | 25.4 | 26.2 | 133 m | 134 m |
+| 1977–1984 | 8 | 23.7 | 22.8 | 125 m | 113 m |
+| 1985–1991 | 7 | 23.3 | 22.6 | 118 m | 107 m |
 | 1993–1996 | 4 | 24.1 | 26.6 | 121 m | 125 m |
 | 2001–2010 | 4 | 20.7 | 18.6 | 102 m | 98 m |
 | 2012–2016 | 5 | 18.5 | 16.7 | 89 m | 88 m |
 | 2017–2021 | 5 | 17.7 | 15.8 | 84 m | 89 m |
 
-- From 1955 to 2015 the stock falls from 26.3 to 18.1 mol/m2, by 31% (44%
+- From 1955 to 2015 the stock falls from 26.2 to 18.1 mol/m2, by 31% (44%
   measured, 27 to 15). The yearly rms error is 2.2 mol/m2 and 10 m. With the
   nutrient load alone the stock falls by 15%, with the measured winters alone
   by 10–11%, with the rising density layers alone by 6%, with the
@@ -268,7 +269,7 @@ Nitrate and manganese oxides keep the two apart there.
 | 2020–2024 | 39 m | 28 m | 27 m |
 | Constant conditions, 300 years | 27 m | 17 m | – |
 
-Nitrate peaks at 5.1, 5.7, 6.2, 6.0 and 4.4 umol/kg in 1977–84, 1985–89,
+Nitrate peaks at 5.3, 5.9, 6.4, 6.1 and 4.4 umol/kg in 1977–84, 1985–89,
 1993–98, 2001–03 and 2017–19; measured are 7.3, 5.4, 5.3, about 4 and 4–5.7
 (v0.70: 6.1, 6.0, 6.9, 6.4 and 4.1). The last range is wide because a float
 gives 5.7 and cruises report at most 4 (docs/OBSERVED.md).
@@ -334,25 +335,29 @@ Checked against the same three cruises (docs/OBSERVED.md, D109), umol/kg:
 
 | sigma-t | 1988, model / cruise | 2001 | 2003 | v0.71, 2001 |
 |---|---|---|---|---|
-| 15.0 | 0.9 / 0.6 | 0.9 / 0.6 | 0.9 / 0.8 | 3.8 |
-| 15.4 | 1.0 / 1.1 | 1.0 / 1.0 | 0.9 / 1.2 | 4.3 |
+| 15.0 | 0.7 / 0.6 | 0.7 / 0.6 | 0.7 / 0.8 | 3.8 |
+| 15.4 | 0.9 / 1.1 | 0.9 / 1.0 | 0.8 / 1.2 | 4.3 |
 | 15.8 | 1.1 / 0.4 | 1.0 / 0.4 | 1.0 / 1.2 | 4.7 |
-| 15.9 | 1.4 / 0.4 | 1.1 / 0.5 | 1.2 / 1.1 | 4.8 |
-| 16.0 | 1.9 / 1.9 | 1.5 / 2.3 | 1.7 / 2.6 | 4.9 |
-| 16.1 | 3.3 / 5.0 | 2.4 / 4.2 | 3.0 / 5.4 | 5.1 |
-| 16.2 | 5.2 / 5.9 | 4.4 / 5.4 | 4.6 / 6.1 | 5.3 |
-| 16.3 | 5.5 / 5.3 | 5.4 / 4.9 | 5.2 / 5.6 | 5.7 |
-| 16.5 | 4.9 / 4.9 | 5.3 / 4.8 | 5.3 / 5.0 | 6.0 |
+| 15.9 | 1.3 / 0.4 | 1.1 / 0.5 | 1.1 / 1.1 | 4.8 |
+| 16.0 | 1.9 / 1.9 | 1.4 / 2.3 | 1.6 / 2.6 | 4.9 |
+| 16.1 | 3.3 / 5.0 | 2.4 / 4.2 | 2.9 / 5.4 | 5.1 |
+| 16.2 | 5.0 / 5.9 | 4.3 / 5.4 | 4.4 / 6.1 | 5.3 |
+| 16.3 | 5.3 / 5.3 | 5.2 / 4.9 | 5.0 / 5.6 | 5.7 |
+| 16.5 | 4.8 / 4.9 | 5.2 / 4.8 | 5.1 / 5.0 | 6.0 |
 
 - The oxides trap phosphate that comes up from the sulfidic water, carry it down and let it go
   where they dissolve. That gives the low values above the sulfide and the peak just below it.
-- The 10,000-year run starts from a lake and never sees this profile. It ends at 6.0, 7.5, 8.8
-  and 10.1 umol/kg at 300, 500, 1,000 and 2,000 m; measured are 5.2, 6.1, 7.7 and 8.3. The step
-  above the sulfide comes out as measured (1.3 on sigma-t 15.8, 5.9 on 16.2).
+- The 10,000-year run starts from a lake and never sees this profile. It ends at 4.9, 6.1, 7.3
+  and 8.4 umol/kg at 300, 500, 1,000 and 2,000 m; measured are 5.2, 6.1, 7.7 and 8.3. The step
+  above the sulfide is there too (0.8 on sigma-t 15.8, 4.6 on 16.2). Up to v0.73 it ended at 10.1
+  at 2,000 m (D111).
 - Still wrong: the steep rise sits about 0.05 in sigma-t too deep, a few metres. The dip to 0.4 at sigma-t
-  15.8-15.9 seen in 1988 and 2001 is missing. Surface water holds 0.4 where the cruises find
-  below 0.1. Under constant conditions the deep store creeps up, to a mean of 9.3 after
-  5,000 years.
+  15.8-15.9 seen in 1988 and 2001 is missing. Surface water holds 0.15 where the cruises find
+  below 0.1.
+- The deep store changes over millennia. At today's river load it grows by 4% in 1,000 years; the
+  measured budget has it below 5% (Dijkstra et al. 2014). At the load before
+  fertilisers it is steady for 5,000 years. Held at today's load for 5,000
+  years it reaches a mean of 8.0 (9.3 up to v0.73).
 
 ## Manganese on density layers
 
@@ -421,12 +426,12 @@ Dissolved Mn against casts of 2002 and 2015 (docs/OBSERVED.md, D110), umol/kg:
 
 | Quantity | Model | Observed |
 |---|---|---|
-| Chemocline depth | 150 m | ~130–170 m interior |
+| Chemocline depth | 149 m | ~130–170 m interior |
 | Suboxic layer | 27 m | ~20–40 m |
 | O2 at 150 m | 0 umol/kg | ~0 |
 | H2S at 200 / 300 m | 29 / 86 umol/kg | 28 / 81 |
 | NH4 at 200 m | 14 umol/kg | 14 |
-| PO4 at 100 / 200 / 500 m | 1.1 / 5.1 / 6.5 umol/kg | 1.0 / 4.9 / 6.1 |
+| PO4 at 100 / 200 / 500 m | 1.0 / 4.9 / 6.4 umol/kg | 1.0 / 4.9 / 6.1 |
 | Bottom H2S | 408 umol/kg | ~350–400 |
 | Deep T / S | 9.1 °C / 22.32 | 8.9–9.1 °C / 22.3 |
 | S at 100 / 200 / 500 m | 19.97 / 21.30 / 22.00 | 20.01 / 21.36 / 22.03 |
@@ -486,13 +491,13 @@ Reference results (seed 42, September 2099; median, p10-p90):
 |---|---|---|---|
 | Shelf-bottom O2, umol/kg | 131, 26-197 | 13, 1-86 | 0, 0-5 |
 | Members hypoxic | 21% | 77% | 100% |
-| Chemocline, m | 122, 99-147 | 107, 92-127 | 96, 81-121 |
-| Chemocline change since 2025, m | +2, -7 to +7 | -12, -22 to -7 | -22, -33 to -15 |
+| Chemocline, m | 122, 99-147 | 107, 91-128 | 95, 81-121 |
+| Chemocline change since 2025, m | +2, -7 to +7 | -12, -22 to -6 | -22, -33 to -15 |
 
 Much of the range of the chemocline is there in 2025 (104-142 m with
 192 members; measured 117-127). The change since 2025 leaves
 that out and shows the future alone. On the Middle road the depth follows
-the Rim Current (Spearman rho +0.59), interior Kz (-0.45) and the Bosphorus (-0.38);
+the Rim Current (Spearman rho +0.59), interior Kz (-0.45) and the Bosphorus (-0.37);
 its change follows the future halocline (+0.63) and the oxygen in mild winters (+0.34). With 64 members a correlation below about 0.25 can be chance: 160
 members (seed 7) give a depth of 108 m (87-127) and the change +0.64 with the
 halocline, +0.47 with the oxygen in mild winters and -0.35 with the Bosphorus.
@@ -555,9 +560,9 @@ unconstrained ensemble remains the default everywhere; history matching is opt-i
   isopycnal ventilation pathways are parameterised, so spatial
   patterns (e.g. NW-shelf vs Bulgarian-coast hypoxia) are schematic.
 - The dome of the 2-D section is prescribed for the halocline; the sulfide
-  follows it. Its nitrate peaks at 3.9-4.3 umol/kg after 60 years
+  follows it. Its nitrate peaks at 4.1-4.5 umol/kg after 60 years
   under constant conditions. With the real history it is
-  2.5-3.5 in 2018, too low against 4-5.7, and the sulfide starts about 0.03 in
+  2.6-3.5 in 2018, too low against 4-5.7, and the sulfide starts about 0.03 in
   sigma-t too high up, 3 m (D107, D109). The map and the ring have no dome.
 - Sulfide starts in slightly too dense water in the 1990s (sigma-t 16.24 in 1997,
   16.10-16.15 measured) and comes back to 16.11 by 2018.
@@ -569,12 +574,12 @@ unconstrained ensemble remains the default everywhere; history matching is opt-i
 - Production is a bulk rate law; fish are an index. Mn(III),
   thiosulfate and CaCO3 precipitation in surface water are not
   explicit.
-- Under constant modern forcing the chemocline is at 146, 149 and 144 m
+- Under constant modern forcing the chemocline is at 146, 148 and 144 m
   after 60, 1,000 and 5,000 years; the suboxic layer stays 24-27 m thick.
   O2 is 5–10% high at 40–50 m and up to 10 umol/kg high at 100 m.
-- The paleo run ends with a mean PO4 of 8.2 umol/kg (about 7 observed), deep
+- The paleo run ends with a mean PO4 of 6.8 umol/kg (about 7 observed), deep
   NH4 near 105 but only ~42 at 500 m (51 observed), and a chemocline at
-  165 m. Its lake-mud phosphate store is an assumption.
+  166 m. Its lake-mud phosphate store is an assumption.
 - Deep H2S inventory responds on millennial timescales; 150-year
   timeline runs show its direction, not its equilibrium.
 
@@ -593,9 +598,9 @@ with salinity squared — a freshwater lake has almost no sulfate and
 cannot go euxinic. The catastrophic variant seals the lake until a
 7.6 ka flood pulse (Ryan hypothesis).
 
-Results (gradual): deep salinity 3.5 -> 22.3, chemocline ~78 m at
-6 ka and 165 m at the end, bottom H2S passes 300 umol/kg around
-5.2 ka and ends at 445, sapropel burial proxy peaks at ~3.7 near 6.4 ka
+Results (gradual): deep salinity 3.5 -> 22.3, chemocline ~76 m at
+6 ka and 166 m at the end, bottom H2S passes 300 umol/kg around
+5.2 ka and ends at 444, sapropel burial proxy peaks at ~3.8 near 6.4 ka
 against 1.4 at present. The lake mud starts with 14 mol/m2 of iron-bound
 phosphate, about a metre of sediment at 17 umol/g (total P measured in
 Black Sea mud is ~18), and releases most of it. Sustained anoxia starts

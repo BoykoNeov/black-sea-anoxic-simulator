@@ -13,9 +13,10 @@ use crate::state::{Column, ColumnKind};
 const O2_PER_C: f64 = 138.0 / 106.0;
 const N_PER_C: f64 = 16.0 / 106.0;
 const P_PER_C: f64 = 1.0 / 106.0;
-/// Molar N:P of river and atmospheric input (Danube DIN:DIP is well
-/// above Redfield since phosphate-free detergents).
-const RIVER_N_PER_P: f64 = 20.0;
+/// Molar N:P of the dissolved input: 41 in the rivers (Kocak et al. 2016). At
+/// 20, up to v0.73, the deep phosphate store grew faster than the measured
+/// budget allows (D111).
+const RIVER_N_PER_P: f64 = 41.0;
 /// Phosphate released by river particles once they meet salt water, spread
 /// over the basin, mmol/m2/yr. It comes from rock weathering, so it does not
 /// follow the nutrient slider. (Calibrated; all river phosphorus together is
@@ -88,9 +89,9 @@ const O2_PER_H2S: f64 = 1.025;
 /// oxygen record, D90, D107, D108.)
 const N2_FIXATION: f64 = 4.9;
 /// Nitrogen that rivers and rain bring to the open sea at today's river load,
-/// mmol/m2/yr. (Fitted, D108, D109; what falls from the air alone is measured at about
+/// mmol/m2/yr. (Fitted, D108, D109, D111; what falls from the air alone is measured at about
 /// 190, organic nitrogen included.)
-const BASIN_N_INPUT: f64 = 26.0;
+const BASIN_N_INPUT: f64 = 30.0;
 /// Sulfide made when bacteria split elemental sulfur: 4 S0 + 4 H2O ->
 /// 3 H2S + SO4 + 2 H+ (Neretin et al. 2003). Returning all of it as sulfide
 /// would waste the oxidant that made the sulfur (D107).

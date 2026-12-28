@@ -130,8 +130,8 @@ any machine. Ranges and caveats: `docs/PHYSICS.md`.
 
 Example (Middle road, 64 members, seed 42): September 2099 shelf-bottom
 O2 median 13 umol/kg, p10-p90 1-86, with 77% of members hypoxic;
-chemocline median 107 m (92-127). Most of that range is there in 2025
-already; the change from 2025 to 2099 is -12 m (-22 to -7). Shelf O2 is
+chemocline median 107 m (91-128). Most of that range is there in 2025
+already; the change from 2025 to 2099 is -12 m (-22 to -6). Shelf O2 is
 most sensitive to sediment fluxes, chemocline depth to deep mixing and
 the Rim Current, and its change to the future depth of the halocline.
 

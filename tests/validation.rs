@@ -294,7 +294,8 @@ fn paleo_holocene_reconnection() {
     let b = &m.basin;
     let po4 = b.po4.iter().zip(&b.grid.dz).map(|(c, dz)| c * dz).sum::<f64>()
         / b.grid.dz.iter().sum::<f64>();
-    assert!((5.0..9.0).contains(&po4), "mean PO4 {po4}");
+    // About 6.9 in the sea; it ended at 8.1 while the rivers brought too much (D111).
+    assert!((6.0..7.8).contains(&po4), "mean PO4 {po4}");
 }
 
 #[test]
@@ -878,4 +879,28 @@ fn manganese_matches_the_casts() {
         let (v, seen) = (m.basin.grid.interp(&m.basin.mn2, z), black_sea::observed::at(z, 8));
         assert!((v - seen).abs() < 1.0, "Mn at {z} m: {v} vs {seen}");
     }
+}
+
+/// The deep phosphate store takes millennia to change. The measured budget
+/// (Dijkstra et al. 2014) has it grow by less than 5% in 1,000 years at today's
+/// river load; before the loads rose it should have been steady. Up to v0.73 it
+/// grew by 8% (D111).
+#[test]
+fn deep_phosphate_store_follows_the_budget() {
+    use black_sea::model::inventory;
+    let growth = |nutrient: f64| {
+        let mut m = Model::new(Params { nutrient, ..Params::default() });
+        m.dt = 5.0 / 365.25;
+        m.run_years(50.0);
+        let start = inventory(&m.basin, &m.basin.po4);
+        m.run_years(1000.0);
+        inventory(&m.basin, &m.basin.po4) / start - 1.0
+    };
+    let (today, natural) = std::thread::scope(|s| {
+        let today = s.spawn(|| growth(1.0));
+        let natural = growth(0.45);
+        (today.join().unwrap(), natural)
+    });
+    assert!((0.0..0.05).contains(&today), "today's load: {today}");
+    assert!(natural.abs() < 0.015, "natural load: {natural}");
 }
