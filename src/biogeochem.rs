@@ -65,6 +65,11 @@ const LAKE_P_RELEASE_YR: f64 = 3000.0;
 /// layers, D91; refitted D107, D108.)
 const DISSOLVED_CARBON: f64 = 1700.0;
 const DISSOLVED_LOAD_POWER: f64 = 0.84;
+/// The same in the seasonal thermocline, between the sunlit water and the depth
+/// where the sinking flux starts, mmol C/m2/yr. Without it nothing used oxygen
+/// there, and the water stayed 20-40 umol/kg too rich in every period. (Fitted
+/// to the seasons of 2012-2019 in float profiles, D112.)
+const THERMOCLINE_CARBON: f64 = 550.0;
 
 /// Oxygen, umol/kg, below which bacteria switch from breathing oxygen to
 /// breathing nitrate and then sulfate. Nitrate use is half inhibited at
@@ -99,12 +104,14 @@ const SULFIDE_PER_S0: f64 = 0.75;
 
 /// Respiration of that dissolved carbon. Its nitrogen and phosphorus stay
 /// in the surface water; carbon and oxygen are booked where it is made.
-fn respire_dissolved(col: &mut Column, supply: f64, dt: f64) {
+/// `scale` is its amount relative to today's yearly mean.
+fn respire_dissolved(col: &mut Column, scale: f64, dt: f64) {
     let mut respired = 0.0; // umol C/kg * m
     for i in 0..col.grid.n() {
-        let share = col.grid.shape.dissolved[i];
-        if share <= 0.0 { continue; }
-        let r = (dt * supply * share / DISSOLVED_REACH_M
+        let demand = DISSOLVED_CARBON / DISSOLVED_REACH_M * col.grid.shape.dissolved[i]
+            + THERMOCLINE_CARBON * col.grid.shape.seasonal[i];
+        if demand <= 0.0 { continue; }
+        let r = (dt * scale * demand
                  * col.o2[i] / (col.o2[i] + 9.0))
             .min(col.o2[i] / O2_PER_C);
         col.o2[i] -= r * O2_PER_C;
@@ -176,7 +183,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
     }
 
     if !shelf {
-        respire_dissolved(col, DISSOLVED_CARBON * p.production_scale
+        respire_dissolved(col, p.production_scale
                           * (load * p.past_load).powf(DISSOLVED_LOAD_POWER)
                           * (0.8 + 0.87 * f.decay), dt);
     }

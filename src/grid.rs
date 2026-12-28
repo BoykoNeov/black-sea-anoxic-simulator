@@ -37,13 +37,19 @@ pub struct Shape {
     pub ln_z50: Vec<f64>,        // ln(z/50) for the Martin curve
     pub pycnocline: Vec<f64>,    // particle accumulation, 54 +/- 30 m
     pub shelf_remin: Vec<f64>,   // near-bottom shelf remin, 68 +/- 30 m
-    pub dissolved: Vec<f64>,     // respiration of dissolved carbon, 1 at 73 m
+    pub dissolved: Vec<f64>,     // respiration of dissolved carbon, 1 at 76 m
+    pub seasonal: Vec<f64>,      // the same in the seasonal thermocline, 1/m
 }
 
 /// Top of the respiration of dissolved carbon and its e-folding depth, m
-/// (fitted, D91, D107, D108).
-const DISSOLVED_TOP_M: f64 = 73.0;
+/// (fitted, D91, D107, D108, D112).
+const DISSOLVED_TOP_M: f64 = 76.0;
 pub const DISSOLVED_REACH_M: f64 = 70.0;
+
+/// Respiration in the seasonal thermocline, m: from below the summer mixed
+/// layer to 50 m, where the sinking flux takes over (D112).
+const SEASONAL_FROM_M: f64 = 20.0;
+const SEASONAL_TO_M: f64 = 50.0;
 
 /// Depth over which the mixing of the upper layers falls by a factor e, m.
 pub const UPPER_KZ_REACH_M: f64 = 49.0;
@@ -87,6 +93,8 @@ impl Shape {
             pycnocline: at(z, &pycnocline),
             shelf_remin: at(z, &|z| gauss(z, 68.0, 30.0)),
             dissolved: at(z, &dissolved),
+            seasonal: at(z, &|z| if (SEASONAL_FROM_M..SEASONAL_TO_M).contains(&z) {
+                1.0 / (SEASONAL_TO_M - SEASONAL_FROM_M) } else { 0.0 }),
         }
     }
 }

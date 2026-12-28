@@ -2004,3 +2004,55 @@ the 10,000-year run, against about 6.9 in the sea, and 9.3 after 5,000 years at 
 - Tests: a new one holds the growth in 1,000 years below 5% at today's load and near zero before
   fertilisers; v0.73 fails it. The 10,000-year test now wants a mean of 6.0-7.8 (was 5-9), which v0.73 fails too.
   No older limit was loosened. `web/emulator.json` is retrained (192 runs, same skill).
+
+## D112 — Oxygen is used in the seasonal thermocline (v0.75.0)
+Asked to work on the oxygen excess since 2001 (D93, D94, D108): 1.9 mol/m2 above the Copernicus series.
+- Two of the numbers behind that excess were not what they seemed.
+  - The test compared the model's Septembers with a record of yearly means. Septembers hold 0.8 less, so
+    against that record the excess was really 2.7.
+  - The record itself is low. 27 Black Sea floats with oxygen sensors, read for this (docs/OBSERVED.md),
+    average 17.8 in 2012-2021; the record gives 16.2. Against the floats at the same dates
+    v0.74 was 1.0 too high.
+- Where that 1.0 sat: at 25-60 m, some 25-35 umol/kg too much. Oxygen ran out at about the right depth.
+  From spring to autumn the floats lose 34 umol/kg at 20-50 m; the model lost 12.
+- Cause: nothing used oxygen there. Sinking matter was respired below 50 m only and dissolved carbon
+  below 73 m. The gap was not new in 2001: the casts of 1985-1999 show the same excess, 17-43 umol/kg at
+  20-50 m.
+- Changed:
+
+  | | v0.74 | v0.75 |
+  |---|---|---|
+  | Dissolved carbon respired at 20-50 m, mmol C/m2/yr | 0 | 550 |
+  | Top of its respiration further down, m | 73 | 76 |
+  | Eddy renewal, 1/yr | 0.112 | 0.118 |
+
+  The 550 is fitted to the float seasons and follows the river load like the rest. It is booked as before:
+  carbon and oxygen only. The other two give back the oxygen that then no longer
+  reaches 80-100 m; without them manganese and the oxygen of the section's western slope miss their tests.
+- Tried and not used: a full refit of six constants. It gained another 10%, but put 1993-1996
+  2.9 mol/m2 too low (limit 2.5). With that limit kept it gained 6% over the three constants
+  above, too little to move more of them. Less oxygen in the
+  water the eddies bring (250 instead of 290), and shallower winter mixing: both leave the upper water too rich.
+- Result:
+
+  | | v0.74 | v0.75 | Measured |
+  |---|---|---|---|
+  | O2 at 20-50 m by season, rms error, umol/kg | 23 | 9 | - |
+  | Stock against floats, 2012-2022, mol/m2 | +1.0 | -0.1 | - |
+  | Stock against Copernicus since 2001, yearly means, mol/m2 | +2.7 | +1.7 | - |
+  | Yearly rms error against it, mol/m2 | 2.45 | 2.12 | - |
+  | Oxygen lost 1955-2015 | 31% | 35% | 44% |
+
+- Costs: 1993-1996 is 2.1 mol/m2 too low (was 1.6). Oxygen on sigma-t 14.7 is 4-17 umol/kg lower in every
+  period: better in 2010-2014 (129, measured 118), worse before 2000 and in 2020-2024 (145, measured 184).
+  Over all layers the misfit is the same (0.85, was 0.84). The suboxic layer of 2020-2024
+  is 13 m too thick (was 12), at the limit of its test. The shelf bed holds 3 umol/kg less. Under
+  constant conditions the misfit to the composite oxygen profile is 9.2 (was 8.4): better at 30-50 m, 7-12 lower at 60-70 m.
+- Futures: chemocline of 2099 at 131, 111 and 93 m (was 132, 113 and 96), September shelf oxygen 143, 7 and 0
+  (was 148, 9 and 0).
+- Not solved: a third of the summer loss at 20-50 m. Which source is right for the stock is open;
+  the floats are not corrected for place. At 80-100 m the model still
+  holds 10-20 umol/kg less than the floats in depth, though not on density layers.
+- Tests: the oxygen record is now compared as yearly means, with the same limits; v0.74 fails that. A new
+  one compares oxygen at 20-50 m by season with the floats; v0.74 fails it too. No older limit was loosened.
+  `web/emulator.json` is retrained (192 runs).

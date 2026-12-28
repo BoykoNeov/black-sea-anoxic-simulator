@@ -617,13 +617,20 @@ const OXYGEN_RECORD: [(i64, f64, f64); 53] = [
 
 /// The model follows the yearly record: the level, the trend and the low
 /// values since 2001 (D91). Single years scatter by 1-2 mol/m2 in the data.
+/// The record holds yearly means, so the model gives yearly means too; its
+/// Septembers, used up to v0.74, hold 0.8 mol/m2 less (D112).
 #[test]
 fn oxygen_follows_the_record_1955_to_2021() {
     use black_sea::config::TimelinePath;
     let mut m = Model::timeline(TimelinePath::Middle, 1.0);
     let rows: Vec<_> = OXYGEN_RECORD.iter().map(|&(year, stock, depth)| {
-        m.run_until(year as f64 + 0.7);
-        let (s, z) = oxygen_stock(&m);
+        let (mut s, mut z) = (0.0, 0.0);
+        for month in 0..12 {
+            m.run_until(year as f64 + (month as f64 + 0.5) / 12.0);
+            let now = oxygen_stock(&m);
+            s += now.0 / 12.0;
+            z += now.1 / 12.0;
+        }
         (year, s, stock, z - depth)
     }).collect();
     let n = rows.len() as f64;
@@ -643,6 +650,34 @@ fn oxygen_follows_the_record_1955_to_2021() {
         1.0 - mean(2012, 2021, f) / mean(1955, 1964, f);
     let (model, data) = (loss(&|r| r.1), loss(&|r| r.2));
     assert!((model - data).abs() < 0.08, "loss {model} vs {data}");
+}
+
+/// Oxygen between the sunlit water and 50 m falls from spring to autumn as in the
+/// floats. Up to v0.74 nothing used oxygen there: the model held 23 umol/kg too
+/// much on average and lost 12 from spring to autumn, against 34 (D112).
+#[test]
+fn thermocline_loses_oxygen_over_the_summer() {
+    use black_sea::{config::TimelinePath, observed::O2_BY_SEASON};
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    m.run_until(2012.0);
+    let mut model = [[0.0; 4]; O2_BY_SEASON.len()];
+    for month in 0..96 {
+        m.run_until(2012.0 + (month as f64 + 0.5) / 12.0);
+        let season = (month % 12 + 1) / 3 % 4;
+        for (row, (z, _)) in model.iter_mut().zip(O2_BY_SEASON) {
+            row[season] += m.basin.grid.interp(&m.basin.o2, z) / 24.0;
+        }
+    }
+    let n = O2_BY_SEASON.len() as f64;
+    let (mut square, mut lost, mut seen_lost) = (0.0, 0.0, 0.0);
+    for (row, (_, seen)) in model.iter().zip(&O2_BY_SEASON) {
+        square += row.iter().zip(seen).map(|(v, s)| (v - s).powi(2)).sum::<f64>() / (4.0 * n);
+        lost += (row[1] - row[3]) / n;
+        seen_lost += (seen[1] - seen[3]) / n;
+    }
+    println!("rms {}, lost {lost} vs {seen_lost}", square.sqrt());
+    assert!(square.sqrt() < 14.0, "rms {}: {model:?}", square.sqrt());
+    assert!((lost - seen_lost).abs() < 15.0, "lost {lost} vs {seen_lost}");
 }
 
 /// Salinity must match the casts, also after the slow layers below 200 m have

@@ -253,8 +253,8 @@ const DEEP_SHARE: f64 = 0.33;
 const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline and on
-/// the oxygen record of 1955-2021, D91, D107, D108.)
-const PERIPHERAL_RATE: f64 = 0.112;
+/// the oxygen record of 1955-2021, D91, D107, D108, D112.)
+const PERIPHERAL_RATE: f64 = 0.118;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;

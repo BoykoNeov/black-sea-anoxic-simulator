@@ -107,6 +107,19 @@ pub const MN2_ON_LAYERS: [(f64, Option<f64>, f64); 10] = [
     (17.0, None, 5.8),
 ];
 
+/// Oxygen of the upper 50 m by season, umol/kg: 11-12 oxygen floats over beds
+/// deeper than 450 m, 2012-2019, each float weighted equally (docs/OBSERVED.md,
+/// D112). Depth, then December-February, March-May, June-August and
+/// September-November.
+pub const O2_BY_SEASON: [(f64, [f64; 4]); 6] = [
+    (22.5, [291.0, 303.0, 296.0, 269.0]),
+    (27.5, [287.0, 299.0, 288.0, 265.0]),
+    (32.5, [280.0, 291.0, 278.0, 257.0]),
+    (37.5, [267.0, 279.0, 263.0, 244.0]),
+    (42.5, [247.0, 260.0, 243.0, 225.0]),
+    (47.5, [225.0, 233.0, 215.0, 202.0]),
+];
+
 /// Suboxic layer, m, from the density at which O2 falls to 10 umol/kg down to
 /// sigma-t 16.15: ships until 1999, corrected for the 8 umol/kg they read in
 /// sulfidic water, then floats (docs/OBSERVED.md).

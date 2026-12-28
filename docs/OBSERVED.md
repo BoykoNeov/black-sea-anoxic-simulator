@@ -220,6 +220,41 @@ observed O2/H2S points on the model profile.
   134 m, oxygen changes between 160 and 10 umol/l within hours. The bed takes up
   about 15 mmol/m2/day in the oxic zone, 7 in the hypoxic one.
 
+## Oxygen floats, 2010-2026
+
+- Source: Argo float data, collected and made freely available by the International
+  Argo Program and the national programs that contribute to it (https://argo.ucsd.edu,
+  doi 10.17882/42182), synthetic profiles of the 27 Black Sea floats with an oxygen sensor,
+  read on 28 December 2026. Adjusted oxygen only; casts deeper than 450 m that start above 12 m;
+  salinity at 195 m of 20.7-21.9, which removes floats with a failed salinity sensor.
+  2,338 casts are left.
+- Mean of the oxygen above the 20 umol/kg limit, each month of the year counted equally,
+  and the model at the same dates, mol/m2:
+
+  | | Casts | Floats | v0.74 | v0.75 |
+  |---|---|---|---|---|
+  | 2012-2014 | 507 | 19.0 | 19.3 | 18.2 |
+  | 2015-2016 | 663 | 16.6 | 18.7 | 17.5 |
+  | 2017-2019 | 508 | 17.9 | 18.7 | 17.6 |
+  | 2020-2022 | 445 | 17.1 | 18.0 | 16.9 |
+  | 2023-2026 | 204 | 18.3 | 18.2 | 17.1 |
+
+- In 2012-2021 the floats average 17.8 and the Copernicus series 16.2, so the two sources
+  differ by 1.6. Neither is corrected here for where the floats were: from 2015 their layers lay
+  3-9 m shallower than the model's, which makes their stock lower, not higher.
+- Oxygen by season, 2012-2019, each float counted equally, umol/kg (`O2_BY_SEASON`):
+
+  | Depth, m | Dec-Feb | Mar-May | Jun-Aug | Sep-Nov |
+  |---|---|---|---|---|
+  | 22.5 | 291 | 303 | 296 | 269 |
+  | 27.5 | 287 | 299 | 288 | 265 |
+  | 32.5 | 280 | 291 | 278 | 257 |
+  | 37.5 | 267 | 279 | 263 | 244 |
+  | 42.5 | 247 | 260 | 243 | 225 |
+  | 47.5 | 225 | 233 | 215 | 202 |
+
+  Floats differ from one another by 7-20 umol/kg down to 40 m and by up to 45 at 47.5 m.
+
 ## Winter cold and oxygen, 1955-2021
 
 - CIL cold content per year, 1956-2019: Capet et al. 2020 (Biogeosciences
