@@ -24,9 +24,10 @@ values — a digitised composite, **not a single cast**. Point values
 - NO3 and PO4: medians of the same cruises on the same densities (D109), NO3 from 1988 and 2001
   only. Up to v0.71 they were read by depth. PO4 was then 3.0 at 120 m (now 0.4) and
   6.8 at 300 m (now 5.2).
-- Mn2+ onset at sigma-t 15.85, deep ~9-10 µmol/kg, particulate Mn
-  peak ~50 nmol/kg in upper redoxcline: Trouwborst et al. 2006;
-  ISME J 2022 (Sulfurimonas/Mn).
+- Mn2+: casts of 2002 and 2015 on density layers, see "Manganese on density layers" below
+  (D110). Up to v0.72 it was read by depth and rose to 9.5 µmol/kg at the bottom, where about
+  5 is measured. Particulate Mn peak ~50 nmol/kg in the upper redoxcline: Trouwborst et
+  al. 2006; ISME J 2022 (Sulfurimonas/Mn).
 - DIC/alkalinity/pH anchors: Hiscock & Millero 2006 (deep DIC
   ~4100, TA ~4400 µmol/kg).
 
@@ -141,6 +142,42 @@ observed O2/H2S points on the model profile.
 - Deeper, at 1,000 / 1,500 / 2,000 m: PO4 7.7 / 8.1 / 8.3. Upper 30 m, May to July: PO4 and NO3
   below 0.1.
 - The dip at 15.8-15.9 varies a lot between casts: most lie between 0.1 and 2.
+
+## Manganese on density layers, 2002 and 2015
+
+- The R/V Knorr archives of 1988, 2001 and 2003 hold no dissolved manganese, so other casts are used.
+- 2002: station 1331 of R/V Akvanavt in the north-east, read off Fig. 2 of Yakushev et al. (2005,
+  Oceanography 18(2)), which plots it against sigma-t (+/-0.1 umol/kg). Ends at 16.24.
+- 2015: stations 2 (2,107 m deep) and 3 (1,100 m) of R/V Pelagia, dissolved Mn by ICP-MS, Lenstra
+  & Slomp (2020, doi 10.1594/PANGAEA.912836, CC BY 4.0). The data give depth only.
+  Density at station 3 comes from profiles of Argo float 6901832 taken 7 and 40 km away in the
+  same days. No float was near station 2; its density comes from its silicate and
+  the silicate of the 1988 Knorr casts on density layers. That puts the start of its
+  manganese 0.2-0.3 too light, so it is used only from sigma-t 16.4 down, where little depends on it.
+
+  | sigma-t | 2002 | 2015, station 3 | 2015, station 2 |
+  |---|---|---|---|
+  | 15.9 | 0.4 | 0.0 | - |
+  | 16.0 | 1.5 | 0.1-0.6 | - |
+  | 16.1 | 2.8 | 1.1-2.0 | - |
+  | 16.2 | 4.1 | 3.7-5.0 | - |
+  | 16.3 | - | 6.4-7.1 | - |
+  | 16.4 | - | 7.4 | 9.2 |
+  | 16.5 | - | 7.5 | 8.6 |
+  | 16.6 | - | 7.5 | 8.1 |
+  | 16.8 | - | 6.9 | 7.1 |
+  | 17.0 | - | 5.7 | 6.0 |
+
+- Deeper, dissolved / total, uM: 4.6 / 4.2 at 1,082 m (station 3); 4.1 / 5.2 at 1,000 m, 5.4 / 4.8 at
+  1,500 m and 5.2 / 5.1 at 2,077 m (station 2).
+- Spencer & Brewer (1971, J. Geophys. Res. 76, 5877) found the same shape: about 460 ug/l (8.4
+  uM) at the maximum, 40 m below the end of the oxygen, and 250 (4.6 uM) in the deep water. Read
+  only as an abstract.
+- What the bed gives off on the shelf in 2015, mmol/m2/day: 0.2-0.7 at 27-44 m, 0.03 at 65 m and
+  none at 78 and 130 m (doi 10.1594/PANGAEA.912823). The deep bed was not measured.
+- Particles (total minus dissolved) hold 5-50 nM between 80 m and the start of the sulfide.
+- Not settled: particulate Mn on the Knorr in 2001 ranges from 0.01 to 1.6 uM at sigma-t 16.0-16.2,
+  so the peak of about 50 nM is not a firm value.
 
 ## The dome: density layers by bed depth, 1985-1999
 

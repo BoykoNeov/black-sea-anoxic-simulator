@@ -108,10 +108,12 @@ they oxidise H2S (H2S + MnO2 -> S0 + Mn2+ + 2OH-, D107) and ammonium
 (2NH4 + 3MnO2 + 4H+ -> N2 + 3Mn2+), regenerating dissolved metal.
 This catalytic cycle (Oguz et al. 2001; Yakushev et al. 2007) is
 what keeps O2 and H2S from touching. Fe(II) is capped by FeS
-precipitation, deep Mn(II) by MnCO3 precipitation above
+precipitation, Mn(II) by MnCO3 precipitation above
 9 umol/kg; shelf sediments release Mn/Fe under hypoxia, rivers
-supply a surface source. Modern steady state: deep Mn2+ ~9.7
-umol/kg, MnO2 peak ~76 nmol/kg at ~138 m (observed ~50 nmol/kg in
+supply a surface source. Particles from the shelf bring 3 mmol/m2/yr
+of manganese to the sulfidic water, spread over all its depths (fitted,
+D110). Modern steady state: Mn2+ up to ~9.4 umol/kg near 175 m and 5.0
+in the deep water, MnO2 peak ~76 nmol/kg at ~138 m (observed ~50 nmol/kg in
 the upper redoxcline), deep Fe2+ ~0.4
 umol/kg.
 
@@ -352,6 +354,26 @@ Checked against the same three cruises (docs/OBSERVED.md, D109), umol/kg:
   below 0.1. Under constant conditions the deep store creeps up, to a mean of 9.3 after
   5,000 years.
 
+## Manganese on density layers
+
+Dissolved Mn against casts of 2002 and 2015 (docs/OBSERVED.md, D110), umol/kg:
+
+| sigma-t | July 2002, model / cast | September 2015 | v0.72, 2015 |
+|---|---|---|---|
+| 15.9 | 0.1 / 0.4 | 0.8 / 0.0 | 0.8 |
+| 16.0 | 0.6 / 1.5 | 2.0 / 0.4 | 2.0 |
+| 16.1 | 2.2 / 2.8 | 4.2 / 1.6 | 4.2 |
+| 16.2 | 5.1 / 4.1 | 6.5 / 4.3 | 6.5 |
+| 16.3 | 7.7 / - | 8.2 / 6.8 | 8.2 |
+| 16.5 | 9.1 / - | 8.7 / 8.0 | 8.8 |
+| 17.0 | 5.5 / - | 5.5 / 5.8 | 6.5 |
+| 2,000 m | 5.1 / - | 5.1 / 5.1 | 9.2 |
+
+- The 10,000-year run starts from a lake and never sees this profile. It ends with the same
+  shape: 9.3 umol/kg at 200 m, 4.7 at 500 m and 3.6 at 2,000 m.
+- Still wrong: in 2015 manganese starts about 0.07 in sigma-t too high up, some 6 m. The maximum
+  is about 1 too high.
+
 ## The dome in the 2-D section
 
 - Measured (casts of 1985–1999, docs/OBSERVED.md): sigma-t 16.2 lies at 127 m
@@ -412,9 +434,9 @@ Checked against the same three cruises (docs/OBSERVED.md, D109), umol/kg:
 | CIL core | 7.9 °C at 58 m | 7–8 °C, 50–100 m |
 | Shelf bottom O2 (Sep) | 88 umol/kg | hypoxic in bad years, esp. NW shelf |
 | Coast bottom O2 (Sep) | 199 umol/kg | rarely hypoxic |
-| Surface / deep pH | 8.20 / 7.80 | ~8.2 / 7.6–7.8 |
-| Deep DIC / alkalinity | 4130 / 4559 umol/kg | ~4100 / ~4400 |
-| Deep Mn2+ | 9.7 umol/kg | ~8–10 |
+| Surface / deep pH | 8.20 / 7.81 | ~8.2 / 7.6–7.8 |
+| Deep DIC / alkalinity | 4134 / 4567 umol/kg | ~4100 / ~4400 |
+| Highest / deep Mn2+ | 9.4 / 5.0 umol/kg | 8–9 / ~5 |
 | MnO2 peak | ~76 nmol/kg at 138 m | ~50 nmol/kg, upper redoxcline |
 
 Scenario sanity (60 years): 1970s eutrophication takes September

@@ -852,3 +852,30 @@ fn phosphate_matches_the_cruises() {
         }
     }
 }
+
+/// Dissolved manganese on density layers: a maximum of about 8 umol/kg below the
+/// sulfide onset and about 5 in the deep water. Up to v0.72 the bed fed the
+/// bottom water, and the model held 9 there (D110).
+#[test]
+fn manganese_matches_the_casts() {
+    use black_sea::{config::TimelinePath, observed::MN2_ON_LAYERS};
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    for (cast, year) in [2002.5, 2015.7].into_iter().enumerate() {
+        m.run_until(year);
+        let b = &m.basin;
+        let sigma = b.sigma();
+        for (layer, first, second) in MN2_ON_LAYERS {
+            let Some(seen) = [first, Some(second)][cast] else { continue };
+            let i = (1..sigma.len()).find(|&i| sigma[i] > layer).unwrap();
+            let t = (layer - sigma[i - 1]) / (sigma[i] - sigma[i - 1]);
+            let v = b.mn2[i - 1] + t * (b.mn2[i] - b.mn2[i - 1]);
+            // On the steep rise 0.05 in sigma-t is worth 1.5 umol/kg.
+            let limit = if (15.95..16.35).contains(&layer) { 2.7 } else { 1.2 };
+            assert!((v - seen).abs() < limit, "Mn at {layer}, {year}: {v} vs {seen}");
+        }
+    }
+    for z in [1000.0, 1500.0, 2000.0] {
+        let (v, seen) = (m.basin.grid.interp(&m.basin.mn2, z), black_sea::observed::at(z, 8));
+        assert!((v - seen).abs() < 1.0, "Mn at {z} m: {v} vs {seen}");
+    }
+}

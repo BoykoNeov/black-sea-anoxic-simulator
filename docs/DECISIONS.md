@@ -1919,3 +1919,42 @@ Follows D108, which left phosphate and nitrate of the composite profile read by 
   missing. Manganese is the last field of the composite still read by depth.
 - Tests: a new one compares phosphate with the three cruises on twelve density layers; v0.71 fails it.
   No older limit was loosened. `web/emulator.json` is retrained (192 runs).
+
+## D110 — Deep manganese does not come from the deep bed (v0.73.0)
+Follows D109, which left manganese as the last field of the composite read by depth. Its
+oxides drive the new phosphate trap, so a wrong target could have bent that fit.
+- The target was wrong in shape, not only in depth. It rose steadily to 9.5 umol/kg at
+  2,200 m. Casts of 2015 have a maximum of 8-9 near sigma-t 16.4 and about 5 from 1,000 m down,
+  and Spencer & Brewer (1971) describe the same shape (docs/OBSERVED.md).
+- The model was right around the sulfide onset and wrong at the bottom: 9.2 at 2,000 m. The deep bed
+  gave off manganese into the bottom cell without a measurement behind it, held back only by
+  precipitation above 9. Water that is poorer near the bed than above cannot be fed from there.
+- Removing that source is not enough: the deep water then drains, to 1.0 after 6,000 years.
+- Tried and not used: shelf particles that dissolve at the sulfide onset, 3-10 mmol/m2/yr. They
+  only raise the maximum, where the excess precipitates; the deep water drains as before.
+- Changed:
+
+  | | v0.72 | v0.73 |
+  |---|---|---|
+  | Manganese of the composite and of the start | by depth / 7 umol/kg in deep water | casts on density layers |
+  | Release by the deep bed, umol/kg/yr in the bottom cell | 0.35 | none |
+  | Supply to the sulfidic water by shelf particles, evenly over depth, mmol/m2/yr | - | 3 |
+
+- The 3 is fitted to hold 5 umol/kg; 2 gives 3.7 after 6,000 years and 4 gives 6.5. Sinking
+  particles of 2015, at the model's sinking speed of 550 m/yr, would carry some 3-25.
+- Result, umol/kg:
+
+  | | v0.72 | v0.73 | Measured |
+  |---|---|---|---|
+  | Mn at 1,000 / 1,500 / 2,000 m, 2015 | 6.7 / 7.3 / 9.2 | 4.9 / 5.0 / 5.1 | 4.6 / 5.0 / 5.1 |
+  | Mn on sigma-t 16.5 / 17.0, 2015 | 8.8 / 6.5 | 8.7 / 5.5 | 8.0 / 5.8 |
+  | Deep Mn after 1,000 / 6,000 years, constant conditions | 9.2 / - | 5.0 / 5.1 | 5.1 |
+  | Misfit to the new composite (RMSE) | 1.58 | 0.73 | - |
+
+- The phosphate trap of D109 stands: the oxides peak at 76 nmol/kg at 138 m as before, and
+  phosphate does not move. Neither do oxygen, sulfide and the futures. Deep alkalinity rises by 8.
+- Not solved: in 2015 manganese starts 0.07 in sigma-t too high up, and the maximum is about 1
+  too high. The phosphate misfits of D109 remain; manganese is not their cause.
+- Tests: a new one compares manganese with the casts of 2002 and 2015 and with the deep water; v0.72 fails
+  it at the bottom. No older limit was loosened. `web/emulator.json` is not retrained: its outputs do not depend on
+  manganese (a 64-run training gives the same skill before and after).

@@ -34,6 +34,10 @@ const OXIDE_P_FADE_M: f64 = 13.0;
 /// Sinking speed of MnO2 aggregates and Fe oxides, m/yr.
 const MNO2_SINKING: f64 = 550.0;
 const FEOX_SINKING: f64 = 500.0;
+/// Manganese that shelf particles bring to the sulfidic water, mmol/m2/yr. They
+/// sink through all of it and meet the bed at every depth, so it is spread
+/// evenly. (Fitted: with it the deep water keeps its measured 5 umol/kg, D110.)
+const DEEP_MN_SUPPLY: f64 = 3.0;
 /// Strength of the particle layer at the pycnocline, and the depth above
 /// which it takes its carbon. Deeper water gets the plain Martin flux. A
 /// much stronger one starves the sulfidic water of carbon (D107, D108).
@@ -538,7 +542,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.alk[last] += dt * 26.0 * load * p.sediment_scale;
         col.dic[last] += dt * 20.0 * load * p.sediment_scale;
     } else {
-        // Abyssal sediment: slow sulfide/ammonium/Mn source and
+        // Abyssal sediment: slow sulfide/ammonium source and
         // CaCO3 dissolution below the lysocline (DIC + 2x alkalinity).
         // The mud holds centuries of carbon, so its fluxes do not follow
         // this year's river load.
@@ -546,7 +550,6 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         col.h2s[last] += dt * 1.2 * p.sediment_scale
             * (col.sal[last] / 12.0).min(1.0).powi(2);
         col.nh4[last] += dt * 0.3;
-        col.mn2[last] += dt * 0.35 * p.sediment_scale;
         col.fe2[last] += dt * 0.06 * p.sediment_scale;
         col.dic[last] += dt * 3.0 * p.sediment_scale;
         col.alk[last] += dt * 6.0 * p.sediment_scale;
@@ -600,6 +603,7 @@ pub fn step(col: &mut Column, f: &Forcing, p: &Params, dt: f64, kind: ColumnKind
         let from_bed = (1.0 - OXIDE_P_RETURNED) * BED_P_RETURNED * scavenged / below;
         for i in top..n {
             col.po4[i] += OXIDE_P_RETURNED * scavenged * fade(i) / total + from_bed;
+            if !shelf { col.mn2[i] += dt * DEEP_MN_SUPPLY * p.sediment_scale / below; }
         }
     } else if !shelf {
         col.sed_p += scavenged / 1000.0;

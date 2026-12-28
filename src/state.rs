@@ -76,11 +76,11 @@ impl Column {
             c.no3[i] = crate::observed::at(z, 5);
             c.nh4[i] = crate::observed::at(z, 6);
             c.po4[i] = crate::observed::at(z, 7);
-            // Mn/Fe shuttle: dissolved Mn(II) onset at the chemocline
-            // rising to ~7 umol/kg deep; particulate MnO2 peak at the
+            // Mn/Fe shuttle: dissolved Mn(II) as measured, highest near
+            // 180 m and lower below (D110); particulate MnO2 peak at the
             // redoxcline (~50 nmol/kg observed); Fe(II) smaller and
             // deeper, capped by FeS precipitation.
-            c.mn2[i] = 7.0 * logistic(z, 150.0, 45.0);
+            c.mn2[i] = crate::observed::at(z, 8);
             c.mno2[i] = 0.05 * (-((z - 105.0) / 35.0).powi(2)).exp();
             c.fe2[i] = 0.35 * logistic(z, 190.0, 60.0);
             c.feox[i] = 0.02 * (-((z - 115.0) / 35.0).powi(2)).exp();
