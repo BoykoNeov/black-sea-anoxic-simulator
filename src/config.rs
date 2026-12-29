@@ -56,8 +56,9 @@ pub struct Params {
 /// Share of the eddy renewal that goes on however warm the winter is: the
 /// eddies then stir down whatever oxygen the water above still has.
 /// It counts for winters milder than today's: oxygen on density layers,
-/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D107, D108).
-const WINTERLESS_SHARE: f64 = 0.23;
+/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D107, D108,
+/// and D114 with the winters of 2020-2024, which formed almost no cold water).
+const WINTERLESS_SHARE: f64 = 0.30;
 
 impl Default for Params {
     fn default() -> Self {
@@ -158,7 +159,7 @@ impl Uncertain {
 
     /// What is uncertain only about the future of a timeline, on top of
     /// `apply`. `base` is the forcing without uncertainty. The record of
-    /// winters ends in 2019 and that of the halocline in 2022, so nothing
+    /// winters ends in 2026 and that of the halocline in 2022, so nothing
     /// changes before.
     pub fn apply_future(&self, p: &mut Params, base: &Params, calendar_year: f64) {
         if winter_of(calendar_year) > COLD_CONTENT_LAST {
@@ -178,7 +179,7 @@ impl Uncertain {
     /// (name, low, high, log-uniform?) sampling ranges. Judgement-based
     /// plausible ranges from the literature spread, not posteriors:
     /// Martin b from trap compilations, loads/fluxes from budget
-    /// uncertainties. Kz is the exception (D96, D106): outside its range the
+    /// uncertainties. Kz is the exception (D96, D106, D114): outside its range the
     /// suboxic layer or the sulfide depth misses the casts of 1955-2024,
     /// whatever the other parameters are. The last two (D95): outside
     /// its range the share misses sulfide, nitrate or oxygen since 2010; the
@@ -190,7 +191,7 @@ impl Uncertain {
         ("bosphorus_scale", 0.6, 1.6, true),
         ("rim_scale", 0.5, 1.8, true),
         ("warming_offset", -0.5, 0.5, false),
-        ("kz_scale", 0.78, 1.5, true),
+        ("kz_scale", 0.78, 1.45, true),
         ("production_scale", 0.7, 1.4, false),
         ("martin_b", 0.45, 0.85, false),
         ("sediment_scale", 0.5, 2.0, true),
@@ -301,14 +302,19 @@ fn interp(pts: &[(f64, f64)], x: f64) -> f64 {
 /// Cold content of the Cold Intermediate Layer each year from 1956,
 /// MJ/m2: composite of ship casts, Argo floats, a 3-D model and winter air
 /// temperature (Capet et al. 2020, doi 10.5281/zenodo.3691960, CC BY 4.0).
-const COLD_CONTENT: [f64; 64] = [
+/// From 2020 the same quantity from Argo floats (docs/OBSERVED.md, D114).
+/// Cold content cannot fall below zero, but the core can go on warming.
+/// Negative values are such winters: the straight line between
+/// core temperature and cold content of 2010-2019, continued.
+const COLD_CONTENT: [f64; 71] = [
     291.6, 352.9, 203.8, 265.9, 239.6, 115.7, 26.4, 132.7, 304.4, 203.8,
     40.7, 111.7, 134.4, 256.7, 100.3, 94.7, 224.8, 255.5, 248.2, 147.8,
     378.2, 203.9, 186.3, 176.4, 242.7, 96.4, 151.2, 215.3, 132.2, 410.4,
     305.4, 438.2, 334.9, 304.9, 249.4, 277.2, 391.6, 506.2, 410.2, 249.8,
     353.7, 294.1, 307.0, 196.8, 225.0, 78.3, 106.1, 295.5, 236.0, 174.3,
     245.5, 140.4, 132.8, 80.5, 30.3, 49.6, 218.7, 71.1, 21.3, 18.8,
-    16.1, 126.7, 23.3, 4.9,
+    16.1, 126.7, 23.3, 4.9, -30.0, -42.0, 27.7, -18.0, -69.0, -43.0,
+    -57.0,
 ];
 const COLD_CONTENT_FROM: i64 = 1956;
 const COLD_CONTENT_LAST: i64 = COLD_CONTENT_FROM + COLD_CONTENT.len() as i64 - 1;
@@ -321,11 +327,11 @@ fn winter_of(calendar_year: f64) -> i64 { (calendar_year + 0.15).floor() as i64 
 
 /// Cold water formed in the winter that opens `year`, relative to today.
 /// Before the record: the mean of its first regime, 1956-1984. After it:
-/// winters stay as mild as in 2009-2019, or get milder with the warming.
+/// winters stay as mild as in 2009-2026, or get milder with the warming.
 pub fn historical_cold_water(year: i64, warming: f64) -> f64 {
     let mean = |a: i64, b: i64| {
         let w = &COLD_CONTENT[(a - COLD_CONTENT_FROM) as usize..=(b - COLD_CONTENT_FROM) as usize];
-        w.iter().sum::<f64>() / w.len() as f64 / COLD_CONTENT_TODAY
+        w.iter().map(|c| c.max(0.0)).sum::<f64>() / w.len() as f64 / COLD_CONTENT_TODAY
     };
     let last = COLD_CONTENT_LAST;
     if year < COLD_CONTENT_FROM {
@@ -501,7 +507,19 @@ mod tests {
             formula += crate::physics::cold_water_formation(p.warming);
         }
         assert!((record / formula - 1.0).abs() < 0.03, "{record} {formula}");
-        let next = timeline_params(TimelinePath::Middle, 2020.5, 1.0).cold_formed.unwrap();
+        let next = timeline_params(TimelinePath::Middle, 2027.5, 1.0).cold_formed.unwrap();
         assert!((0.2..0.5).contains(&next), "after the record {next}");
+    }
+
+    #[test]
+    fn winters_since_2020_form_little_cold_water() {
+        let formed = |year: i32| crate::physics::cold_formed(
+            &timeline_params(TimelinePath::Middle, year as f64 + 0.1, 1.0));
+        let recent = (2020..=2026).map(formed).sum::<f64>() / 7.0;
+        assert!((0.0..0.05).contains(&recent), "2020-2026: {recent}");
+        // The warmest of them still differ in temperature.
+        let offset = |year: i32| crate::physics::winter_offset(
+            timeline_params(TimelinePath::Middle, year as f64 + 0.1, 1.0).cold_formed.unwrap());
+        assert!(offset(2024) > offset(2022) + 0.5, "{} {}", offset(2024), offset(2022));
     }
 }

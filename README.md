@@ -129,9 +129,9 @@ bands for timeline mode. Same seed + member count = same ensemble, on
 any machine. Ranges and caveats: `docs/PHYSICS.md`.
 
 Example (Middle road, 64 members, seed 42): September 2099 shelf-bottom
-O2 median 11 umol/kg, p10-p90 1-77, with 78% of members hypoxic;
+O2 median 10 umol/kg, p10-p90 1-76, with 80% of members hypoxic;
 chemocline median 105 m (89-126). Most of that range is there in 2025
-already; the change from 2025 to 2099 is -13 m (-24 to -7). Shelf O2 is
+already; the change from 2025 to 2099 is -6 m (-15 to -1). Shelf O2 is
 most sensitive to sediment fluxes, chemocline depth to deep mixing and
 the Rim Current, and its change to the future depth of the halocline.
 

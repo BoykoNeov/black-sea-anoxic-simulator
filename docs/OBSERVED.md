@@ -289,6 +289,24 @@ observed O2/H2S points on the model profile.
 - CIL cold content per year, 1956-2019: Capet et al. 2020 (Biogeosciences
   17, 6507), composite series from doi 10.5281/zenodo.3691960, CC BY 4.0.
   Copied into `src/config.rs` and used as the timeline's winters.
+- The same quantity for 2020-2026 (D114): heat missing to 8.35 degC in all water below 8.35 degC and denser
+  than sigma-t 14, MJ/m2, over beds deeper than 1,000 m. From the World Ocean Database casts to 2023 and,
+  from 2024, 1,147 Argo profiles of 18 floats (https://doi.org/10.17882/42182, fetched 29 December 2026, so 2026 lacks
+  its last days). One value per year, with separate terms for place, month and year.
+- Check: the same method on the years of the published record gives a correlation of 0.985 over 59 years,
+  and 0.995 with a slope of 1.01 and an rms difference of 7 MJ/m2 after the fit over the 15 years with casts since 2003.
+
+  | Year | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Published record | 126.7 | 23.3 | 4.9 | - | - | - | - | - | - | - |
+  | Casts | 97 | 20 | 5 | 0 | 2 | 28 | 6 | -7 | 14 | 3 |
+  | Core temperature, degC | 7.57 | 8.13 | 8.34 | 8.60 | 8.68 | 8.32 | 8.52 | 8.86 | 8.69 | 8.78 |
+  | In the model | 126.7 | 23.3 | 4.9 | -30 | -42 | 27.7 | -18 | -69 | -43 | -57 |
+
+  (The -7 of 2024 comes from the separate terms; no profile of that year holds any such water.)
+- Almost no water is left below 8.35 degC, so cold content no longer tells the winters apart. The core
+  temperature does. Where it is above 8.39 degC, the last row continues the straight line between
+  the two in 2010-2019 (-148 MJ/m2 per degC, correlation -0.98). Negative means: no cold water, and this much warmer.
 - Basin oxygen stock and depth of O2 = 20 umol/kg, yearly means 1955-2021
   with gaps: generated using E.U. Copernicus Marine Service Information,
   product BLKSEA_OMI_HEALTH_oxygen_trend, doi 10.48670/moi-00213 (method:

@@ -2103,3 +2103,52 @@ model warmed by 0.02 degC from 1994 to 2001, against 0.48 measured.
 - Tests: a new one compares temperature on five density layers with the casts and asks for warming from 1994 to
   2001; v0.75 fails it. No older limit was loosened. `web/emulator.json` is
   retrained (192 runs, same skill).
+
+## D114 — Measured winters to 2026 (v0.77.0)
+Asked to extend the record of the winters, which ended in 2019. After it the model used the mean of 2009-2019,
+a third of today's cold water.
+- Source: cold content from the casts and 1,147 new Argo profiles, by the definition of the published
+  record. On the years they share the two agree (correlation 0.995 since 2003, slope 1.01; docs/OBSERVED.md).
+- Finding: 0, 2, 28, 6, 0, 14 and 3 MJ/m2 for 2020-2026, against 60 assumed. Five of the seven winters formed next to nothing.
+- Cold content stops at zero while the core still warms, from 8.34 degC in 2019 to 8.86 in 2024. Winters without cold
+  water therefore get a negative value from the core temperature. It sets the surface
+  temperature; for oxygen and mixing it counts as zero.
+- This tests the share of the oxygen supply that goes on without cold water (D92), fitted before such
+  winters were known. With the old share the model has 17 umol/kg on sigma-t 15.4 in 2020-2024 (measured 37)
+  and sulfide from sigma-t 16.04 (16.10-16.15).
+- Changed:
+
+  | | v0.76 | v0.77 |
+  |---|---|---|
+  | Winters 2020-2026 | mean of 2009-2019 | measured |
+  | Winters after the record, share of today's cold | 0.33 | 0.21 (mean of 2009-2026) |
+  | Share of the oxygen supply without cold water | 0.23 | 0.30 |
+  | Range of interior Kz in the ensembles | 0.78-1.5 | 0.78-1.45 |
+
+- Why 0.30: the total misfit is flat up to there (288.6 at 0.23, 289.1 at 0.30) and grows after it (292.3 at 0.37,
+  299.6 at 0.45), while oxygen of 2015-2024, nitrate of 2017-2019 and the sulfide depth all improve. The
+  stock since 2012 pulls the other way. So the choice rests on the last ten years, not on the whole record.
+- Range of Kz: the scan of D96 repeated (192 runs, 44 kept); 42 of the 44 lie at or below 1.45. At 1.5 alone the sulfide of 2025 is
+  at 103.4 m, past the limit of 104 that its test sets.
+- Result:
+
+  | | v0.76 | v0.77 | Measured |
+  |---|---|---|---|
+  | Temperature on sigma-t 14.7 / 15.0 / 15.4, 2020-2024, degC | 8.55 / 8.50 / 8.47 | 8.81 / 8.64 / 8.52 | 8.80 / 8.71 / 8.76 |
+  | Oxygen on 14.7 / 15.0 / 15.4, 2015-2019, umol/kg | 121 / 69 / 20 | 124 / 72 / 23 | 137 / 75 / 23 |
+  | The same, 2020-2024 | 144 / 84 / 25 | 130 / 75 / 20 | 184 / 107 / 37 |
+  | Highest nitrate, 2017-2019, umol/kg | 4.5 | 4.7 | 4-5.7 |
+  | Chemocline 2025, m | 127 | 120 | 117-127 |
+
+- Futures: chemocline of 2099 at 128, 116 and 102 m (was 130, 110 and 93), September shelf oxygen 141, 7 and 0. The new record
+  alone gives 124, 110 and 93; the rest is the new share. The change since 2025 on the Middle road is now -6 m (-15 to -1; was
+  -13, -24 to -7), partly because 2025 itself lies higher.
+- Costs: oxygen in 2020-2024 was too low and is now lower. The old winters hid part of that miss. A share above 0.45 would be needed
+  to repair it, which spoils the rest. Oxygen rose on every layer from 2015-2019 to 2020-2024
+  in the casts, while the winters got milder; nothing in the model does that.
+- Not solved: that rise, and the layers from 15.4 down, still 0.2-0.3 degC too cold.
+- To know: the first winters after 2026 are colder than those just measured, since the mean from 2009 holds the cold ones of 2012
+  and 2017. So the chemocline sinks by 4 m to 2036 before it rises.
+- Tests: temperature on 14.7 and 15.0 in 2020-2024 must be within 0.15 degC (v0.76 misses it, by 0.2-0.3), and the winters of
+  2020-2026 must form under 5% of today's cold water. Two tests that name the end of the record now name
+  2026. No limit was loosened. `web/emulator.json` is retrained (192 runs, same skill).

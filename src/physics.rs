@@ -472,9 +472,10 @@ pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
 }
 
 /// This winter's cold water relative to today: the record if there is one,
-/// otherwise the mean for the warming.
+/// otherwise the mean for the warming. The record is negative for winters too
+/// warm to form any (`COLD_CONTENT` in config.rs).
 pub fn cold_formed(p: &Params) -> f64 {
-    p.cold_formed.unwrap_or_else(|| cold_water_formation(p.warming))
+    p.cold_formed.map_or_else(|| cold_water_formation(p.warming), |c| c.max(0.0))
 }
 
 /// Surface-temperature offset of a winter that forms `formed` times

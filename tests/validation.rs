@@ -132,10 +132,11 @@ fn future_only_uncertainty_leaves_the_record_alone() {
     };
     let warm = Uncertain { warming_offset: 0.5, halocline_shift_m: -15.0, ..Default::default() };
     let cool = Uncertain { warming_offset: -0.5, ..Default::default() };
-    for year in [1950.0, 1990.1, 2019.5] {
+    for year in [1950.0, 1990.1, 2019.5, 2022.4] {
         assert_eq!(at(&warm, year), (1.0, 0.0, 0.0), "measured years stay as measured");
     }
-    for year in [2020.5, 2050.0, 2099.7] {
+    assert_eq!(at(&warm, 2026.5).0, 1.0, "the winters are measured to 2026");
+    for year in [2027.5, 2050.0, 2099.7] {
         assert_eq!(at(&Uncertain::default(), year), (1.0, 0.0, 0.0));
         // Half a degree halves the cold water of very warm winters, less before.
         assert!((0.5..0.9).contains(&at(&warm, year).0), "{:?}", at(&warm, year));
@@ -971,6 +972,13 @@ fn density_layers_cool_and_warm_with_the_winters() {
         let rms = (square / T_ON_LAYERS.len() as f64).sqrt();
         println!("sigma-t {layer}: rms {rms:.3}");
         assert!(rms < limit, "sigma-t {layer}: temperature off by {rms}");
+    }
+    // 2020-2024: up to v0.76 the winters were guessed after 2019 and these were 0.21-0.25 too cold (D114).
+    for (k, layer) in T_LAYERS.iter().enumerate().take(2) {
+        let model = years[2020 - 1955..].iter().map(|y| y[k]).sum::<f64>() / 5.0;
+        let off = model - T_ON_LAYERS.last().unwrap().1[k];
+        println!("sigma-t {layer}, 2020-2024: {off:+.2}");
+        assert!(off.abs() < 0.15, "sigma-t {layer} in 2020-2024: off by {off}");
     }
     let warmed = years[2001 - 1955][2] - years[1994 - 1955][2];
     println!("1994-2001: {warmed:.2}");
