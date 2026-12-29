@@ -2152,3 +2152,48 @@ a third of today's cold water.
 - Tests: temperature on 14.7 and 15.0 in 2020-2024 must be within 0.15 degC (v0.76 misses it, by 0.2-0.3), and the winters of
   2020-2026 must form under 5% of today's cold water. Two tests that name the end of the record now name
   2026. No limit was loosened. `web/emulator.json` is retrained (192 runs, same skill).
+
+## D115 — Salt, not cold, brought the oxygen after 2020 (v0.78.0)
+Asked why oxygen rose on every density layer after 2020 while the winters formed almost no cold water, which D114 left open.
+- A small part is a fault of the sensors. The salinity of two floats had drifted by up to 0.25, which puts oxygen-rich water on too
+  dense a layer: 9 of the 184 umol/kg on sigma-t 14.7 (docs/OBSERVED.md). The table is corrected.
+- The rest is real, and salt explains it best. The surface went from salinity 18.1 in 2010-2014 to 18.6 in 2020-2024 and 18.8 since.
+  Salt weighs more than cold: winter water reached sigma-t 14.4 in 2022-2026 against 13.9-14.1 in most
+  winters up to 2016, though it was warmer. Oxygen on 14.4 and 14.7 follows that density (correlation 0.97 and 0.86 over 14
+  years), not the cold content (-0.2).
+- The sea did not gain oxygen. The stock stayed at 15-20 mol/m2; the layers came up to where winter mixing reaches.
+- The model could not show it: its eddy renewal followed the cold water alone.
+- Changed:
+
+  | | v0.77 | v0.78 |
+  |---|---|---|
+  | Eddy renewal, timelines | cold water | cold water, plus 3 x today's rate per unit of surface salinity above 18.1 |
+  | Reach of the new part | - | down to sigma-t 14.4, then fading by e per 0.4 |
+  | Share of the oxygen supply without cold water | 0.30 | 0.23, as before D114 |
+  | Records of salinity and layer depths end in | 2020-2024 | 2025-2026 |
+  | Range of interior Kz in the ensembles | 0.78-1.45 | 0.78-1.35 |
+
+- The 0.30 of D114 was raised to make up for this gap; with the salt the total misfit prefers 0.23 again.
+- The gain and the fade are fitted (total misfit 282.9; 287.3 without). A gain of 3 with a fade of 0.5 fits 2020-2024 better,
+  but puts 36 umol/kg on 15.4 in the section, past its limit of 35.
+- Check on years that say little about the fit: 1955-1999 improves on 14.7 (rms 31 to 28 umol/kg) but over all six layers gets slightly
+  worse (1.52 to 1.57 in units of their scatter). So the old casts support the salt near the top and do not confirm it deeper down.
+- Range of Kz: the layers of 2025 now lie 3 m higher, so 1.45 put the sulfide at 103 m, past the 104 of its test. In the repeated scan
+  (192 runs, 44 kept) 40 of the 44 lie at or below 1.35.
+- Result, umol/kg:
+
+  | | v0.77 | v0.78 | Measured |
+  |---|---|---|---|
+  | Oxygen on 14.7 / 15.0 / 15.4, 2015-2019 | 124 / 72 / 23 | 131 / 77 / 24 | 137 / 75 / 23 |
+  | The same, 2020-2024 | 130 / 75 / 20 | 151 / 91 / 26 | 175 / 101 / 34 |
+  | Rise between the two | 6 / 3 / -3 | 20 / 14 / 2 | 38 / 26 / 11 |
+  | Suboxic layer 2020-2024, m | 40 | 36 | 27 |
+  | Chemocline 2025, m | 120 | 118 | 117-127 |
+
+- Futures: chemocline of 2099 at 128, 115 and 102 m (was 128, 116 and 102), September shelf oxygen 148, 10 and 0 (was 141, 7 and 0). The
+  change since 2025 on the Middle road is -3 m (-14 to +4; was -6, -15 to -1).
+- Costs: the stock of 2017-2021 is 2.0 mol/m2 above the Copernicus record (was 1.4). Sulfide in 2022 starts at sigma-t 16.07 (16.10-16.15 measured; v0.77: 16.08).
+- Not solved: half of the rise, most of it on 15.4 and deeper. Why the surface became saltier is not explained either: it is an
+  input. The futures keep the salinity of 2025-2026, so they also keep its oxygen; if the surface freshens again, they are too optimistic.
+- Tests: a new one asks for the rise on 14.7 and 15.0 from 2015-2019 to 2020-2024; v0.77 fails it. No limit was loosened.
+  `web/emulator.json` is retrained (192 runs, same skill).

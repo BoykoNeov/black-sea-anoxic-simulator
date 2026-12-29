@@ -72,7 +72,10 @@ observed O2/H2S points on the model profile.
   | 1993-1999 | 228 | 157 | 72 | 40 | 20 | 9 |
   | 2010-2014 | 118 | 66 | 18 | 8 | 4 | 2 |
   | 2015-2019 | 137 | 75 | 23 | 12 | 6 | 3 |
-  | 2020-2024 | 184 | 107 | 37 | 18 | 8 | 4 |
+  | 2020-2024 | 175 | 101 | 34 | 17 | 7 | 4 |
+
+  2020-2024 is corrected for floats 6903240 and 3902004, whose salinity had drifted (see "Why oxygen rose
+  after 2020" below); up to v0.77 it read 184, 107, 37, 18, 8 and 4.
 
 - Suboxic layer, from O2 = 10 umol/kg down to sigma-t 16.15: about 27 m in
   the 1980s, 26 m in the 1990s (both depend on the offset: 3 m less if it is
@@ -349,6 +352,40 @@ for the bottle offset. For 2000-2009 there are only 8 usable casts.
   the layers lie up to 15 m shallower than in all casts, so the excess of those
   years is overstated. Floats read 94-95% saturation at 10 m since 2021
   (98-101% in 2011-2019), so their oxygen may be about 5% low.
+
+## Why oxygen rose after 2020
+
+- Source: Argo (https://doi.org/10.17882/42182, fetched 29 December 2026): 56 floats, 9,586 usable profiles for temperature
+  and salinity; the floats with an oxygen sensor for oxygen. Beds are not looked up; profiles must
+  reach 450 m.
+- Sensor check: at 900 m the salinity is 22.256 and does not change. Floats 6903240 (+0.05 in 2020, +0.13 in 2021, +0.19 in
+  2022) and 3902004 (+0.25 in 2022, broken after) read too salty there, so they put oxygen-rich
+  water on too dense a layer. Subtracting the drift lowers oxygen on 14.7 / 15.0 / 15.4 in 2020-2024 by
+  9 / 6 / 3 umol/kg. The rise stays, also without these floats.
+- The oxygen sensors do not make it either: scaled to equal saturation at the surface the periods give 112, 114, 177 and 208 on 14.7.
+- By period, with separate terms for place and month, drift removed. Oxygen in umol/kg; each float counts
+  less the more profiles it has, so levels differ from the table above:
+
+  | | 2010-14 | 2015-19 | 2020-24 | 2025-26 |
+  |---|---|---|---|---|
+  | O2 on 14.4 / 14.7 / 15.0 / 15.4 | 163 / 111 / 62 / 17 | 202 / 113 / 57 / 15 | 247 / 173 / 92 / 30 | 266 / 208 / 124 / 47 |
+  | Salinity at 10 m | 18.09 | 18.31 | 18.60 | 18.79 |
+  | Depth of salinity 19.0 / 20.5, m | 66 / 108 | 66 / 106 | 56 / 99 | 49 / 96 |
+  | Coldest water, degC | 7.82 | 8.11 | 8.55 | 8.68 |
+
+  2025-26 rests on 4 oxygen floats, one of which reads up to 9 in sulfidic water; it is not used in any fit.
+- Density of the water at 10 m from January to March, sigma-t, all floats:
+
+  | | 2011 | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | Median | 13.88 | 14.22 | 14.10 | 13.91 | 14.02 | 14.10 | 14.36 | 14.05 | 14.22 | 14.26 | 14.22 | 14.42 | 14.31 | 14.21 | 14.35 | 14.43 |
+  | Densest tenth | 14.11 | 14.43 | 14.22 | 14.06 | 14.30 | 14.30 | 14.50 | 14.40 | 14.38 | 14.41 | 14.50 | 14.65 | 14.70 | 14.47 | 14.59 | 14.63 |
+  | O2 on 14.7 | - | - | 126 | 109 | 99 | 95 | 149 | 136 | 128 | 134 | 148 | 200 | 214 | 178 | 194 | 236 |
+
+- Over 2013-2026 (14 years) oxygen on 14.4 / 14.7 / 15.0 / 15.4 correlates with the densest tenth at 0.97 / 0.86 / 0.78 / 0.72 and with
+  the cold content at -0.20 / -0.22 / -0.31 / -0.44. Both rise over time, which alone gives some
+  correlation; for the changes from year to year on 14.7 it is 0.68 with the density and 0.64 with the cold.
+- The stock above 20 umol/kg did not rise: 15-20 mol/m2 in every year since 2013 with more than 12 casts, without a trend. The layers moved up into the ventilated water; the sea did not gain oxygen.
 
 ## Was the oxygen drop after 1996 real?
 

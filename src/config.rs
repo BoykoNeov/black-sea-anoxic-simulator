@@ -56,9 +56,9 @@ pub struct Params {
 /// Share of the eddy renewal that goes on however warm the winter is: the
 /// eddies then stir down whatever oxygen the water above still has.
 /// It counts for winters milder than today's: oxygen on density layers,
-/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D107, D108,
-/// and D114 with the winters of 2020-2024, which formed almost no cold water).
-const WINTERLESS_SHARE: f64 = 0.30;
+/// nitrate and the sulfide depth since 2010 fix it (D92, refitted D107, D108). D114
+/// raised it to 0.30 for the oxygen of 2020-2024, which the salt explains (D115).
+const WINTERLESS_SHARE: f64 = 0.23;
 
 impl Default for Params {
     fn default() -> Self {
@@ -191,7 +191,7 @@ impl Uncertain {
         ("bosphorus_scale", 0.6, 1.6, true),
         ("rim_scale", 0.5, 1.8, true),
         ("warming_offset", -0.5, 0.5, false),
-        ("kz_scale", 0.78, 1.45, true),
+        ("kz_scale", 0.78, 1.35, true),
         ("production_scale", 0.7, 1.4, false),
         ("martin_b", 0.45, 0.85, false),
         ("sediment_scale", 0.5, 2.0, true),
@@ -345,24 +345,24 @@ pub fn historical_cold_water(year: i64, warming: f64) -> f64 {
 
 /// Depth of salinity 20.5 in the deep basin, m, five-year means from 42,000
 /// casts of the World Ocean Database, corrected for where and in which month
-/// they were taken (docs/OBSERVED.md). No projection exists, so the last
-/// value is kept.
+/// they were taken; 2025-2026 from 693 float profiles (docs/OBSERVED.md, D115).
+/// No projection exists, so the last value is kept.
 const HALOCLINE: &[(f64, f64)] = &[
     (1957.5, 132.0), (1962.5, 132.0), (1967.5, 124.0), (1972.5, 133.0),
     (1977.5, 132.0), (1982.5, 131.0), (1987.5, 120.0), (1992.5, 115.0),
     (1997.5, 115.0), (2002.5, 115.5), (2007.5, 114.5), (2012.5, 108.0),
-    (2017.5, 107.0), (2022.5, 99.0),
+    (2017.5, 107.0), (2022.5, 99.0), (2026.0, 96.0),
 ];
 
 /// Middle of the last period of both halocline records.
-const HALOCLINE_LAST: f64 = 2022.5;
+const HALOCLINE_LAST: f64 = 2026.0;
 
 /// The same for salinity 19.0, the top of the halocline (D94).
 const HALOCLINE_TOP: &[(f64, f64)] = &[
     (1957.5, 71.0), (1962.5, 72.0), (1967.5, 68.0), (1972.5, 77.0),
     (1977.5, 75.0), (1982.5, 77.0), (1987.5, 73.0), (1992.5, 70.0),
     (1997.5, 69.0), (2002.5, 73.0), (2007.5, 70.0), (2012.5, 66.0),
-    (2017.5, 66.0), (2022.5, 56.0),
+    (2017.5, 66.0), (2022.5, 56.0), (2026.0, 49.0),
 ];
 
 /// Salinity at 10 m in the deep basin from the same casts (D94). The last
@@ -371,7 +371,7 @@ const SURFACE_SALINITY: &[(f64, f64)] = &[
     (1957.5, 18.23), (1962.5, 18.18), (1967.5, 18.23), (1972.5, 18.30),
     (1977.5, 18.29), (1982.5, 18.02), (1987.5, 18.07), (1992.5, 18.07),
     (1997.5, 18.11), (2002.5, 17.93), (2007.5, 17.96), (2012.5, 18.08),
-    (2017.5, 18.30), (2022.5, 18.62),
+    (2017.5, 18.30), (2022.5, 18.60), (2026.0, 18.79),
 ];
 /// The model's water at 10 m is this much fresher than `Params::surface_sal`.
 const SURFACE_SALINITY_OFFSET: f64 = 0.06;

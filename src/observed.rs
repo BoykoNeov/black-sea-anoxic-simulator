@@ -48,8 +48,8 @@ pub const OBSERVED: &[(f64, f64, f64, f64, f64, f64, f64, f64, f64)] = &[
 /// Density layers (sigma-t) of `O2_ON_LAYERS`.
 pub const O2_LAYERS: [f64; 6] = [14.7, 15.0, 15.4, 15.6, 15.8, 16.0];
 /// Oxygen on those layers, umol/kg, by period (first year, last year): deep-basin
-/// casts of the World Ocean Database, corrected for the bottle offset
-/// (docs/OBSERVED.md).
+/// casts of the World Ocean Database, corrected for the bottle offset and, in
+/// 2020-2024, for two floats whose salinity drifted (docs/OBSERVED.md, D115).
 pub const O2_ON_LAYERS: [(i64, i64, [f64; 6]); 9] = [
     (1955, 1969, [239.0, 175.0, 93.0, 60.0, 34.0, 16.0]),
     (1970, 1976, [241.0, 168.0, 87.0, 56.0, 30.0, 14.0]),
@@ -59,7 +59,7 @@ pub const O2_ON_LAYERS: [(i64, i64, [f64; 6]); 9] = [
     (1993, 1999, [228.0, 157.0, 72.0, 40.0, 20.0, 9.0]),
     (2010, 2014, [118.0, 66.0, 18.0, 8.0, 4.0, 2.0]),
     (2015, 2019, [137.0, 75.0, 23.0, 12.0, 6.0, 3.0]),
-    (2020, 2024, [184.0, 107.0, 37.0, 18.0, 8.0, 4.0]),
+    (2020, 2024, [175.0, 101.0, 34.0, 17.0, 7.0, 4.0]),
 ];
 
 /// Sulfide and ammonium on density layers, umol/kg: medians of the casts of R/V

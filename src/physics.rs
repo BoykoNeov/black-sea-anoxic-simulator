@@ -258,6 +258,16 @@ const PERIPHERAL_RATE: f64 = 0.118;
 /// Depth of the deep end of the mixing line that this water lies on, m. Between 160
 /// and 250 m the choice makes no difference (D113).
 const MIXING_LINE_TO_M: f64 = 200.0;
+/// Extra eddy renewal per unit of surface salinity above `SALT_REFERENCE`, as a
+/// share of today's: saltier winter water is denser, so it reaches denser layers
+/// however mild the winter. (Fitted to the oxygen on density layers, D115.)
+const SALT_RENEWAL: f64 = 3.0;
+/// Surface salinity that `PERIPHERAL_RATE` belongs to, the default of `Params`.
+const SALT_REFERENCE: f64 = 18.1;
+/// Density, sigma-t, that winter water reaches in the open sea today, and the
+/// step in density over which its effect fades below that, by a factor of e (D115).
+const WINTER_REACH: f64 = 14.4;
+const WINTER_REACH_FADE: f64 = 0.4;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
@@ -441,7 +451,9 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
 ///
 /// Most of that oxygen is brought down by winter cooling, so the rate
 /// follows the amount of cold water formed; winters milder than today's keep
-/// `Params::winterless_share` of it.
+/// `Params::winterless_share` of it. Salt makes winter water dense as well: where
+/// the surface salinity follows the record, the rate of the upper layers rises
+/// and falls with it (D115).
 ///
 /// The same water brings its temperature. It is a mix of the cold core and the
 /// deep water, on the straight line between the two in temperature and salinity,
@@ -450,12 +462,16 @@ pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
     let cold = cold_formed(p);
     let share = if cold < 1.0 { p.winterless_share } else { 0.0 };
     let supply = share + (1.0 - share) * cold;
+    let salt = if p.halocline_m.is_some() { SALT_RENEWAL * (p.surface_sal - SALT_REFERENCE) } else { 0.0 };
+    let sigma = basin.sigma();
     let deep = basin.grid.index_at(MIXING_LINE_TO_M);
     let core = (0..=deep).min_by(|&a, &b| basin.temp[a].total_cmp(&basin.temp[b])).unwrap_or(0);
     let (t_core, s_core) = (basin.temp[core], basin.sal[core]);
     let (t_span, s_span) = (basin.temp[deep] - t_core, basin.sal[deep] - s_core);
     for i in 0..basin.grid.n() {
-        let rate = p.rim * PERIPHERAL_RATE * supply * basin.grid.shape.peripheral[i];
+        let reach = (-((sigma[i] - WINTER_REACH) / WINTER_REACH_FADE).max(0.0)).exp();
+        let rate = p.rim * PERIPHERAL_RATE * (supply + salt * reach).max(0.0)
+            * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }
         let k = 1.0 - (-dt * rate).exp();
         basin.o2[i] += k * (CIL_O2 - basin.o2[i]);
@@ -570,6 +586,25 @@ mod tests {
         let below = core + 5;
         assert!(c.temp[below] < before.temp[below] - 0.01, "{} {}", c.temp[below], before.temp[below]);
         assert_eq!(c.temp[core], before.temp[core]);
+    }
+
+    #[test]
+    fn a_saltier_surface_renews_the_upper_layers_most() {
+        let gain = |surface_sal: f64| {
+            let mut c = Column::basin_modern();
+            let sigma = c.sigma();
+            let before = c.o2.clone();
+            let p = Params { surface_sal, cold_formed: Some(0.0), halocline_m: Some(100.0), ..Params::default() };
+            eddy_ventilation(&mut c, &p, 0.1);
+            let on = |layer: f64| {
+                let i = (0..sigma.len()).find(|&i| sigma[i] > layer).unwrap();
+                (c.o2[i] - before[i]) / (CIL_O2 - before[i])
+            };
+            (on(14.7), on(15.8))
+        };
+        let (fresh, salty) = (gain(18.1), gain(18.8));
+        assert!(salty.0 > 3.0 * fresh.0, "{fresh:?} {salty:?}");
+        assert!(salty.1 / fresh.1 < 0.5 * salty.0 / fresh.0, "{fresh:?} {salty:?}");
     }
 
     #[test]

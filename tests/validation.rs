@@ -817,6 +817,34 @@ fn upper_layers_match_the_casts() {
     assert!(rms < 32.0, "oxygen on sigma-t 14.7 off by {rms}: {misses:?}");
 }
 
+/// Oxygen on the upper density layers rose after 2020 although the winters formed
+/// almost no cold water: the surface had become saltier, so winter water was denser
+/// than before (D115). Measured +38 and +26 umol/kg; v0.77 gives +6 and +3.
+#[test]
+fn oxygen_rises_after_2020_without_cold_winters() {
+    use black_sea::{config::TimelinePath, observed::O2_ON_LAYERS};
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    let mut means = [[0.0; 2]; 2];
+    for year in 2015..2025 {
+        for season in [0.2, 0.7] {
+            m.run_until(year as f64 + season);
+            let (b, sigma) = (&m.basin, m.basin.sigma());
+            for (k, layer) in [14.7, 15.0].into_iter().enumerate() {
+                let i = (1..sigma.len()).find(|&i| sigma[i] > layer).unwrap();
+                let t = ((layer - sigma[i - 1]) / (sigma[i] - sigma[i - 1])).max(0.0);
+                means[(year - 2015) / 5][k] += 0.1 * (b.o2[i - 1] + t * (b.o2[i] - b.o2[i - 1]));
+            }
+        }
+    }
+    let seen = O2_ON_LAYERS.last().unwrap().2;
+    println!("{means:?}, measured {seen:?}");
+    for (k, least) in [15.0, 10.0].into_iter().enumerate() {
+        let rise = means[1][k] - means[0][k];
+        assert!(rise > least, "layer {k}: rise {rise}");
+        assert!((means[1][k] - seen[k]).abs() < 28.0, "layer {k}: {} vs {}", means[1][k], seen[k]);
+    }
+}
+
 /// Layers that have risen must stay up on their own. With mixing and the plume
 /// at fixed depths they sank back, and holding them took twice the recorded
 /// rise, which hauled sulfide up through them (D106; v0.68 needs 0.70 m/yr).
