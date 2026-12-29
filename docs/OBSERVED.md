@@ -88,6 +88,35 @@ observed O2/H2S points on the model profile.
   sigma-t 15.79, nitrate starts to fall there and is gone at 16.30, where
   sulfide is 11 umol/kg.
 
+## Temperature on density layers, 1955-2024
+
+- Source: the World Ocean Database casts above, over beds deeper than 1,000 m, about 30,000 of them.
+  Read on each layer, then the same fit as for the layer depths, with separate terms for place,
+  month and period (`T_ON_LAYERS`), degC:
+
+  | Years | 14.7 | 15.0 | 15.4 | 15.8 | 16.2 | Casts on 15.4 |
+  |---|---|---|---|---|---|---|
+  | 1955-59 | 7.42 | 7.52 | 7.78 | 8.09 | 8.42 | 1351 |
+  | 1960-64 | 7.76 | 7.85 | 8.08 | 8.29 | 8.50 | 1432 |
+  | 1965-69 | 7.78 | 7.87 | 8.10 | 8.33 | 8.52 | 557 |
+  | 1970-74 | 7.68 | 7.84 | 8.12 | 8.37 | 8.56 | 654 |
+  | 1975-79 | 7.42 | 7.65 | 8.01 | 8.32 | 8.56 | 2763 |
+  | 1980-84 | 7.78 | 7.93 | 8.15 | 8.35 | 8.55 | 2419 |
+  | 1985-89 | 7.00 | 7.30 | 7.77 | 8.20 | 8.52 | 6148 |
+  | 1990-94 | 6.98 | 7.29 | 7.72 | 8.10 | 8.45 | 4836 |
+  | 1995-99 | 7.18 | 7.34 | 7.62 | 8.00 | 8.39 | 901 |
+  | 2000-04 | 7.79 | 7.84 | 7.96 | 8.14 | 8.38 | 85 |
+  | 2005-09 | 7.66 | 7.82 | 8.05 | 8.26 | 8.47 | 596 |
+  | 2010-14 | 8.09 | 8.11 | 8.27 | 8.43 | 8.56 | 2107 |
+  | 2015-19 | 8.28 | 8.36 | 8.49 | 8.58 | 8.66 | 3662 |
+  | 2020-24 | 8.80 | 8.71 | 8.76 | 8.79 | 8.80 | 2999 |
+
+- Single years on 15.4: 8.17 in 1984, 7.59 in 1993, 7.48 in 1994, 7.96 in 2001, 8.04 in 2005, 8.37 in
+  2011, 8.77 in 2022.
+- The layers lie on a straight line in temperature and salinity between the cold core and
+  the deep water (8.78 degC, 21.55). Over 61 years with 50 or more casts the line misses the mean by 0.00-0.04 degC
+  and single years by 0.10-0.17 rms; the correlation is 0.98 on 15.0 and 0.70 on 16.2.
+
 ## Sulfide and ammonium on density layers, 1988-2003
 
 - Three cruises of R/V Knorr, casts over the deep basin. 1988: NCEI Accession 9400101

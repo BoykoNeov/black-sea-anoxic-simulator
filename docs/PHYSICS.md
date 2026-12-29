@@ -145,8 +145,21 @@ Parameterised horizontal exchange between shelf and basin columns
 a weak Rim traps Danube nutrients on the shelf, a strong Rim exports
 them offshore and spreads Cold Intermediate Layer water basin-wide.
 Eddies also renew oxygen just below the Cold Intermediate Layer
-(67 ± 53 m) with water at 290 umol/kg, at 11% a year at most, which gives
+(67 ± 53 m) with water at 290 umol/kg, at 12% a year at most, which gives
 the steep oxycline at 80–110 m and leaves room for the suboxic layer.
+
+The same water brings its temperature (D113). In the casts the layers below the cold core
+lie on a straight line in temperature and salinity between the core and the deep water, so
+that is the temperature it has at each salinity. Salinity changes along with it to keep the density.
+Temperature on density layers, °C, five-year means:
+
+| sigma-t | 1980–84, model / casts | 1990–94 | 2000–04 | 2015–19 | 2020–24 | rms, 1955–2024 | v0.75 |
+|---|---|---|---|---|---|---|---|
+| 14.7 | 7.93 / 7.78 | 6.90 / 6.98 | 7.61 / 7.79 | 8.45 / 8.28 | 8.55 / 8.80 | 0.21 | 0.25 |
+| 15.0 | 8.00 / 7.93 | 7.29 / 7.29 | 7.66 / 7.84 | 8.37 / 8.36 | 8.50 / 8.71 | 0.20 | 0.27 |
+| 15.4 | 8.16 / 8.15 | 7.75 / 7.72 | 7.83 / 7.96 | 8.34 / 8.49 | 8.47 / 8.76 | 0.17 | 0.24 |
+| 15.8 | 8.38 / 8.35 | 8.18 / 8.10 | 8.10 / 8.14 | 8.38 / 8.58 | 8.47 / 8.79 | 0.15 | 0.20 |
+| 16.2 | 8.61 / 8.55 | 8.55 / 8.45 | 8.44 / 8.38 | 8.52 / 8.66 | 8.56 / 8.80 | 0.11 | 0.14 |
 
 ## Oxygen use below the mixed layer
 
@@ -179,10 +192,10 @@ alone, 60 years:
 | Warming | Cold formed | O2 stock, mol/m2 | O2 = 20 at | Chemocline |
 |---|---|---|---|---|
 | -1 °C | 1.64 | 25.2 | 132 m | 160 m |
-| 0 | 1.00 | 20.8 | 112 m | 146 m |
-| +1 °C | 0.48 | 18.0 | 93 m | 132 m |
-| +2 °C | 0.17 | 16.0 | 84 m | 118 m |
-| +3 °C | 0.05 | 15.2 | 81 m | 108 m |
+| 0 | 1.00 | 20.8 | 111 m | 146 m |
+| +1 °C | 0.48 | 17.8 | 92 m | 132 m |
+| +2 °C | 0.17 | 16.0 | 84 m | 117 m |
+| +3 °C | 0.05 | 15.1 | 81 m | 108 m |
 | +4 °C | 0.01 | 14.7 | 80 m | 104 m |
 
 (The stock counts oxygen above the depth where O2 = 20 umol/kg, as in
@@ -217,7 +230,7 @@ which hold 0.8–1.0 mol/m2 less, D112.)
   measured, 27 to 15). The yearly rms error is 2.1 mol/m2 and 11 m. With the
   nutrient load alone the stock falls by 17%, with the measured winters alone
   by 12%, with the rising density layers alone by 6%, with the
-  measured surface salinity alone by 2%.
+  measured surface salinity alone by 1–2%.
 - Check that was not fitted (made before v0.75, not repeated): at a fixed nutrient load the stock goes from
   19 to 29 mol/m2 between the mildest and coldest winters at the 1960s load
   and from 17 to 24 at the 1980s load. Capet et al. (2016, Fig. 7) find
@@ -227,7 +240,7 @@ which hold 0.8–1.0 mol/m2 less, D112.)
   condition that the redoxcline holds for 1,000 years: diffusion, the plume,
   dissolved carbon, the eddy renewal and its depth.
 - The drop after 1996 is real (docs/OBSERVED.md). On sigma-t 15.4 the model
-  has 89 umol/kg in 1994, 48 in 2001 and 42 in 2003; measured are 65, 22
+  has 90 umol/kg in 1994, 49 in 2001 and 43 in 2003; measured are 65, 22
   and 36 (v0.55: 60 and 52 in 2001 and 2003).
 - Since 2001 the stock is 1.7 mol/m2 above this record (2.7 in v0.74). Most of that is the
   record: against oxygen floats at the same dates the model is on average 0.1 too low in 2012–2022
@@ -236,10 +249,12 @@ which hold 0.8–1.0 mol/m2 less, D112.)
   (129 umol/kg on sigma-t 14.7, 118 measured), in 2020–2024 too little (145, 184 measured).
   From spring to autumn the water at 20–50 m loses 22 umol/kg, against 34 in the floats. In
   1993–1996 the stock is 2.1 too low. In 1988 the model has 71
-  umol/kg on sigma-t 15.4, against roughly 25–52 measured. The layers also warm
-  too slowly after cold winters: by 0.02 °C on sigma-t 15.4 from 1994 to 2001, against 0.48 °C.
-- Tested and not used: eddies that carry cold and warmth as well as oxygen.
-  The fits turned them off (D91).
+  umol/kg on sigma-t 15.4, against roughly 25–52 measured. The fall from 1994 to 2001 is
+  right on sigma-t 15.4 (41, 43 measured); the level is about 25 too high in both years.
+- From 1994 to 2001 sigma-t 15.4 warms by 0.23 °C, against 0.48 °C measured (0 up to v0.75). Since
+  2015 the layers warm too little: 8.47 °C in 2022, against 8.77 °C. The record of the winters ends in 2019.
+- Tested and not used: eddies that bring oxygen in proportion to their share of core water,
+  instead of 290 umol/kg everywhere (D113).
 
 ## Suboxic layer
 
@@ -276,7 +291,7 @@ Nitrate and manganese oxides keep the two apart there.
 | 2020–2024 | 40 m | 28 m | 27 m |
 | Constant conditions, 300 years | 27 m | 17 m | – |
 
-Nitrate peaks at 5.3, 5.9, 6.4, 6.1 and 4.4 umol/kg in 1977–84, 1985–89,
+Nitrate peaks at 5.3, 6.0, 6.5, 6.2 and 4.5 umol/kg in 1977–84, 1985–89,
 1993–98, 2001–03 and 2017–19; measured are 7.3, 5.4, 5.3, about 4 and 4–5.7
 (v0.70: 6.1, 6.0, 6.9, 6.4 and 4.1). The last range is wide because a float
 gives 5.7 and cruises report at most 4 (docs/OBSERVED.md).
@@ -310,7 +325,7 @@ It is 1–2 too high in 1993–2003 and 2 too low in 1977–84. By 2099 the mode
   v0.68, risen layers sank back and had to be lifted again and again; that false
   upwelling made 8 m of the chemocline's rise by 2099.
 - No published projection of the chemocline was found, so the depths in 2099
-  (132, 113 and 97 m) have nothing to be tested against. A 5 km model also
+  (130, 110 and 93 m) have nothing to be tested against. A 5 km model also
   loses the CIL after 2040 under RCP8.5 (Ilicak & Tutak, EGU26-2209).
 
 ## Sulfide and ammonium below the suboxic layer
@@ -342,24 +357,26 @@ Checked against the same three cruises (docs/OBSERVED.md, D109), umol/kg:
 
 | sigma-t | 1988, model / cruise | 2001 | 2003 | v0.71, 2001 |
 |---|---|---|---|---|
-| 15.0 | 0.7 / 0.6 | 0.7 / 0.6 | 0.7 / 0.8 | 3.8 |
-| 15.4 | 0.9 / 1.1 | 0.9 / 1.0 | 0.8 / 1.2 | 4.3 |
-| 15.8 | 1.1 / 0.4 | 1.0 / 0.4 | 1.0 / 1.2 | 4.7 |
-| 15.9 | 1.3 / 0.4 | 1.1 / 0.5 | 1.1 / 1.1 | 4.8 |
-| 16.0 | 1.9 / 1.9 | 1.4 / 2.3 | 1.6 / 2.6 | 4.9 |
-| 16.1 | 3.3 / 5.0 | 2.4 / 4.2 | 2.9 / 5.4 | 5.1 |
-| 16.2 | 5.0 / 5.9 | 4.3 / 5.4 | 4.4 / 6.1 | 5.3 |
-| 16.3 | 5.3 / 5.3 | 5.2 / 4.9 | 5.0 / 5.6 | 5.7 |
-| 16.5 | 4.8 / 4.9 | 5.2 / 4.8 | 5.1 / 5.0 | 6.0 |
+| 15.0 | 0.8 / 0.6 | 0.9 / 0.6 | 0.9 / 0.8 | 3.8 |
+| 15.4 | 1.0 / 1.1 | 1.1 / 1.0 | 1.0 / 1.2 | 4.3 |
+| 15.8 | 1.3 / 0.4 | 1.2 / 0.4 | 1.2 / 1.2 | 4.7 |
+| 15.9 | 1.6 / 0.4 | 1.4 / 0.5 | 1.4 / 1.1 | 4.8 |
+| 16.0 | 2.3 / 1.9 | 1.8 / 2.3 | 2.0 / 2.6 | 4.9 |
+| 16.1 | 4.0 / 5.0 | 2.9 / 4.2 | 3.2 / 5.4 | 5.1 |
+| 16.2 | 5.1 / 5.9 | 4.5 / 5.4 | 4.6 / 6.1 | 5.3 |
+| 16.3 | 5.2 / 5.3 | 5.2 / 4.9 | 5.1 / 5.6 | 5.7 |
+| 16.5 | 4.8 / 4.9 | 5.1 / 4.8 | 5.0 / 5.0 | 6.0 |
 
 - The oxides trap phosphate that comes up from the sulfidic water, carry it down and let it go
   where they dissolve. That gives the low values above the sulfide and the peak just below it.
-- The 10,000-year run starts from a lake and never sees this profile. It ends at 4.9, 6.1, 7.3
-  and 8.4 umol/kg at 300, 500, 1,000 and 2,000 m; measured are 5.2, 6.1, 7.7 and 8.3. The step
-  above the sulfide is there too (0.8 on sigma-t 15.8, 4.6 on 16.2). Up to v0.73 it ended at 10.1
+- The 10,000-year run starts from a lake and never sees this profile. It ends at 4.8, 6.0, 7.2
+  and 8.2 umol/kg at 300, 500, 1,000 and 2,000 m; measured are 5.2, 6.1, 7.7 and 8.3. The step
+  above the sulfide is there too (1.0 on sigma-t 15.8, 4.6 on 16.2). Up to v0.73 it ended at 10.1
   at 2,000 m (D111).
-- Still wrong: the steep rise sits about 0.05 in sigma-t too deep, a few metres. The dip to 0.4 at sigma-t
-  15.8-15.9 seen in 1988 and 2001 is missing. Surface water holds 0.15 where the cruises find
+- They dissolve where sulfide reaches 0.1 umol/kg (0.3 up to v0.75; D113). The rms misfit to the three cruises
+  is 0.69 umol/kg (0.80).
+- Still wrong: the steep rise sits a few metres too deep. The dip to 0.4 at sigma-t
+  15.8-15.9 seen in 1988 and 2001 is missing. Surface water holds 0.2 where the cruises find
   below 0.1.
 - The deep store changes over millennia. At today's river load it grows by 4% in 1,000 years; the
   measured budget has it below 5% (Dijkstra et al. 2014). At the load before
@@ -498,15 +515,15 @@ Reference results (seed 42, September 2099; median, p10-p90):
 |---|---|---|---|
 | Shelf-bottom O2, umol/kg | 120, 25-190 | 11, 1-77 | 0, 0-3 |
 | Members hypoxic | 23% | 78% | 100% |
-| Chemocline, m | 121, 102-143 | 105, 89-127 | 94, 79-117 |
+| Chemocline, m | 121, 102-143 | 105, 89-126 | 93, 79-117 |
 | Chemocline change since 2025, m | +2, -7 to +7 | -13, -24 to -7 | -24, -36 to -16 |
 
 Much of the range of the chemocline is there in 2025 (104-142 m with
 192 members in v0.74; measured 117-127). The change since 2025 leaves
 that out and shows the future alone. On the Middle road the depth follows
-the Rim Current (Spearman rho +0.60), interior Kz (-0.45) and the Bosphorus (-0.37);
+the Rim Current (Spearman rho +0.60), interior Kz (-0.44) and the Bosphorus (-0.37);
 its change follows the future halocline (+0.60) and the oxygen in mild winters (+0.35). With 64 members a correlation below about 0.25 can be chance: 160
-members (seed 7) give a depth of 106 m (84-126) and the change +0.63 with the
+members (seed 7, v0.75) give a depth of 106 m (84-126) and the change +0.63 with the
 halocline, +0.49 with the oxygen in mild winters and -0.35 with the Bosphorus.
 Shelf O2 follows sediment fluxes (-0.69), mixing (+0.47) and Rim exchange
 (+0.35).
@@ -584,7 +601,7 @@ unconstrained ensemble remains the default everywhere; history matching is opt-i
 - Under constant modern forcing the chemocline is at 146, 148 and 144 m
   after 60, 1,000 and 5,000 years; the suboxic layer stays 24-27 m thick.
   O2 is up to 28 umol/kg low at 60-80 m and up to 10 high at 100 m.
-- The paleo run ends with a mean PO4 of 6.8 umol/kg (about 7 observed), deep
+- The paleo run ends with a mean PO4 of 6.7 umol/kg (about 7 observed), deep
   NH4 near 105 but only ~42 at 500 m (51 observed), and a chemocline at
   163 m. Its lake-mud phosphate store is an assumption.
 - Deep H2S inventory responds on millennial timescales; 150-year

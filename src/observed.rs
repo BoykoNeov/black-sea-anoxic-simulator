@@ -120,6 +120,27 @@ pub const O2_BY_SEASON: [(f64, [f64; 4]); 6] = [
     (47.5, [225.0, 233.0, 215.0, 202.0]),
 ];
 
+/// Temperature on sigma-t 14.7, 15.0, 15.4, 15.8 and 16.2 in the deep basin, degC:
+/// means of five years, given by the first, from the World Ocean Database, corrected for
+/// where and in which month the casts were taken (docs/OBSERVED.md, D113).
+pub const T_LAYERS: [f64; 5] = [14.7, 15.0, 15.4, 15.8, 16.2];
+pub const T_ON_LAYERS: [(i64, [f64; 5]); 14] = [
+    (1955, [7.42, 7.52, 7.78, 8.09, 8.42]),
+    (1960, [7.76, 7.85, 8.08, 8.29, 8.50]),
+    (1965, [7.78, 7.87, 8.10, 8.33, 8.52]),
+    (1970, [7.68, 7.84, 8.12, 8.37, 8.56]),
+    (1975, [7.42, 7.65, 8.01, 8.32, 8.56]),
+    (1980, [7.78, 7.93, 8.15, 8.35, 8.55]),
+    (1985, [7.00, 7.30, 7.77, 8.20, 8.52]),
+    (1990, [6.98, 7.29, 7.72, 8.10, 8.45]),
+    (1995, [7.18, 7.34, 7.62, 8.00, 8.39]),
+    (2000, [7.79, 7.84, 7.96, 8.14, 8.38]),
+    (2005, [7.66, 7.82, 8.05, 8.26, 8.47]),
+    (2010, [8.09, 8.11, 8.27, 8.43, 8.56]),
+    (2015, [8.28, 8.36, 8.49, 8.58, 8.66]),
+    (2020, [8.80, 8.71, 8.76, 8.79, 8.80]),
+];
+
 /// Suboxic layer, m, from the density at which O2 falls to 10 umol/kg down to
 /// sigma-t 16.15: ships until 1999, corrected for the 8 umol/kg they read in
 /// sulfidic water, then floats (docs/OBSERVED.md).

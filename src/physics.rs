@@ -255,6 +255,9 @@ const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline and on
 /// the oxygen record of 1955-2021, D91, D107, D108, D112.)
 const PERIPHERAL_RATE: f64 = 0.118;
+/// Depth of the deep end of the mixing line that this water lies on, m. Between 160
+/// and 250 m the choice makes no difference (D113).
+const MIXING_LINE_TO_M: f64 = 200.0;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
@@ -439,15 +442,32 @@ pub fn rim_exchange(shelf: &mut Column, basin: &mut Column, p: &Params, dt: f64)
 /// Most of that oxygen is brought down by winter cooling, so the rate
 /// follows the amount of cold water formed; winters milder than today's keep
 /// `Params::winterless_share` of it.
+///
+/// The same water brings its temperature. It is a mix of the cold core and the
+/// deep water, on the straight line between the two in temperature and salinity,
+/// where the casts lie (D113). Salinity changes with it so that density does not.
 pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
     let cold = cold_formed(p);
     let share = if cold < 1.0 { p.winterless_share } else { 0.0 };
     let supply = share + (1.0 - share) * cold;
+    let deep = basin.grid.index_at(MIXING_LINE_TO_M);
+    let core = (0..=deep).min_by(|&a, &b| basin.temp[a].total_cmp(&basin.temp[b])).unwrap_or(0);
+    let (t_core, s_core) = (basin.temp[core], basin.sal[core]);
+    let (t_span, s_span) = (basin.temp[deep] - t_core, basin.sal[deep] - s_core);
     for i in 0..basin.grid.n() {
         let rate = p.rim * PERIPHERAL_RATE * supply * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }
         let k = 1.0 - (-dt * rate).exp();
         basin.o2[i] += k * (CIL_O2 - basin.o2[i]);
+        // Without a halocline, as in the lake of the paleo runs, there is no line.
+        if i <= core || i >= deep || s_span < 0.5 { continue; }
+        let (t, s) = (basin.temp[i], basin.sal[i]);
+        let line = t_core + t_span * ((s - s_core) / s_span).clamp(0.0, 1.0);
+        let warmed = t + k * (line - t);
+        let sigma = eos::sigma_theta(warmed, s);
+        let per_salt = (eos::sigma_theta(warmed, s + 0.01) - sigma) / 0.01;
+        basin.temp[i] = warmed;
+        basin.sal[i] = s + (eos::sigma_theta(t, s) - sigma) / per_salt;
     }
 }
 
@@ -536,6 +556,19 @@ mod tests {
         // A share of 0.71 m/yr at S ~36-38 arrives, water at S ~18-21 leaves.
         let gain = (inventory(&c, &c.sal) - before) * 1000.0;
         assert!((3.0..15.0).contains(&gain), "{gain} m of salinity per year");
+    }
+
+    #[test]
+    fn eddies_change_temperature_but_not_density() {
+        let mut c = Column::basin_modern();
+        let core = (0..40).min_by(|&a, &b| c.temp[a].total_cmp(&c.temp[b])).unwrap();
+        c.temp[core] -= 1.5; // a cold winter
+        let before = c.clone();
+        for _ in 0..183 { eddy_ventilation(&mut c, &Params::default(), 2.0 / 365.25); }
+        for (a, b) in before.sigma().iter().zip(c.sigma()) { assert!((a - b).abs() < 1e-4, "{a} {b}"); }
+        let below = core + 5;
+        assert!(c.temp[below] < before.temp[below] - 0.01, "{} {}", c.temp[below], before.temp[below]);
+        assert_eq!(c.temp[core], before.temp[core]);
     }
 
     #[test]

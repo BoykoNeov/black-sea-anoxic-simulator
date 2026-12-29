@@ -939,3 +939,40 @@ fn deep_phosphate_store_follows_the_budget() {
     assert!((0.0..0.05).contains(&today), "today's load: {today}");
     assert!(natural.abs() < 0.015, "natural load: {natural}");
 }
+
+/// The density layers below the cold core warm and cool as in the casts, 1955-2024.
+/// Up to v0.75 the eddies brought down oxygen but not the cold: sigma-t 15.4 was
+/// 0.4 degC too warm in 1994, and stayed the same to 2001 instead of warming (D113).
+/// v0.75 misses all five limits.
+#[test]
+fn density_layers_cool_and_warm_with_the_winters() {
+    use black_sea::{config::TimelinePath, observed::{T_LAYERS, T_ON_LAYERS}};
+    let mut m = Model::timeline(TimelinePath::Middle, 1.0);
+    let mut years = Vec::new();
+    for year in 1955..2025 {
+        let mut mean = [0.0; T_LAYERS.len()];
+        for season in 0..4 {
+            m.run_until(year as f64 + (season as f64 + 0.5) / 4.0);
+            let (b, sigma) = (&m.basin, m.basin.sigma());
+            for (t, layer) in mean.iter_mut().zip(T_LAYERS) {
+                let i = (1..sigma.len()).rev().find(|&i| sigma[i - 1] <= layer).unwrap();
+                let part = (layer - sigma[i - 1]) / (sigma[i] - sigma[i - 1]);
+                *t += 0.25 * (b.temp[i - 1] + part * (b.temp[i] - b.temp[i - 1]));
+            }
+        }
+        years.push(mean);
+    }
+    for (k, (layer, limit)) in T_LAYERS.iter().zip([0.24, 0.24, 0.22, 0.18, 0.13]).enumerate() {
+        let square: f64 = T_ON_LAYERS.iter().map(|(from, seen)| {
+            let at = (from - 1955) as usize;
+            let model = years[at..at + 5].iter().map(|y| y[k]).sum::<f64>() / 5.0;
+            (model - seen[k]).powi(2)
+        }).sum();
+        let rms = (square / T_ON_LAYERS.len() as f64).sqrt();
+        println!("sigma-t {layer}: rms {rms:.3}");
+        assert!(rms < limit, "sigma-t {layer}: temperature off by {rms}");
+    }
+    let warmed = years[2001 - 1955][2] - years[1994 - 1955][2];
+    println!("1994-2001: {warmed:.2}");
+    assert!((0.1..0.9).contains(&warmed), "1994 to 2001: {warmed}, measured 0.48");
+}

@@ -29,8 +29,8 @@ const RIVER_PARTICLE_P: f64 = 0.6;
 const OXIDE_P_UPTAKE: f64 = 0.7;
 const OXIDE_P_HALF: f64 = 0.004;
 /// The oxides start to dissolve where sulfide reaches this, umol/kg, and
-/// release their phosphate over this depth, m (e-folding). (Fitted, D109.)
-const OXIDE_P_SULFIDE: f64 = 0.3;
+/// release their phosphate over this depth, m (e-folding). (Fitted, D109, D113.)
+const OXIDE_P_SULFIDE: f64 = 0.1;
 const OXIDE_P_FADE_M: f64 = 13.0;
 /// Sinking speed of MnO2 aggregates and Fe oxides, m/yr.
 const MNO2_SINKING: f64 = 550.0;

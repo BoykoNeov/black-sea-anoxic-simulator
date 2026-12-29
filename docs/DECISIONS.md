@@ -2056,3 +2056,50 @@ Asked to work on the oxygen excess since 2001 (D93, D94, D108): 1.9 mol/m2 above
 - Tests: the oxygen record is now compared as yearly means, with the same limits; v0.74 fails that. A new
   one compares oxygen at 20-50 m by season with the floats; v0.74 fails it too. No older limit was loosened.
   `web/emulator.json` is retrained (192 runs).
+
+## D113 — Eddies bring cold and warmth down (v0.76.0)
+Asked to work on the slow warming and the oxygen after the cold winters of 1985-1994. On sigma-t 15.4 the
+model warmed by 0.02 degC from 1994 to 2001, against 0.48 measured.
+- The fault was in 1994, not in 2001: 7.90 against 7.48, then 7.90 against 7.96. The layers had not cooled
+  enough. Temperatures of about 30,000 casts on five layers (docs/OBSERVED.md) show it over the whole
+  record: swings too small everywhere, too warm until 1994, too cold after 2015.
+- Cause: the eddies brought down the oxygen of the cold layer but not its temperature. D91 had tried that
+  and the fits turned it off. Repeated here with water as cold as the core, it cools the
+  layers by 0.5 degC on average, so the fits were right to refuse it.
+- The source was wrong, not the idea. No surface water is dense enough for these layers; what
+  reaches them is a mix of core and deep water. In the casts the layers do lie on the straight line between the
+  two in temperature and salinity, to 0.00-0.04 degC on average over 61 years.
+- Changed:
+
+  | | v0.75 | v0.76 |
+  |---|---|---|
+  | Temperature brought by the eddies | none | the mixing line from the cold core to 200 m, at the rate of the oxygen |
+  | Sulfide at which the oxides release phosphate, umol/kg | 0.3 | 0.1 |
+
+- The first has no constant of its own: 160 or 250 m instead of 200 gives the same. Salinity changes with the temperature so that
+  the density stays. Refitting eight constants on top gained 1%, so none was moved.
+- The second was needed because colder layers shift a little against the phosphate: on 16.1 in 2003 the miss
+  went from 2.48 to 2.69, with a limit of 2.5. The limit stays. The constant was fitted in D109, whose known
+  fault was a rise that sits too deep, and 0.1 repairs part of it.
+- Tried and not used: oxygen on the same line, 290 umol/kg at the core and none in the deep water, or
+  the core's own oxygen. It is the more consistent picture, but even refitted it is worse: a score of 478 and 372 against
+  281, with the sulfide too high up or the upper water too poor.
+- Result:
+
+  | | v0.75 | v0.76 | Measured |
+  |---|---|---|---|
+  | Temperature on sigma-t 15.4, 1994 / 2001, degC | 7.90 / 7.89 | 7.53 / 7.76 | 7.48 / 7.96 |
+  | rms error on 14.7 / 15.0 / 15.4 / 15.8 / 16.2, five-year means | 0.25 / 0.27 / 0.24 / 0.20 / 0.14 | 0.21 / 0.20 / 0.17 / 0.15 / 0.11 | - |
+  | PO4 against three cruises, rms, umol/kg | 0.80 | 0.69 | - |
+
+- Oxygen hardly moves, so this does not solve it. But the fault was misread: on 15.4 oxygen falls by 41 umol/kg from
+  1994 to 2001 and the measured fall is 43. The level is about 25 too high in both years.
+- Futures: chemocline of 2099 at 130, 110 and 93 m (was 131, 111 and 93), September shelf oxygen 142, 7 and 0 (was 143, 7 and 0).
+- Costs: nitrate is about 0.1 higher in most periods and was already too high in 1985-2003. PO4 at the surface is 0.2 (was 0.15, measured below 0.1).
+  1993-1996 is 2.3 mol/m2 too low in oxygen (was 2.1, limit 2.5).
+- Not solved: half of the warming after 1994. After 2019 the layers are up to 0.4 degC too cold, because the record
+  of the winters ends there and the model goes on with the mean of 2009-2019. The casts show that the
+  winters since were milder.
+- Tests: a new one compares temperature on five density layers with the casts and asks for warming from 1994 to
+  2001; v0.75 fails it. No older limit was loosened. `web/emulator.json` is
+  retrained (192 runs, same skill).
