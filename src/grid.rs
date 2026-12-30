@@ -141,15 +141,21 @@ impl Grid {
         Self::from_thicknesses(dz)
     }
 
-    /// Moves oxygen supply and respiration with the density layers.
-    /// `layer(z)` is the depth at which the water now at z lies in the
-    /// three-column model, where the shapes were fitted, and how fast that
-    /// depth grows with z. Thicker layers get less per litre, so that supply
-    /// and respiration per area stay the same.
-    pub fn follow_layers(&mut self, layer: impl Fn(f64) -> (f64, f64)) {
+    /// Moves the oxygen supply by eddies with the density layers.
+    /// `layer(z)` is the depth at which the water now at z lay where the shape
+    /// was fitted, and how fast that depth grows with z. Thicker layers get
+    /// less per litre, so that the supply per area stays the same.
+    pub fn supply_follows(&mut self, layer: impl Fn(f64) -> (f64, f64)) {
         for (i, &z) in self.z.iter().enumerate() {
             let (at, stretch) = layer(z);
             self.shape.peripheral[i] = peripheral(at) * stretch;
+        }
+    }
+
+    /// Moves respiration below the sunlit water in the same way (D100, D116).
+    pub fn respiration_follows(&mut self, layer: impl Fn(f64) -> (f64, f64)) {
+        for (i, &z) in self.z.iter().enumerate() {
+            let (at, stretch) = layer(z);
             self.shape.dissolved[i] = dissolved(at) * stretch;
             // Scaled to the particle flux where it is used.
             self.shape.pycnocline[i] = pycnocline(at);
@@ -211,12 +217,14 @@ mod tests {
         let total = |g: &Grid, f: &[f64]| f.iter().zip(&g.dz).map(|(a, h)| a * h).sum::<f64>();
         let fixed = Grid::to_depth(1800.0);
         let mut g = fixed.clone();
-        g.follow_layers(|z| (z, 1.0));
+        g.supply_follows(|z| (z, 1.0));
+        g.respiration_follows(|z| (z, 1.0));
         assert_eq!(g.shape.dissolved, fixed.shape.dissolved);
         assert_eq!(g.shape.peripheral, fixed.shape.peripheral);
         assert_eq!(g.shape.pycnocline, fixed.shape.pycnocline);
         // Layers 1.3 times as thick, as over the slopes.
-        g.follow_layers(|z| (z / 1.3, 1.0 / 1.3));
+        g.supply_follows(|z| (z / 1.3, 1.0 / 1.3));
+        g.respiration_follows(|z| (z / 1.3, 1.0 / 1.3));
         for (a, b) in [(&g.shape.dissolved, &fixed.shape.dissolved),
                        (&g.shape.peripheral, &fixed.shape.peripheral)] {
             assert!((total(&g, a) / total(&fixed, b) - 1.0).abs() < 0.03);

@@ -2197,3 +2197,60 @@ Asked why oxygen rose on every density layer after 2020 while the winters formed
   input. The futures keep the salinity of 2025-2026, so they also keep its oxygen; if the surface freshens again, they are too optimistic.
 - Tests: a new one asks for the rise on 14.7 and 15.0 from 2015-2019 to 2020-2024; v0.77 fails it. No limit was loosened.
   `web/emulator.json` is retrained (192 runs, same skill).
+
+## D116 — Respiration moves with the layers, and salt fades as a bell curve (v0.79.0)
+Follows D115, which left half of the rise after 2020 open, most of it on sigma-t 15.4 and deeper.
+- Two faults hid it. Respiration stayed at fixed depths while the layers rose by some 20 m, so risen layers met more of it;
+  mixing and the plume had moved since D106, respiration in the section since D100. And the effect of salt faded
+  exponentially: too fast at 15.0-15.6, too slowly near 16, where sulfide starts.
+- Changed. No constant is added; seven are refitted:
+
+  | | v0.78 | v0.79 |
+  |---|---|---|
+  | Respiration of dissolved carbon and particles, timelines | fixed depths | on the layers of 1985-1999, same total per area |
+  | Fade of the salt renewal below sigma-t 14.4 | exp(-x / 0.4) | exp(-(x / 0.75)^2) |
+  | Salt renewal per unit of salinity | 3.0 | 3.7 |
+  | Eddy rate, 1/yr | 0.118 | 0.122 |
+  | Share of the supply without cold water | 0.23 | 0.28 |
+  | Dissolved carbon, mmol C/m2/yr | 1700 | 1920 |
+  | Its power of the river load | 0.84 | 0.70 |
+
+- How sure is each part? The curve does most of the work. Each variant was refitted within the test limits; misfit to
+  the float years 2013-2026, which were not fitted one by one but share casts with the five-year means that were:
+
+  | | v0.78 | Curve only | Curve and respiration | Measured |
+  |---|---|---|---|---|
+  | Total misfit, 1955-2024 | 282.9 | 265.6 | 274.5 | - |
+  | Float years, six-layer scatter units (squared) | 2.50 | 1.97 | 1.43 | - |
+  | Rise on 15.4, 2013-19 to 2020-26, umol/kg | 2.6 | 8.0 | 12.6 | 18.8 |
+  | The same on 15.6 | -1.7 | 1.2 | 5.4 | 8.2 |
+  | Correlation of the years on 15.6 | 0.05 | 0.58 | 0.86 | - |
+
+  The curve alone fits the whole record slightly better, both together fit the recent years clearly better. Respiration was kept for
+  the second reason and because it then follows the same rule as mixing and plume. Moving respiration without
+  the new curve makes things worse (292.9).
+- Result, umol/kg:
+
+  | | v0.78 | v0.79 | Measured |
+  |---|---|---|---|
+  | Oxygen on 14.7 / 15.0 / 15.4 / 15.6, 2015-2019 | 131 / 77 / 24 / 10 | 128 / 70 / 23 / 11 | 137 / 75 / 23 / 12 |
+  | The same, 2020-2024 | 151 / 91 / 26 / 9 | 153 / 90 / 33 / 15 | 175 / 101 / 34 / 17 |
+  | Rise between the two | 20 / 14 / 2 / -1 | 25 / 20 / 10 / 4 | 38 / 26 / 11 / 5 |
+  | Suboxic layer 2020-2024, m | 36 | 34 | 27 |
+  | Sulfide starts in 2022 at sigma-t | 16.07 | 16.09 | 16.10-16.15 |
+  | Oxygen loss 1955-2015 | 35% | 37% | 44% |
+  | Chemocline 2025, m | 118 | 120 | 117-127 |
+
+- The bell curve is a choice of shape, not a measurement. Winter water of 2020-2026 was denser than 14.4 in 37% of the profiles,
+  than 14.6 in 10% and than 14.8 in 1%, and never reached 15.0. What the model gives 15.0-15.6 must be carried on by eddies.
+- Tried and not used: a second exchange with fresh winter water along the mixing line. It improves the temperature of
+  the layers (rms 0.12 instead of 0.16 degC on 15.4) but needs three more constants, and none of its fits matched 2020-2024 better than this.
+- Futures: chemocline of 2099 at 129, 116 and 104 m (was 128, 115 and 102), September shelf oxygen 151, 11 and 0.
+- Range of Kz: unchanged. In the repeated scan 1.35 puts the sulfide of 2025 at 108 m and 0.78 at 130 m, inside the limits of its test.
+- Costs: over 1955-1999 the layers fit as before (1.63 against 1.62 in units of their scatter). Nitrate is 6.5 in 1985-1989 (was 6.0,
+  measured 5.4) and 4.3 in 2017-2019 (was 4.6; 4-5.7). The section's centre has 2.51 of nitrate, just above its limit of 2.5, and
+  34.6 umol/kg on 15.4 in the south (limit 35, measured 23). The suboxic layer of 2010-2014 is 43 m (was 41, measured 38).
+- Not solved: a third of the rise on 14.7 and a quarter on 15.0. The rise is sharper in single years than in the model (237 on 14.7 in
+  2026, model about 182). Layers from 15.4 down are still 0.2-0.3 degC too cold in 2020-2024.
+- Tests: the one for the rise now asks for 15.4 as well (at least +6); v0.78 fails it. No limit was loosened.
+  `web/emulator.json` is retrained (192 runs, same skill).

@@ -90,7 +90,7 @@ const FITTED_HALOCLINE: (f64, f64) = (74.5, 121.5);
 /// The record of the halocline (`config::HALOCLINE_TOP`, `HALOCLINE`) is a mean
 /// over the whole deep basin. In 1985-1999, when `MEASURED_HALOCLINE` was taken,
 /// it lay at these depths, m; the four columns are moved by its changes since.
-const RECORD_1985_1999: (f64, f64) = (70.7, physics::FITTED_AT_HALOCLINE_M);
+const RECORD_1985_1999: (f64, f64) = (physics::FITTED_AT_HALOCLINE_TOP_M, physics::FITTED_AT_HALOCLINE_M);
 /// Year in which a section with the real history leaves the three-column model.
 /// 1985 or 2000 give nearly the same section from 2018 on.
 pub const HISTORY_FROM: f64 = 1990.0;
@@ -158,17 +158,30 @@ fn mean_halocline(record: (f64, f64)) -> (f64, f64) {
 
 /// Oxygen supply and respiration sit on density layers, not at fixed depths
 /// (D100): each depth is matched to the depth the same layer has in the
-/// three-column model, where these processes were fitted.
+/// three-column model, where these processes were fitted. With a record of the
+/// halocline, respiration moves in that model too (D116), so it is matched to the
+/// depths of 1985-1999.
 fn follow_layers(col: &mut Column, p: &Params) {
     let top = physics::salinity_depth(col, 19.0);
     let mid = physics::salinity_depth(col, 20.5);
     if mid > OVERTURN_FADE.0 || mid - top < 5.0 || mid >= col.grid.depth_max { return; }
-    let there = match (p.halocline_top_m, p.halocline_m) {
-        (Some(top), Some(mid)) => (top, mid),
-        _ => FITTED_HALOCLINE,
+    let (supply, respiration) = match (p.halocline_top_m, p.halocline_m) {
+        (Some(top), Some(mid)) => ((top, mid), RECORD_1985_1999),
+        _ => (FITTED_HALOCLINE, FITTED_HALOCLINE),
     };
-    let knots = layer_knots((top, mid), there);
-    col.grid.follow_layers(|z| match_depth(&knots, z));
+    let knots = layer_knots((top, mid), supply);
+    col.grid.supply_follows(|z| match_depth(&knots, z));
+    let knots = layer_knots((top, mid), respiration);
+    col.grid.respiration_follows(|z| match_depth(&knots, z));
+}
+
+/// Moves the respiration of the three-column model with the density layers of the
+/// record (D116). Without a record it stays where it was fitted.
+pub(crate) fn respiration_follows_record(col: &mut Column, p: &Params) {
+    if let (Some(top), Some(mid)) = (p.halocline_top_m, p.halocline_m) {
+        let knots = layer_knots((top, mid), RECORD_1985_1999);
+        col.grid.respiration_follows(|z| match_depth(&knots, z));
+    }
 }
 
 impl Section {

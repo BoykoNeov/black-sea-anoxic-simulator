@@ -204,6 +204,7 @@ impl Model {
         physics::bosphorus_plume(&mut self.basin, &p, dt);
         self.book(&mut last, |b| &mut b.plume);
         physics::heave(&mut self.basin, &p, dt);
+        crate::section::respiration_follows_record(&mut self.basin, &p);
         physics::rim_exchange(&mut self.shelf, &mut self.basin, &p, dt);
         physics::exchange_columns(&mut self.coast, &mut self.basin, &p, dt, 0.05, 0.55);
         self.coastal.step(&mut self.coast, &f, &p, dt);

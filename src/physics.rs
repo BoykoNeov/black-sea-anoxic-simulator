@@ -36,6 +36,8 @@ const KZ_N2: f64 = 6.7e-5;
 /// Mean depth of the halocline (salinity 20.5) in the casts of 1985-1999,
 /// m, from which mixing and the Bosphorus plume were fitted.
 pub const FITTED_AT_HALOCLINE_M: f64 = 116.7;
+/// The same for its top (salinity 19.0), m.
+pub const FITTED_AT_HALOCLINE_TOP_M: f64 = 70.7;
 
 /// How far the density layers lie above their place in those casts, m; 0
 /// without a record. Mixing and the plume belong to the layers, not to a depth,
@@ -253,21 +255,24 @@ const DEEP_SHARE: f64 = 0.33;
 const DEEP_LIMB_SPREAD: f64 = 0.04;
 /// Peak rate at which Rim-Current eddies renew oxygen below the Cold
 /// Intermediate Layer, 1/yr. (Calibrated on the observed oxycline and on
-/// the oxygen record of 1955-2021, D91, D107, D108, D112.)
-const PERIPHERAL_RATE: f64 = 0.118;
+/// the oxygen record of 1955-2021, D91, D107, D108, D112, D116.)
+const PERIPHERAL_RATE: f64 = 0.122;
 /// Depth of the deep end of the mixing line that this water lies on, m. Between 160
 /// and 250 m the choice makes no difference (D113).
 const MIXING_LINE_TO_M: f64 = 200.0;
 /// Extra eddy renewal per unit of surface salinity above `SALT_REFERENCE`, as a
 /// share of today's: saltier winter water is denser, so it reaches denser layers
-/// however mild the winter. (Fitted to the oxygen on density layers, D115.)
-const SALT_RENEWAL: f64 = 3.0;
+/// however mild the winter. (Fitted to the oxygen on density layers, D115, D116.)
+const SALT_RENEWAL: f64 = 3.7;
 /// Surface salinity that `PERIPHERAL_RATE` belongs to, the default of `Params`.
 const SALT_REFERENCE: f64 = 18.1;
 /// Density, sigma-t, that winter water reaches in the open sea today, and the
-/// step in density over which its effect fades below that, by a factor of e (D115).
+/// width of the bell curve by which the effect of salt fades below that (D115).
+/// An exponential fades too fast at sigma-t 15.0-15.6 and too slowly where
+/// sulfide starts. (Fitted to the oxygen on density layers, D116; the water
+/// itself sinks to 14.8 at most, eddies must carry its oxygen on.)
 const WINTER_REACH: f64 = 14.4;
-const WINTER_REACH_FADE: f64 = 0.4;
+const WINTER_REACH_FADE: f64 = 0.75;
 /// Oxygen in newly formed cold intermediate water, umol/kg (290-300
 /// observed, Yakushev et al.).
 const CIL_O2: f64 = 290.0;
@@ -469,7 +474,7 @@ pub fn eddy_ventilation(basin: &mut Column, p: &Params, dt: f64) {
     let (t_core, s_core) = (basin.temp[core], basin.sal[core]);
     let (t_span, s_span) = (basin.temp[deep] - t_core, basin.sal[deep] - s_core);
     for i in 0..basin.grid.n() {
-        let reach = (-((sigma[i] - WINTER_REACH) / WINTER_REACH_FADE).max(0.0)).exp();
+        let reach = (-((sigma[i] - WINTER_REACH) / WINTER_REACH_FADE).max(0.0).powi(2)).exp();
         let rate = p.rim * PERIPHERAL_RATE * (supply + salt * reach).max(0.0)
             * basin.grid.shape.peripheral[i];
         if rate <= 0.0 { continue; }

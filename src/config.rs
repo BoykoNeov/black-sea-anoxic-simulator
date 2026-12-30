@@ -57,8 +57,8 @@ pub struct Params {
 /// eddies then stir down whatever oxygen the water above still has.
 /// It counts for winters milder than today's: oxygen on density layers,
 /// nitrate and the sulfide depth since 2010 fix it (D92, refitted D107, D108). D114
-/// raised it to 0.30 for the oxygen of 2020-2024, which the salt explains (D115).
-const WINTERLESS_SHARE: f64 = 0.23;
+/// raised it to 0.30 for the oxygen of 2020-2024, which the salt explains (D115, D116).
+const WINTERLESS_SHARE: f64 = 0.28;
 
 impl Default for Params {
     fn default() -> Self {

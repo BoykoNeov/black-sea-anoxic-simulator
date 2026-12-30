@@ -56,15 +56,16 @@ const BED_P_RETURNED: f64 = 0.73;
 const LAKE_P_RELEASE_YR: f64 = 3000.0;
 
 /// Dissolved organic carbon carried below the mixed layer and respired
-/// there, mmol C/m2/yr at today's river load (depths in `grid.rs`).
+/// there, mmol C/m2/yr at today's river load (depths in `grid.rs`; it belongs
+/// to the density layers and moves with them, D116).
 /// Sinking particles alone use up too little oxygen in the upper oxycline;
 /// carbon-rich dissolved matter explains the rest (Konovalov et al. 2006).
 /// It follows the river load of nine years before (`Params::past_load`),
-/// almost in proportion: the load tripled from the 1960s to the 1980s.
+/// though less than in proportion: the load tripled from the 1960s to the 1980s.
 /// (All fitted to the 1955-2021 oxygen record and to oxygen on density
-/// layers, D91; refitted D107, D108.)
-const DISSOLVED_CARBON: f64 = 1700.0;
-const DISSOLVED_LOAD_POWER: f64 = 0.84;
+/// layers, D91; refitted D107, D108, D116.)
+const DISSOLVED_CARBON: f64 = 1920.0;
+const DISSOLVED_LOAD_POWER: f64 = 0.70;
 /// The same in the seasonal thermocline, between the sunlit water and the depth
 /// where the sinking flux starts, mmol C/m2/yr. Without it nothing used oxygen
 /// there, and the water stayed 20-40 umol/kg too rich in every period. (Fitted
